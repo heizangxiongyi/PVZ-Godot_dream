@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3 uid="uid://bjao5e03fc2lh"]
+[gd_scene load_steps=37 format=3 uid="uid://bjao5e03fc2lh"]
 
 [ext_resource type="PackedScene" uid="uid://c5cke4cm02um7" path="res://scenes/character/plant/plant_000_base.tscn" id="1_dm6n7"]
 [ext_resource type="Script" uid="uid://bqb77ptbahle3" path="res://scripts/character/plant/plant_001_pea_shooter_single.gd" id="2_ljkbk"]
@@ -15,10 +15,29 @@
 [ext_resource type="Texture2D" uid="uid://4d0jm8x58r1d" path="res://assets/reanim/FirePea/PeaShooter_mouth.png" id="13_o85pn"]
 [ext_resource type="Texture2D" uid="uid://bvjnqga8bt8w4" path="res://assets/reanim/FirePea/PeaShooter_blink1.png" id="14_68jme"]
 [ext_resource type="Script" uid="uid://jl0nl4a234bc" path="res://scripts/resources/resource_body_change.gd" id="15_6phih"]
-[ext_resource type="Texture2D" uid="uid://wjvkiildm3y1" path="res://assets/reanim/fire5.png" id="15_ljkbk"]
+[ext_resource type="Texture2D" uid="uid://bgewd7wlywuf2" path="res://assets/image/ui/ui_card/FirePea_flame1.png" id="15_sqten"]
 [ext_resource type="Texture2D" uid="uid://b3ojua5n4tw1w" path="res://assets/reanim/FirePea/PeaShooter_blink2.png" id="16_c65nk"]
+[ext_resource type="Texture2D" uid="uid://cgsfqxbj7aw7w" path="res://assets/image/ui/ui_card/FirePea_flame2.png" id="16_y646h"]
 [ext_resource type="Script" uid="uid://d27ifln7bjwup" path="res://scripts/character/components/attack_behavior_component/component_attack_bullet_base.gd" id="17_b3ocq"]
+[ext_resource type="Texture2D" uid="uid://crm2b2qkij0nb" path="res://assets/image/ui/ui_card/FirePea_flame3.png" id="17_elr0i"]
 [ext_resource type="Script" uid="uid://bafp0ax1lmlge" path="res://scripts/character/components/detect_component/component_detect.gd" id="18_sh4o6"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fjoql"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("15_sqten")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_y646h")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_elr0i")
+}],
+"loop": true,
+"name": &"default",
+"speed": 8.0
+}]
 
 [sub_resource type="Resource" id="Resource_rdoq1"]
 script = ExtResource("15_6phih")
@@ -1057,7 +1076,7 @@ fadeout_time = 0.3
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_05k0c"]
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_ul06u"]
-graph_offset = Vector2(-133.67767, -4.7918863)
+graph_offset = Vector2(-247.08597, -30.97985)
 nodes/output/position = Vector2(980, 200)
 nodes/Add2/node = SubResource("AnimationNodeAdd2_qgupn")
 nodes/Add2/position = Vector2(533.519, 220.122)
@@ -1088,87 +1107,93 @@ node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection"), NodePat
 position = Vector2(-43, -67)
 
 [node name="Backleaf" type="Sprite2D" parent="Body/BodyCorrect" index="0"]
-position = Vector2(27.7, 53.48663)
-scale = Vector2(0.5656657, 0.53086907)
+position = Vector2(27.6, 54.547634)
+scale = Vector2(0.5837939, 0.4900947)
 texture = ExtResource("3_dssqn")
 centered = false
 
 [node name="Backleaf_left_tip" type="Sprite2D" parent="Body/BodyCorrect" index="1"]
-position = Vector2(24.906685, 54.18663)
-rotation = 0.016869647
-scale = Vector2(0.57433146, 0.5395348)
+position = Vector2(24.952368, 54.795265)
+rotation = 0.04047317
+scale = Vector2(0.6059053, 0.515)
 texture = ExtResource("4_sqten")
 centered = false
 
 [node name="Backleaf_right_tip" type="Sprite2D" parent="Body/BodyCorrect" index="2"]
-position = Vector2(47.293316, 53.379944)
-rotation = 0.008493619
-scale = Vector2(0.5985293, 0.5395348)
+position = Vector2(47.731754, 54.147633)
+rotation = 0.02978248
+scale = Vector2(0.66588855, 0.51388854)
 texture = ExtResource("5_y646h")
 centered = false
 
 [node name="Stalk_bottom" type="Sprite2D" parent="Body/BodyCorrect" index="3"]
-position = Vector2(36.68663, 51.440113)
-rotation = 0.0691078
-scale = Vector2(0.5569331, 0.61979383)
-skew = -0.021988783
+position = Vector2(37.963512, 49.504734)
+rotation = 0.18935654
+scale = Vector2(0.5591588, 0.7263984)
+skew = -0.06651739
 texture = ExtResource("6_elr0i")
 centered = false
 
 [node name="Stalk_top" type="Sprite2D" parent="Body/BodyCorrect" index="4"]
-position = Vector2(31.959888, 40.947075)
-rotation = 0.063989386
-scale = Vector2(0.5569331, 0.70485234)
-skew = -0.025363619
+position = Vector2(33.711143, 37.27298)
+rotation = 0.16409019
+scale = Vector2(0.5634763, 0.83781064)
+skew = -0.065325916
 texture = ExtResource("7_fjoql")
 centered = false
 
 [node name="Frontleaf" type="Sprite2D" parent="Body/BodyCorrect" index="5"]
-position = Vector2(22.606686, 54.779945)
-scale = Vector2(0.56273264, 0.54440117)
+position = Vector2(22.284122, 55.315876)
+scale = Vector2(0.57447636, 0.52604735)
 texture = ExtResource("8_ecobm")
 centered = false
 
 [node name="Frontleaf_right_tip" type="Sprite2D" parent="Body/BodyCorrect" index="6"]
-position = Vector2(56.1, 56)
-rotation = -0.048864808
-scale = Vector2(0.6110613, 0.5521337)
+position = Vector2(55.752365, 56.41588)
+rotation = -0.1356109
+scale = Vector2(0.7046045, 0.5466824)
 texture = ExtResource("9_kau05")
 centered = false
 
 [node name="Frontleaf_tip_left" type="Sprite2D" parent="Body/BodyCorrect" index="7"]
-position = Vector2(19.5, 61.306686)
-rotation = 0.04711881
-scale = Vector2(0.5791309, 0.5521337)
+position = Vector2(19.684124, 60.73649)
+rotation = 0.122838765
+scale = Vector2(0.6179053, 0.5458412)
 texture = ExtResource("10_hfc7y")
 centered = false
 
 [node name="Anim_stem" type="Sprite2D" parent="Body/BodyCorrect" index="8"]
-position = Vector2(38.279945, 45.600277)
+position = Vector2(39.66351, 43.052364)
 centered = false
 
-[node name="stem_correct" type="Node2D" parent="Body/BodyCorrect/Anim_stem" index="0"]
+[node name="FirePea_flame2" type="AnimatedSprite2D" parent="Body/BodyCorrect/Anim_stem" index="0"]
+position = Vector2(-24.672346, -30.069908)
+rotation = 0.5683562
+scale = Vector2(1.0496457, 1.1808759)
+sprite_frames = SubResource("SpriteFrames_fjoql")
+autoplay = "default"
+frame_progress = 0.013594517
+
+[node name="stem_correct" type="Node2D" parent="Body/BodyCorrect/Anim_stem" index="1"]
 position = Vector2(-37.6, -48.7)
 
 [node name="Anim_sprout" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="0"]
-position = Vector2(7.8133707, 27.633705)
-rotation = -0.32383397
-scale = Vector2(0.8034011, 0.799)
-skew = 0.08018304
+visible = false
+position = Vector2(7.684122, 24.63649)
+rotation = -0.16863123
+scale = Vector2(0.799, 0.799)
 texture = ExtResource("11_fysvv")
 centered = false
 
 [node name="Anim_face" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="1"]
-position = Vector2(19.3, 14.806963)
-scale = Vector2(0.555, 0.5434624)
+position = Vector2(19.284122, 12.668244)
+scale = Vector2(0.555, 0.5724763)
 texture = ExtResource("12_luors")
 centered = false
 
 [node name="Idle_mouth" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="2"]
-position = Vector2(52.81337, 14.806963)
-rotation = 0.08972666
-scale = Vector2(0.5593343, 0.5403287)
-skew = -0.08972666
+position = Vector2(52.5, 12.452367)
+scale = Vector2(0.555, 0.57995266)
 texture = ExtResource("13_o85pn")
 centered = false
 
@@ -1177,7 +1202,7 @@ centered = false
 
 [node name="Anim_blink" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="4"]
 visible = false
-position = Vector2(37.82786, 20.503616)
+position = Vector2(38.0088, 18.85)
 scale = Vector2(0.555, 0.555)
 texture = ExtResource("14_68jme")
 centered = false
@@ -1185,14 +1210,14 @@ centered = false
 [node name="Marker2DBullet" type="Marker2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="5"]
 position = Vector2(60.9452, 30.6411)
 
-[node name="FirePea_flame" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem" index="1"]
-position = Vector2(-20.089247, -38.506454)
-rotation = -0.7507808
-scale = Vector2(0.3749129, 0.45917678)
-texture = ExtResource("15_ljkbk")
-
 [node name="HpComponent" parent="." index="3"]
 sfx_be_attack_body = null
+
+[node name="ProgressBarHp" parent="HpComponent/HpControl" index="0"]
+visible = false
+
+[node name="LabelHp" parent="HpComponent/HpControl" index="1"]
+visible = false
 
 [node name="SleepComponent" parent="." index="4" node_paths=PackedStringArray("sleep_influence_components")]
 sleep_influence_components = [NodePath("../BlinkComponent"), NodePath("../AttackComponent")]
@@ -1206,6 +1231,12 @@ is_enable_default = null
 
 [node name="HurtBoxComponent" parent="." index="7"]
 is_enable_default = null
+
+[node name="HurtBoxDetection" parent="HurtBoxComponent" index="0"]
+visible = false
+
+[node name="HurtBoxReal" parent="HurtBoxComponent" index="1"]
+visible = false
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." index="8"]
 libraries = {
@@ -1225,6 +1256,7 @@ parameters/TimeScale/scale = 1.0
 "parameters/TimeScale 2/scale" = 3.0
 
 [node name="AttackComponent" type="Node2D" parent="." index="10" node_paths=PackedStringArray("markers_2d_bullet")]
+visible = false
 script = ExtResource("17_b3ocq")
 attack_bullet_type = 6
 markers_2d_bullet = [NodePath("../Body/BodyCorrect/Anim_stem/stem_correct/Marker2DBullet")]
