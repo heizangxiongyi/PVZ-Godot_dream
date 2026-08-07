@@ -6367,6 +6367,139 @@ centered = false
 [node name="Marker2DBullet" type="Marker2D" parent="PlantCards/Card49/CardBg/CharacterStatic/Plant001PeaShooterSingle/Body/BodyCorrect/Anim_stem/stem_correct"]
 position = Vector2(60.9452, 30.6411)
 
+[node name="Button" parent="PlantCards/Card49" index="2"]
+offset_top = -1.0
+offset_bottom = -1.0
+
+[node name="Card50" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 49
+card_plant_type = 61
+cool_time = 7.5
+sun_cost = 300
+
+[node name="CardBg" parent="PlantCards/Card50" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="Plant061FireMelonPult" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic" index="0"]
+position = Vector2(8, 16)
+scale = Vector2(0.45, 0.45)
+
+[node name="Shadow" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult"]
+visible = false
+texture = ExtResource("98_ev02b")
+
+[node name="Body" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult"]
+
+[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body"]
+position = Vector2(-41, -69)
+
+[node name="Anim_blink" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+visible = false
+centered = false
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+centered = false
+
+[node name="Anim_shooting" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+visible = false
+centered = false
+
+[node name="Frontleaf_right_tip" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(26.8, 57.4)
+rotation = -2.45917
+scale = Vector2(0.572, 0.444)
+skew = 3.13985
+texture = ExtResource("9_lppa3")
+centered = false
+
+[node name="Frontleaf_tip_left" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(64.8, 48.7)
+rotation = 2.51327
+scale = Vector2(0.572, 0.498)
+skew = -3.13985
+texture = ExtResource("10_xa6hp")
+centered = false
+
+[node name="Cabbagepult_basket" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(-25.9, 4.7)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("344_ffws3")
+centered = false
+
+[node name="Melonpult_mellon" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(-27.6, -26.9)
+rotation = 0.219911
+scale = Vector2(0.999, 0.999)
+modulate = Color(1, 0.55, 0.25, 1)
+texture = ExtResource("345_ft85b")
+centered = false
+
+[node name="Cabbagepult_basket_overlay" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(-25.9, 14.2)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("346_vcv46")
+centered = false
+
+[node name="Melonpult_stalk" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(16.5, 18.8)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("347_vo1g1")
+centered = false
+
+[node name="Anim_face" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(15.3, 33.3)
+scale = Vector2(0.8, 0.8)
+modulate = Color(1, 0.6, 0.35, 1)
+texture = ExtResource("348_bqk8l")
+centered = false
+
+[node name="Melonpult_blink" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+visible = false
+position = Vector2(35.3, 47.7)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("349_ed5ns")
+centered = false
+
+[node name="Melonpult_eyebrow1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(53.4, 45.1)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("350_6nvl2")
+centered = false
+
+[node name="Melonpult_eyebrow2" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(35.5, 47)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("350_6nvl2")
+centered = false
+
+[node name="Frontleaf" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(23.3, 54.6)
+rotation = 0.10472
+scale = Vector2(0.572, 0.444)
+texture = ExtResource("8_jrvjq")
+centered = false
+
+[node name="Frontleaf_right_tip1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(57.6, 59.3)
+rotation = 0.10472
+scale = Vector2(0.572, 0.444)
+texture = ExtResource("9_lppa3")
+centered = false
+
+[node name="Frontleaf_tip_left1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(19.4, 59.4)
+rotation = 0.10472
+scale = Vector2(0.572, 0.498)
+texture = ExtResource("10_xa6hp")
+centered = false
+
+[node name="Fire" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+position = Vector2(-30, -46)
+rotation = 0.75645214
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("389_junvc")
+
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
