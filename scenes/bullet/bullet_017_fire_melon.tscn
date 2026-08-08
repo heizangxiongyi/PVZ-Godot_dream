@@ -1,14 +1,25 @@
-[gd_scene load_steps=15 format=3 uid="uid://c61fmelonts10"]
+[gd_scene load_steps=27 format=3 uid="uid://c61fmelonts10"]
 
 [ext_resource type="PackedScene" uid="uid://p2fwghratmjl" path="res://scenes/bullet/bullet_000_parabola_base.tscn" id="1_fm001"]
 [ext_resource type="Script" path="res://scripts/bullet/bullet_017_fire_melon.gd" id="2_fm001"]
 [ext_resource type="Texture2D" uid="uid://cm6j5lhx4v3xx" path="res://assets/reanim/FireMelon/Melonpult_melon.png" id="3_fm001"]
-[ext_resource type="Script" uid="uid://b8deeas2k62vb" path="res://scripts/fx/bullet_effect/bullet_effect_001_norm.gd" id="4_fm001"]
+[ext_resource type="Script" uid="uid://wgvyscjch0jc" path="res://scripts/fx/bullet_effect/bullet_effect_017_fire_melon.gd" id="4_fm001"]
 [ext_resource type="Texture2D" uid="uid://btcpt7m5x57f2" path="res://assets/reanim/FireMelon/Melonpult_particles.png" id="5_fm001"]
 [ext_resource type="Script" path="res://scripts/bullet/component/spatter_component_fire_melon.gd" id="6_fm001"]
 [ext_resource type="Texture2D" uid="uid://cplxng3hiipum" path="res://assets/reanim/FireMelon/FirePea_flame1.png" id="7_fm001"]
 [ext_resource type="Texture2D" uid="uid://djpsnol1v35u6" path="res://assets/reanim/FireMelon/FirePea_flame2.png" id="8_fm001"]
+[ext_resource type="Texture2D" uid="uid://dihl3ncdqlxqy" path="res://assets/reanim/fire4.png" id="8_ip7ai"]
+[ext_resource type="Texture2D" uid="uid://b6j0qbm5l2btu" path="res://assets/reanim/fire1_3.png" id="8_t1akp"]
 [ext_resource type="Texture2D" uid="uid://0lf8vtevyxem" path="res://assets/reanim/FireMelon/FirePea_flame3.png" id="9_fm001"]
+[ext_resource type="Texture2D" uid="uid://xgtfmrmkwu00" path="res://assets/reanim/fire1_1.png" id="9_mn7uo"]
+[ext_resource type="Texture2D" uid="uid://mm3ev4g4txso" path="res://assets/reanim/fire4b.png" id="9_t1akp"]
+[ext_resource type="Texture2D" uid="uid://wjvkiildm3y1" path="res://assets/reanim/fire5.png" id="10_mn7uo"]
+[ext_resource type="Texture2D" uid="uid://dj6b8f2giv4c2" path="res://assets/reanim/fire5b.png" id="11_8ts74"]
+[ext_resource type="Texture2D" uid="uid://ceo7walwui7p" path="res://assets/reanim/fire6.png" id="12_g80k5"]
+[ext_resource type="Texture2D" uid="uid://dfy50bt3omnxj" path="res://assets/reanim/fire6b.png" id="13_mvdso"]
+[ext_resource type="Texture2D" uid="uid://b7wm4kuraomej" path="res://assets/reanim/fire7.png" id="14_h16xy"]
+[ext_resource type="Texture2D" uid="uid://228ctb003lc0" path="res://assets/reanim/fire7b.png" id="15_u4deu"]
+[ext_resource type="Texture2D" uid="uid://cyxid1u6gds6f" path="res://assets/reanim/fire8.png" id="16_ssilt"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_firemelon"]
 animations = [{
@@ -25,6 +36,50 @@ animations = [{
 "loop": true,
 "name": &"default",
 "speed": 10.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_firemelon_hit"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_ip7ai")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_mn7uo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_t1akp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_ip7ai")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_t1akp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_mn7uo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_8ts74")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_g80k5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_mvdso")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_h16xy")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_u4deu")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_ssilt")
+}],
+"loop": false,
+"name": &"default",
+"speed": 15.0
 }]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_fm001"]
@@ -75,7 +130,15 @@ frame_progress = 0.35149372
 texture = ExtResource("3_fm001")
 
 [node name="BulletEffect" parent="." index="3"]
+visible = true
 script = ExtResource("4_fm001")
+
+[node name="HitFlame" type="AnimatedSprite2D" parent="BulletEffect" index="0"]
+position = Vector2(1.1920929e-07, -6)
+scale = Vector2(0.4, 0.4)
+sprite_frames = SubResource("SpriteFrames_firemelon_hit")
+frame = 11
+frame_progress = 1.0
 
 [node name="GPUParticles2D" type="GPUParticles2D" parent="BulletEffect/AllParticles2D" index="0"]
 material = SubResource("CanvasItemMaterial_fm001")
