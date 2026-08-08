@@ -993,8 +993,9 @@ visible = false
 centered = false
 
 [node name="FirePea_spark1" type="Sprite2D" parent="Body/BulletBodyCorrect" index="2"]
-position = Vector2(20.3, 40.5)
-scale = Vector2(0.817, 0.817)
+self_modulate = Color(1, 1, 1, 0.96375316)
+position = Vector2(4.2456365, 41.842644)
+scale = Vector2(1.0252494, 0.6348167)
 texture = ExtResource("3_a74p6")
 centered = false
 
@@ -1004,7 +1005,9 @@ texture = ExtResource("4_bmrvs")
 centered = false
 
 [node name="FirePea" type="Sprite2D" parent="Body/BulletBodyCorrect" index="4"]
-position = Vector2(20.8, 19.9)
+position = Vector2(59.616833, 21.094013)
+rotation = 1.6266202
+scale = Vector2(0.9997868, 0.9997868)
 texture = ExtResource("5_cnnbx")
 centered = false
 
@@ -1042,6 +1045,9 @@ libraries = {
 &"": SubResource("AnimationLibrary_gvium")
 }
 
+[node name="CollisionShape2D" parent="Area2DAttack" index="0"]
+visible = false
+
 [node name="SpatterComponent" type="Node2D" parent="." index="4"]
 script = ExtResource("16_nb40j")
 
@@ -1050,4 +1056,5 @@ collision_layer = 8
 collision_mask = 512
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SpatterComponent/Area2DSpatter" index="0"]
+visible = false
 shape = SubResource("CircleShape2D_plqwd")

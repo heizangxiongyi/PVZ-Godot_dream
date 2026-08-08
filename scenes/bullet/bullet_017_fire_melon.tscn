@@ -1,11 +1,31 @@
-[gd_scene load_steps=11 format=3 uid="uid://c61fmelonts10"]
+[gd_scene load_steps=15 format=3 uid="uid://c61fmelonts10"]
 
 [ext_resource type="PackedScene" uid="uid://p2fwghratmjl" path="res://scenes/bullet/bullet_000_parabola_base.tscn" id="1_fm001"]
 [ext_resource type="Script" path="res://scripts/bullet/bullet_017_fire_melon.gd" id="2_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_melon.png" id="3_fm001"]
+[ext_resource type="Texture2D" uid="uid://cm6j5lhx4v3xx" path="res://assets/reanim/FireMelon/Melonpult_melon.png" id="3_fm001"]
 [ext_resource type="Script" uid="uid://b8deeas2k62vb" path="res://scripts/fx/bullet_effect/bullet_effect_001_norm.gd" id="4_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_particles.png" id="5_fm001"]
+[ext_resource type="Texture2D" uid="uid://btcpt7m5x57f2" path="res://assets/reanim/FireMelon/Melonpult_particles.png" id="5_fm001"]
 [ext_resource type="Script" path="res://scripts/bullet/component/spatter_component_fire_melon.gd" id="6_fm001"]
+[ext_resource type="Texture2D" uid="uid://cplxng3hiipum" path="res://assets/reanim/FireMelon/FirePea_flame1.png" id="7_fm001"]
+[ext_resource type="Texture2D" uid="uid://djpsnol1v35u6" path="res://assets/reanim/FireMelon/FirePea_flame2.png" id="8_fm001"]
+[ext_resource type="Texture2D" uid="uid://0lf8vtevyxem" path="res://assets/reanim/FireMelon/FirePea_flame3.png" id="9_fm001"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_firemelon"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_fm001")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_fm001")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_fm001")
+}],
+"loop": true,
+"name": &"default",
+"speed": 10.0
+}]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_fm001"]
 particles_animation = true
@@ -37,13 +57,20 @@ height = 300.0
 script = ExtResource("2_fm001")
 parabola_height = -500.0
 bullet_type = 17
-is_rotate = true
-attack_value = 80
+attack_value = 160
 bullet_mode = 1
 type_bullet_SFX = 5
 can_attack_zombie_status = 5
 
-[node name="BulletBody" parent="Body" index="0"]
+[node name="Fire" type="AnimatedSprite2D" parent="Body" index="0"]
+position = Vector2(-32.000004, -15.000002)
+rotation = 0.3521489
+scale = Vector2(1.5534483, 1.501282)
+sprite_frames = SubResource("SpriteFrames_firemelon")
+autoplay = "default"
+frame_progress = 0.35149372
+
+[node name="BulletBody" parent="Body" index="1"]
 texture = ExtResource("3_fm001")
 
 [node name="BulletEffect" parent="." index="2"]
@@ -60,12 +87,13 @@ explosiveness = 1.0
 process_material = SubResource("ParticleProcessMaterial_fm001")
 
 [node name="CollisionShape2D" parent="Area2DAttack" index="0"]
+visible = false
 shape = SubResource("CircleShape2D_fm001")
 
 [node name="SpatterComponent" type="Node2D" parent="." index="4"]
 script = ExtResource("6_fm001")
-sum_attack_value = 574
-range_attack_value = Vector2i(1, 26)
+sum_attack_value = 1148
+range_attack_value = Vector2i(2, 52)
 spatter_lane_up_down = 1
 
 [node name="Area2DSpatter" type="Area2D" parent="SpatterComponent" index="0"]
@@ -73,4 +101,5 @@ collision_layer = 8
 collision_mask = 512
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SpatterComponent/Area2DSpatter" index="0"]
+visible = false
 shape = SubResource("CapsuleShape2D_fm001")
