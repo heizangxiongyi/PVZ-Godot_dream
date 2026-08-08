@@ -5,4 +5,5 @@
 
 [resource]
 script = ExtResource("1_ma3wb")
+start_sun = 500
 metadata/_custom_type_script = "uid://bjt3l56exxmdw"

@@ -1106,63 +1106,63 @@ node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection"), NodePat
 position = Vector2(-43, -67)
 
 [node name="Backleaf" type="Sprite2D" parent="Body/BodyCorrect" index="0"]
-position = Vector2(27.666748, 53.63301)
-scale = Vector2(0.5679952, 0.5260096)
+position = Vector2(27.7, 53.56651)
+scale = Vector2(0.56633013, 0.5295071)
 texture = ExtResource("3_dssqn")
 centered = false
 
 [node name="Backleaf_left_tip" type="Sprite2D" parent="Body/BodyCorrect" index="1"]
-position = Vector2(24.9, 54.266506)
-rotation = 0.020354996
-scale = Vector2(0.57799274, 0.53633976)
+position = Vector2(25, 54.26651)
+rotation = 0.016868584
+scale = Vector2(0.5748278, 0.53900474)
 texture = ExtResource("4_sqten")
 centered = false
 
 [node name="Backleaf_right_tip" type="Sprite2D" parent="Body/BodyCorrect" index="2"]
-position = Vector2(47.366505, 53.466507)
-rotation = 0.010468131
-scale = Vector2(0.60764825, 0.53633976)
+position = Vector2(47.4, 53.366512)
+rotation = 0.008142415
+scale = Vector2(0.6003207, 0.53900474)
 texture = ExtResource("5_y646h")
 centered = false
 
 [node name="Stalk_bottom" type="Sprite2D" parent="Body/BodyCorrect" index="3"]
-position = Vector2(36.83301, 51.20048)
-rotation = 0.08432651
-scale = Vector2(0.5573325, 0.6329735)
-skew = -0.02849279
+position = Vector2(36.933018, 51.266983)
+rotation = 0.10352608
+scale = Vector2(0.55783254, 0.6069858)
+skew = -0.037220046
 texture = ExtResource("6_elr0i")
 centered = false
 
 [node name="Stalk_top" type="Sprite2D" parent="Body/BodyCorrect" index="4"]
-position = Vector2(32.166264, 40.03518)
-rotation = 0.07735005
-scale = Vector2(0.557, 0.7356048)
-skew = -0.03024296
+position = Vector2(32.41627, 38.90189)
+rotation = 0.093931034
+scale = Vector2(0.557, 0.77410597)
+skew = -0.03635169
 texture = ExtResource("7_fjoql")
 centered = false
 
 [node name="Frontleaf" type="Sprite2D" parent="Body/BodyCorrect" index="5"]
-position = Vector2(22.566748, 54.866505)
-scale = Vector2(0.5639976, 0.5420048)
+position = Vector2(22.516745, 54.883255)
+scale = Vector2(0.56549764, 0.53900474)
 texture = ExtResource("8_ecobm")
 centered = false
 
 [node name="Frontleaf_right_tip" type="Sprite2D" parent="Body/BodyCorrect" index="6"]
-position = Vector2(56.066746, 56.033253)
-rotation = -0.05932032
-scale = Vector2(0.62264335, 0.5513349)
+position = Vector2(55.916748, 56.26651)
+rotation = -0.0724102
+scale = Vector2(0.63714385, 0.55033493)
 texture = ExtResource("9_kau05")
 centered = false
 
 [node name="Frontleaf_tip_left" type="Sprite2D" parent="Body/BodyCorrect" index="7"]
-position = Vector2(19.5, 61.233494)
-rotation = 0.055833522
-scale = Vector2(0.58399034, 0.5513349)
+position = Vector2(19.483255, 61.116745)
+rotation = 0.06630583
+scale = Vector2(0.58999056, 0.55033493)
 texture = ExtResource("10_hfc7y")
 centered = false
 
 [node name="Anim_stem" type="Sprite2D" parent="Body/BodyCorrect" index="8"]
-position = Vector2(38.399757, 44.934696)
+position = Vector2(38.549763, 44.08467)
 centered = false
 
 [node name="FirePea_flame2" type="AnimatedSprite2D" parent="Body/BodyCorrect/Anim_stem" index="0"]
@@ -1178,24 +1178,21 @@ position = Vector2(-37.6, -48.7)
 
 [node name="Anim_sprout" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="0"]
 visible = false
-position = Vector2(7.8, 26.834938)
-rotation = -0.28863105
-scale = Vector2(0.8016699, 0.799)
-skew = 0.050092872
+position = Vector2(7.7832546, 25.617218)
+rotation = -0.23184438
+scale = Vector2(0.799, 0.799)
 texture = ExtResource("11_fysvv")
 centered = false
 
 [node name="Anim_face" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="1"]
-position = Vector2(19.333252, 14.167951)
-scale = Vector2(0.555, 0.55231565)
+position = Vector2(19.383255, 13.267927)
+scale = Vector2(0.555, 0.563316)
 texture = ExtResource("12_luors")
 centered = false
 
 [node name="Idle_mouth" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="2"]
-position = Vector2(52.733494, 14.167951)
-rotation = 0.05591791
-scale = Vector2(0.5576699, 0.55031323)
-skew = -0.05591791
+position = Vector2(52.583252, 13.184672)
+scale = Vector2(0.555, 0.563316)
 texture = ExtResource("13_o85pn")
 centered = false
 
@@ -1204,7 +1201,7 @@ centered = false
 
 [node name="Anim_blink" type="Sprite2D" parent="Body/BodyCorrect/Anim_stem/stem_correct" index="4"]
 visible = false
-position = Vector2(37.8956, 19.884573)
+position = Vector2(37.860306, 20.207127)
 scale = Vector2(0.555, 0.555)
 texture = ExtResource("14_68jme")
 centered = false
