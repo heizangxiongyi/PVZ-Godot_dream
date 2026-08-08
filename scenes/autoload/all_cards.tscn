@@ -1,18 +1,8 @@
-[gd_scene load_steps=807 format=3 uid="uid://bb24ydyvk8c3u"]
+[gd_scene load_steps=804 format=3 uid="uid://bb24ydyvk8c3u"]
 
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
 [ext_resource type="Texture2D" uid="uid://cdm356vgex30b" path="res://assets/image/ui/ui_card/SeedPacket_Larger.png" id="3_m4n4y"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/PeaShooter_frontleaf.png" id="900_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/PeaShooter_frontleaf_righttip.png" id="901_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/PeaShooter_frontleaf_lefttip.png" id="902_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Cabbagepult_basket.png" id="903_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Cabbagepult_basket_overlay.png" id="904_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_melon.png" id="905_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_stalk.png" id="906_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_body.png" id="907_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_blink1.png" id="908_fm001"]
-[ext_resource type="Texture2D" path="res://assets/reanim/FireMelon/Melonpult_eyebrow.png" id="909_fm001"]
 [ext_resource type="Texture2D" uid="uid://cy3xu8ug3gd2" path="res://assets/reanim/PeaShooter_backleaf.png" id="3_xm6ba"]
 [ext_resource type="Texture2D" uid="uid://cyknr5ymersct" path="res://assets/reanim/PeaShooter_backleaf_lefttip.png" id="4_2m5n3"]
 [ext_resource type="Texture2D" uid="uid://i7fngqj5l36a" path="res://assets/reanim/PeaShooter_backleaf_righttip.png" id="5_utnli"]
@@ -786,6 +776,13 @@
 [ext_resource type="Texture2D" uid="uid://rmktmwx5idyu" path="res://assets/reanim/FirePea/PeaShooter_Head.png" id="702_cgaa5"]
 [ext_resource type="Texture2D" uid="uid://4d0jm8x58r1d" path="res://assets/reanim/FirePea/PeaShooter_mouth.png" id="703_rata2"]
 [ext_resource type="Texture2D" uid="uid://bvjnqga8bt8w4" path="res://assets/reanim/FirePea/PeaShooter_blink1.png" id="704_kp5c5"]
+[ext_resource type="Texture2D" uid="uid://jbr0w8ftnh21" path="res://assets/reanim/FireMelon/Cabbagepult_basket.png" id="903_fm001"]
+[ext_resource type="Texture2D" uid="uid://d2726wx7q23v7" path="res://assets/reanim/FireMelon/Cabbagepult_basket_overlay.png" id="904_fm001"]
+[ext_resource type="Texture2D" uid="uid://cm6j5lhx4v3xx" path="res://assets/reanim/FireMelon/Melonpult_melon.png" id="905_fm001"]
+[ext_resource type="Texture2D" uid="uid://cb3djflo27p2q" path="res://assets/reanim/FireMelon/Melonpult_stalk.png" id="906_fm001"]
+[ext_resource type="Texture2D" uid="uid://ghm7pumtexml" path="res://assets/reanim/FireMelon/Melonpult_body.png" id="907_fm001"]
+[ext_resource type="Texture2D" uid="uid://bsgnnooxkh68j" path="res://assets/reanim/FireMelon/Melonpult_blink1.png" id="908_fm001"]
+[ext_resource type="Texture2D" uid="uid://1m3ewio6jlcv" path="res://assets/reanim/FireMelon/Melonpult_eyebrow.png" id="909_fm001"]
 
 [sub_resource type="CurveTexture" id="CurveTexture_p2ylm"]
 
@@ -6385,106 +6382,110 @@ offset_bottom = -1.0
 layout_mode = 2
 card_id = 49
 card_plant_type = 61
-cool_time = 7.5
 sun_cost = 300
 
 [node name="CardBg" parent="PlantCards/Card50" index="0"]
 texture = ExtResource("3_m4n4y")
 
-[node name="Plant061FireMelonPult" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic" index="0"]
+[node name="Plant040MelonPult" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic" index="0"]
 position = Vector2(9, 14)
 scale = Vector2(0.45, 0.45)
 
-[node name="Body" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult"]
+[node name="Body" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult"]
 
-[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body"]
+[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body"]
 position = Vector2(-42, -65)
 
-[node name="Frontleaf_right_tip" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Sprite2D" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
+position = Vector2(-9.696211, 41.60736)
+rotation = -1.1767685
+scale = Vector2(0.9735511, 1.5343448)
+texture = ExtResource("389_junvc")
+
+[node name="Frontleaf_right_tip" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(26.8, 57.4)
 rotation = -2.45917
 scale = Vector2(0.572, 0.444)
 skew = 3.13985
-texture = ExtResource("901_fm001")
+texture = ExtResource("9_lppa3")
 centered = false
 
-[node name="Frontleaf_tip_left" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Frontleaf_tip_left" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(64.8, 48.7)
 rotation = 2.51327
 scale = Vector2(0.572, 0.498)
 skew = -3.13985
-texture = ExtResource("902_fm001")
+texture = ExtResource("10_xa6hp")
 centered = false
 
-[node name="Cabbagepult_basket" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Cabbagepult_basket" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(-23.9, 9.5)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("903_fm001")
 centered = false
 
-[node name="Melonpult_mellon" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Melonpult_mellon" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(-34, -15.3)
 texture = ExtResource("905_fm001")
 centered = false
 
-[node name="Cabbagepult_basket_overlay" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Cabbagepult_basket_overlay" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(-23.9, 9.5)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("904_fm001")
 centered = false
 
-[node name="Melonpult_stalk" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Melonpult_stalk" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(16.5, 21.2)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("906_fm001")
 centered = false
 
-[node name="Anim_face" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Anim_face" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(15.3, 33.3)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("907_fm001")
 centered = false
 
-[node name="Melonpult_blink" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Melonpult_blink" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 visible = false
 position = Vector2(35.3, 47.7)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("908_fm001")
 centered = false
 
-[node name="Melonpult_eyebrow1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Melonpult_eyebrow1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(53.4, 45.1)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("909_fm001")
 centered = false
 
-[node name="Melonpult_eyebrow2" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Melonpult_eyebrow2" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(35.5, 47)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("909_fm001")
 centered = false
 
-[node name="Frontleaf" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Frontleaf" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(23.3, 54.6)
 rotation = 0.10472
 scale = Vector2(0.572, 0.444)
-texture = ExtResource("900_fm001")
+texture = ExtResource("8_jrvjq")
 centered = false
 
-[node name="Frontleaf_right_tip1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Frontleaf_right_tip1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(57.6, 59.3)
 rotation = 0.10472
 scale = Vector2(0.572, 0.444)
-texture = ExtResource("901_fm001")
+texture = ExtResource("9_lppa3")
 centered = false
 
-[node name="Frontleaf_tip_left1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant061FireMelonPult/Body/BodyCorrect"]
+[node name="Frontleaf_tip_left1" type="Sprite2D" parent="PlantCards/Card50/CardBg/CharacterStatic/Plant040MelonPult/Body/BodyCorrect"]
 position = Vector2(19.4, 59.4)
 rotation = 0.10472
 scale = Vector2(0.572, 0.498)
-texture = ExtResource("902_fm001")
+texture = ExtResource("10_xa6hp")
 centered = false
-
 
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
@@ -11881,6 +11882,7 @@ centered = false
 [editable path="PlantCards/Card47"]
 [editable path="PlantCards/Card48"]
 [editable path="PlantCards/Card49"]
+[editable path="PlantCards/Card50"]
 [editable path="PlantCards2/Card"]
 [editable path="PlantCards2/Card2"]
 [editable path="PlantCards2/Card3"]

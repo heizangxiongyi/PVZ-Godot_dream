@@ -134,8 +134,8 @@ visible = true
 script = ExtResource("4_fm001")
 
 [node name="HitFlame" type="AnimatedSprite2D" parent="BulletEffect" index="0"]
-position = Vector2(9.536743e-07, -7.0000005)
-scale = Vector2(0.5218391, 0.5218391)
+position = Vector2(0, -10.999999)
+scale = Vector2(0.7206896, 0.72068965)
 sprite_frames = SubResource("SpriteFrames_firemelon_hit")
 frame = 11
 frame_progress = 1.0
