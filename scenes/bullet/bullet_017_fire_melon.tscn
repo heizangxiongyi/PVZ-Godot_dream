@@ -57,12 +57,13 @@ height = 300.0
 script = ExtResource("2_fm001")
 parabola_height = -500.0
 bullet_type = 17
+is_rotate = true
 attack_value = 160
 bullet_mode = 1
 type_bullet_SFX = 5
 can_attack_zombie_status = 5
 
-[node name="Fire" type="AnimatedSprite2D" parent="Body" index="0"]
+[node name="Fire" type="AnimatedSprite2D" parent="." index="1"]
 position = Vector2(-32.000004, -15.000002)
 rotation = 0.3521489
 scale = Vector2(1.5534483, 1.501282)
@@ -70,10 +71,10 @@ sprite_frames = SubResource("SpriteFrames_firemelon")
 autoplay = "default"
 frame_progress = 0.35149372
 
-[node name="BulletBody" parent="Body" index="1"]
+[node name="BulletBody" parent="Body" index="0"]
 texture = ExtResource("3_fm001")
 
-[node name="BulletEffect" parent="." index="2"]
+[node name="BulletEffect" parent="." index="3"]
 script = ExtResource("4_fm001")
 
 [node name="GPUParticles2D" type="GPUParticles2D" parent="BulletEffect/AllParticles2D" index="0"]
@@ -90,7 +91,7 @@ process_material = SubResource("ParticleProcessMaterial_fm001")
 visible = false
 shape = SubResource("CircleShape2D_fm001")
 
-[node name="SpatterComponent" type="Node2D" parent="." index="4"]
+[node name="SpatterComponent" type="Node2D" parent="." index="5"]
 script = ExtResource("6_fm001")
 sum_attack_value = 1148
 range_attack_value = Vector2i(2, 52)
