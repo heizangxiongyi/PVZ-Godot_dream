@@ -5,6 +5,11 @@ class_name BulletEffect017FireMelon
 @onready var all_particles_2d: Node2D = $AllParticles2D
 @onready var hit_flame: AnimatedSprite2D = $HitFlame
 
+func _ready():
+	## 防止场景里带了 autoplay，子弹一生成就播特效
+	hit_flame.stop()
+	hit_flame.visible = false
+
 func activate_bullet_effect():
 	super()
 	visible = true
