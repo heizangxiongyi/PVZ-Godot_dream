@@ -1,0 +1,44 @@
+[gd_scene load_steps=8 format=3 uid="uid://b4lb6gpetafsc"]
+
+[ext_resource type="PackedScene" uid="uid://cit8bsc5op7f0" path="res://scenes/bullet/bullet_000_linear_base.tscn" id="1_hs85o"]
+[ext_resource type="Texture2D" uid="uid://shu24pnc18js" path="res://assets/reanim/WaterPea/WaterPea_projectile.png" id="2_0kdi0"]
+[ext_resource type="Script" path="res://scripts/fx/bullet_effect/bullet_effect_019_water_pea.gd" id="3_wpsfx"]
+[ext_resource type="Texture2D" uid="uid://6wgolsiqe0l4" path="res://assets/reanim/WaterPea/splash1.png" id="4_wpsfx"]
+[ext_resource type="Texture2D" uid="uid://doq68tjtgimff" path="res://assets/reanim/WaterPea/splash2.png" id="5_wpsfx"]
+[ext_resource type="Texture2D" uid="uid://ckmth4uj62id8" path="res://assets/reanim/WaterPea/splash3.png" id="6_wpsfx"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_wpsfx"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_wpsfx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_wpsfx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_wpsfx")
+}],
+"loop": false,
+"name": &"default",
+"speed": 12.0
+}]
+
+[node name="Bullet019WaterPea" instance=ExtResource("1_hs85o")]
+bullet_type = 19
+is_can_up = true
+
+[node name="BulletBody" parent="Body" index="0"]
+texture = ExtResource("2_0kdi0")
+
+[node name="BulletEffect" parent="." index="2"]
+script = ExtResource("3_wpsfx")
+
+[node name="SplashAnim" type="AnimatedSprite2D" parent="BulletEffect" index="0"]
+scale = Vector2(0.3, 0.3)
+sprite_frames = SubResource("SpriteFrames_wpsfx")
+frame = 2
+frame_progress = 1.0
+
+[node name="CollisionShape2D" parent="Area2DAttack" index="0"]
+visible = false

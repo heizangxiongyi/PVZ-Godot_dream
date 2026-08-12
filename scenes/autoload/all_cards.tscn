@@ -1,4 +1,4 @@
-[gd_scene load_steps=816 format=3 uid="uid://bb24ydyvk8c3u"]
+[gd_scene load_steps=828 format=3 uid="uid://bb24ydyvk8c3u"]
 
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
@@ -581,6 +581,7 @@
 [ext_resource type="Texture2D" uid="uid://chk8ojme1d2nr" path="res://assets/reanim/Zombie_dolphinrider_outerarm_lower.png" id="392_10mhf"]
 [ext_resource type="Texture2D" uid="uid://dso348ywf210h" path="res://assets/reanim/Zombie_dolphinrider_outerarm_upper.png" id="393_bh1la"]
 [ext_resource type="Texture2D" uid="uid://l3bb5udrksnp" path="res://assets/reanim/ElectricPea/电线.png" id="408_7t1nt"]
+[ext_resource type="Texture2D" uid="uid://lij8fxhottxp" path="res://assets/reanim/WaterPea/waterdrop.png" id="423_lpe6d"]
 [ext_resource type="Texture2D" uid="uid://bpwq05kghn85" path="res://assets/reanim/Zombie_jackbox_innerleg_foot.png" id="444_7f486"]
 [ext_resource type="Texture2D" uid="uid://c0xi6knhqwb5t" path="res://assets/reanim/Zombie_jackbox_outerarm_upper.png" id="445_deuj6"]
 [ext_resource type="Texture2D" uid="uid://cwce4k76w0sgw" path="res://assets/reanim/Zombie_jackbox_innerleg_lower.png" id="445_ih4no"]
@@ -795,6 +796,17 @@
 [ext_resource type="Texture2D" uid="uid://iwcpxdxhm2xx" path="res://assets/reanim/ElectricPea/PeaShooter_Head.png" id="910_ep09"]
 [ext_resource type="Texture2D" uid="uid://c7t70st8qiau5" path="res://assets/reanim/ElectricPea/PeaShooter_mouth.png" id="910_ep10"]
 [ext_resource type="Texture2D" uid="uid://d4hypbb1a65jw" path="res://assets/reanim/ElectricPea/PeaShooter_blink1.png" id="910_ep11"]
+[ext_resource type="Texture2D" uid="uid://brjhwfwd1dllk" path="res://assets/reanim/WaterPea/PeaShooter_backleaf.png" id="911_wp01"]
+[ext_resource type="Texture2D" uid="uid://buglifxniep1k" path="res://assets/reanim/WaterPea/PeaShooter_backleaf_lefttip.png" id="911_wp02"]
+[ext_resource type="Texture2D" uid="uid://buycd74y18gmt" path="res://assets/reanim/WaterPea/PeaShooter_backleaf_righttip.png" id="911_wp03"]
+[ext_resource type="Texture2D" uid="uid://d1mlnvmo5guo3" path="res://assets/reanim/WaterPea/PeaShooter_stalk_bottom.png" id="911_wp04"]
+[ext_resource type="Texture2D" uid="uid://c5fahqprdgsqh" path="res://assets/reanim/WaterPea/PeaShooter_stalk_top.png" id="911_wp05"]
+[ext_resource type="Texture2D" uid="uid://c81ubojde102w" path="res://assets/reanim/WaterPea/PeaShooter_frontleaf.png" id="911_wp06"]
+[ext_resource type="Texture2D" uid="uid://uc1jl6f7a7yp" path="res://assets/reanim/WaterPea/PeaShooter_frontleaf_righttip.png" id="911_wp07"]
+[ext_resource type="Texture2D" uid="uid://oo8q7u7yv73b" path="res://assets/reanim/WaterPea/PeaShooter_frontleaf_lefttip.png" id="911_wp08"]
+[ext_resource type="Texture2D" uid="uid://dbty6p1ely8ju" path="res://assets/reanim/WaterPea/PeaShooter_Head.png" id="911_wp09"]
+[ext_resource type="Texture2D" uid="uid://t551xtj4flg0" path="res://assets/reanim/WaterPea/PeaShooter_mouth.png" id="911_wp10"]
+[ext_resource type="Texture2D" uid="uid://ceju7dfaieap5" path="res://assets/reanim/WaterPea/PeaShooter_blink1.png" id="911_wp11"]
 
 [sub_resource type="CurveTexture" id="CurveTexture_p2ylm"]
 
@@ -984,7 +996,12 @@ all_plant_card_prefabs = {
 47: NodePath("PlantCards/Card47"),
 48: NodePath("PlantCards/Card48"),
 59: NodePath("PlantCards/Card49"),
-61: NodePath("PlantCards/Card50")
+60: NodePath("PlantCards/Card51"),
+61: NodePath("PlantCards/Card50"),
+62: NodePath("PlantCards/Card52"),
+1001: NodePath("PlantCards2/Card"),
+1002: NodePath("PlantCards2/Card2"),
+1003: NodePath("PlantCards2/Card3")
 }
 all_zombie_card_prefabs = {
 1: NodePath("ZombieCards/Card1"),
@@ -1065,10 +1082,12 @@ plant_card_ids = Dictionary[int, int]({
 48: 47,
 49: 51,
 59: 48,
+60: 50,
 61: 49,
-1001: 49,
-1002: 50,
-1003: 51
+62: 51,
+1001: 52,
+1002: 53,
+1003: 54
 })
 zombie_card_ids = Dictionary[int, int]({
 1: 0,
@@ -6500,7 +6519,7 @@ centered = false
 
 [node name="Card51" parent="PlantCards" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 52
+card_id = 50
 card_plant_type = 60
 
 [node name="CardBg" parent="PlantCards/Card51" index="0"]
@@ -6609,6 +6628,125 @@ centered = false
 [node name="Marker2DBullet" type="Marker2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem/stem_correct"]
 position = Vector2(60.9452, 30.6411)
 
+[node name="Card52" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 51
+card_plant_type = 62
+sun_cost = 200
+
+[node name="CardBg" parent="PlantCards/Card52" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="Plant062WaterPea" type="Node2D" parent="PlantCards/Card52/CardBg/CharacterStatic" index="0"]
+position = Vector2(1, 14)
+scale = Vector2(0.5, 0.5)
+
+[node name="Body" type="Node2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea"]
+
+[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body"]
+position = Vector2(-43, -67)
+
+[node name="Backleaf" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(27.7, 53.34)
+scale = Vector2(0.562, 0.5404)
+texture = ExtResource("911_wp01")
+centered = false
+
+[node name="Backleaf_left_tip" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(24.98, 54.04)
+rotation = 0.0104722
+scale = Vector2(0.567, 0.5454)
+texture = ExtResource("911_wp02")
+centered = false
+
+[node name="Backleaf_right_tip" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(47.22, 53.16)
+rotation = 0.00593421
+scale = Vector2(0.5824, 0.5454)
+texture = ExtResource("911_wp03")
+centered = false
+
+[node name="Stalk_bottom" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(36.54, 51.88)
+rotation = 0.0422373
+scale = Vector2(0.5562, 0.5956)
+skew = -0.0143119
+texture = ExtResource("911_wp04")
+centered = false
+
+[node name="Stalk_top" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(31.52, 42.56)
+rotation = 0.0383975
+scale = Vector2(0.5562, 0.6484)
+skew = -0.0164063
+texture = ExtResource("911_wp05")
+centered = false
+
+[node name="Frontleaf" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(22.68, 54.56)
+scale = Vector2(0.5598, 0.5488)
+texture = ExtResource("911_wp06")
+centered = false
+
+[node name="Frontleaf_right_tip" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(56.1, 56)
+rotation = -0.0296711
+scale = Vector2(0.5898, 0.5536)
+texture = ExtResource("911_wp07")
+centered = false
+
+[node name="Frontleaf_tip_left" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(19.5, 61.38)
+rotation = 0.0279251
+scale = Vector2(0.5696, 0.5536)
+texture = ExtResource("911_wp08")
+centered = false
+
+[node name="Anim_stem" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect"]
+position = Vector2(38.06, 46.7)
+centered = false
+
+[node name="stem_correct" type="Node2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem"]
+position = Vector2(-37.6, -48.7)
+
+[node name="Anim_face" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(19.1, 14)
+scale = Vector2(0.555, 0.555)
+texture = ExtResource("911_wp09")
+centered = false
+
+[node name="Idle_mouth" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(52.4, 13.9)
+scale = Vector2(0.555, 0.555)
+texture = ExtResource("911_wp10")
+centered = false
+
+[node name="Idle_shoot_blink" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+centered = false
+
+[node name="Anim_blink" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+visible = false
+position = Vector2(37.7035, 21.64)
+scale = Vector2(0.555, 0.555)
+texture = ExtResource("911_wp11")
+centered = false
+
+[node name="Marker2DBullet" type="Marker2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(60.9452, 30.6411)
+
+[node name="Anim_sprout" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(5.799988, 25.634766)
+rotation = -0.23626319
+scale = Vector2(0.79926956, 0.799)
+skew = 0.005056466
+texture = ExtResource("11_rmylf")
+centered = false
+
+[node name="Sprite2D" type="Sprite2D" parent="PlantCards/Card52/CardBg/CharacterStatic/Plant062WaterPea/Body/BodyCorrect/Anim_stem/stem_correct/Anim_sprout"]
+position = Vector2(2.5713015, 15.992142)
+scale = Vector2(0.32524958, 0.32524955)
+texture = ExtResource("423_lpe6d")
+
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
@@ -6620,7 +6758,7 @@ columns = 8
 
 [node name="Card" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 49
+card_id = 52
 card_plant_type = 1001
 sun_cost = 50
 
@@ -6681,7 +6819,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card2" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 50
+card_id = 53
 card_plant_type = 1002
 sun_cost = 50
 
@@ -6743,7 +6881,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card3" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 51
+card_id = 54
 card_plant_type = 1003
 sun_cost = 50
 
@@ -12006,6 +12144,7 @@ centered = false
 [editable path="PlantCards/Card49"]
 [editable path="PlantCards/Card50"]
 [editable path="PlantCards/Card51"]
+[editable path="PlantCards/Card52"]
 [editable path="PlantCards2/Card"]
 [editable path="PlantCards2/Card2"]
 [editable path="PlantCards2/Card3"]

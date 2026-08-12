@@ -11,7 +11,7 @@ class_name Bullet018ElectricPea
 @export var hit_sfx_pitch: float = 5.0
 
 ## 击中音效音量倍率，默认 2 倍（约 +6dB）
-@export var hit_sfx_volume: float = 2.0
+@export var hit_sfx_volume: float = 2.5
 
 const PEA_SPLAT_SFX := [
 	preload("res://assets/audio/SFX/bullet/splat1.ogg"),
