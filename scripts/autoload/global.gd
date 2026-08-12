@@ -1085,7 +1085,7 @@ const  PlantInfo = {
 	PlantType.P062WaterPea: {
 		PlantInfoAttribute.PlantName: "WaterPea",
 		PlantInfoAttribute.CoolTime: 7.5,
-		PlantInfoAttribute.SunCost: 100,
+		PlantInfoAttribute.SunCost: 125,
 		PlantInfoAttribute.PlantConditionResource:preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_062_water_pea.tscn")
 		},
