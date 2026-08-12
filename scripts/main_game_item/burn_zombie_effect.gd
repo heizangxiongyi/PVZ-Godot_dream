@@ -5,6 +5,22 @@ class_name BurnEffect
 @onready var flame_front: AnimatedSprite2D = $FlameFront
 @onready var flame_heel: AnimatedSprite2D = $FlameHeel
 
+var _base_pos_neck: Vector2
+var _base_pos_front: Vector2
+var _base_pos_heel: Vector2
+var _base_scale_neck: float
+var _base_scale_front: float
+var _base_scale_heel: float
+var _t := 0.0
+
+func _ready():
+	_base_pos_neck = flame_neck.position
+	_base_pos_front = flame_front.position
+	_base_pos_heel = flame_heel.position
+	_base_scale_neck = flame_neck.scale.x
+	_base_scale_front = flame_front.scale.x
+	_base_scale_heel = flame_heel.scale.x
+
 func start_burn_effect(burn_time: float):
 	flame_neck.play()
 	flame_front.play()
@@ -14,7 +30,7 @@ func start_burn_effect(burn_time: float):
 	queue_free()
 
 ## 终极保险：宿主血量判定死亡或宿主被删除时，立刻自我销毁
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var host = get_parent()
 	if not is_instance_valid(host):
 		queue_free()
@@ -22,3 +38,17 @@ func _process(_delta: float) -> void:
 	var hp = host.get("hp_component")
 	if hp != null and hp.get("is_death"):
 		queue_free()
+		return
+	_t += delta
+	_update_flicker(flame_neck, _base_pos_neck, _base_scale_neck, 0.0)
+	_update_flicker(flame_front, _base_pos_front, _base_scale_front, 2.1)
+	_update_flicker(flame_heel, _base_pos_heel, _base_scale_heel, 4.2)
+
+## 每朵火苗独立抖动：位置浮动 + 缩放呼吸 + 轻微摆动
+func _update_flicker(flame: AnimatedSprite2D, base_pos: Vector2, base_scale: float, phase: float):
+	flame.position = base_pos + Vector2(
+		sin(_t * 8.0 + phase) * 1.2,
+		sin(_t * 11.0 + phase * 1.7) * 1.6
+	)
+	flame.scale = Vector2.ONE * base_scale * (1.0 + sin(_t * 7.0 + phase * 2.3) * 0.08)
+	flame.rotation = sin(_t * 6.0 + phase * 0.9) * 0.06
