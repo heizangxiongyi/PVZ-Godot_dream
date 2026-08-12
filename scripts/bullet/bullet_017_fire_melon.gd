@@ -13,3 +13,4 @@ func attack_once(enemy:Character000Base):
 	if enemy != null:
 		enemy.cancel_ice()
 		enemy.be_burn(burn_time)
+		enemy.cancel_wet()

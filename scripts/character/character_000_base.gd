@@ -268,20 +268,25 @@ func be_flattened():
 #region 速度修改相关
 ## 被冰冻减速
 func be_ice_decelerate(time:float):
+	_remove_burn_status()
 	update_speed_factor(0.5, E_Influence_Speed_Factor.IceDecelerateSpeed)
 	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, ice_color)
 	if not is_instance_valid(all_timer[E_TimerType.IceDecelerate]):
 		all_timer[E_TimerType.IceDecelerate] = GlobalUtils.create_new_timer_once(self, _on_ice_decelerate_timer_timeout)
 	if all_timer[E_TimerType.IceDecelerate].time_left < time:
 		all_timer[E_TimerType.IceDecelerate].start(time)
+	## 冰色优先，隐藏水色但保留水珠
+	_refresh_wet_color_visibility()
 
 ## 冰冻减速计时器结束
 func _on_ice_decelerate_timer_timeout() -> void:
 	update_speed_factor(1.0, E_Influence_Speed_Factor.IceDecelerateSpeed)
 	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, Color(1, 1, 1))
+	_refresh_wet_color_visibility()
 
 ## 被冰冻控制
 func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
+	_remove_burn_status()
 	## 被冰冻掉20血
 	hp_component.Hp_loss(20, Global.AttackMode.Real, true, false)
 
@@ -302,6 +307,7 @@ func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
 	add_child(ice_effect)
 	ice_effect = ice_effect
 	ice_effect.start_ice_effect(time)
+	_refresh_wet_color_visibility()
 
 ## 冰冻控制计时器结束
 func _on_ice_freeze_timer_timeout() -> void:
@@ -319,9 +325,61 @@ func cancel_ice():
 		all_timer[E_TimerType.IceDecelerate].stop()
 		_on_ice_decelerate_timer_timeout()
 
+## 取消湿身（火属性干燥）
+func cancel_wet():
+	if is_instance_valid(all_timer[E_TimerType.Wet]) and all_timer[E_TimerType.Wet].time_left != 0:
+		all_timer[E_TimerType.Wet].stop()
+		_on_wet_timer_timeout()
+
+## 移除冰冻状态（颜色+特效+计时），不触发冰冻→减速转换
+func _remove_ice_status():
+	if is_instance_valid(all_timer[E_TimerType.IceFreeze]) and all_timer[E_TimerType.IceFreeze].time_left != 0:
+		all_timer[E_TimerType.IceFreeze].stop()
+	if is_instance_valid(all_timer[E_TimerType.IceDecelerate]) and all_timer[E_TimerType.IceDecelerate].time_left != 0:
+		all_timer[E_TimerType.IceDecelerate].stop()
+	## 还原速度，避免僵尸永久减速/冻结
+	update_speed_factor(1.0, E_Influence_Speed_Factor.IceFreezeSpeed)
+	update_speed_factor(1.0, E_Influence_Speed_Factor.IceDecelerateSpeed)
+	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, Color(1, 1, 1))
+	if is_instance_valid(ice_effect):
+		ice_effect.queue_free()
+	_refresh_wet_color_visibility()
+
+## 移除湿身状态
+func _remove_wet_status():
+	if is_instance_valid(all_timer[E_TimerType.Wet]) and all_timer[E_TimerType.Wet].time_left != 0:
+		all_timer[E_TimerType.Wet].stop()
+	body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, Color(1, 1, 1))
+	if is_instance_valid(water_effect):
+		water_effect.queue_free()
+
+## 移除灼烧状态
+func _remove_burn_status():
+	if is_instance_valid(all_timer[E_TimerType.Burn]) and all_timer[E_TimerType.Burn].time_left != 0:
+		all_timer[E_TimerType.Burn].stop()
+	body.set_other_color(BodyCharacter.E_ChangeColors.BurnColor, Color(1, 1, 1))
+	if is_instance_valid(burn_effect):
+		burn_effect.queue_free()
+
+## 当前是否有冰冻/减速状态
+func _is_ice_active() -> bool:
+	return (is_instance_valid(all_timer[E_TimerType.IceFreeze]) and all_timer[E_TimerType.IceFreeze].time_left != 0) \
+		or (is_instance_valid(all_timer[E_TimerType.IceDecelerate]) and all_timer[E_TimerType.IceDecelerate].time_left != 0)
+
+## 当前是否有湿身状态
+func _is_wet_active() -> bool:
+	return is_instance_valid(all_timer[E_TimerType.Wet]) and all_timer[E_TimerType.Wet].time_left != 0
+
+## 水色只在“湿身且未冰冻”时显示，冰色优先
+func _refresh_wet_color_visibility():
+	if _is_wet_active() and not _is_ice_active():
+		body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, wet_color)
+	else:
+		body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, Color(1, 1, 1))
+
 ## 被水打湿，持续滴水
 func be_wet(time:float):
-	body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, wet_color)
+	_remove_burn_status()
 	if not is_instance_valid(all_timer[E_TimerType.Wet]):
 		all_timer[E_TimerType.Wet] = GlobalUtils.create_new_timer_once(self, _on_wet_timer_timeout)
 	if all_timer[E_TimerType.Wet].time_left < time:
@@ -331,6 +389,7 @@ func be_wet(time:float):
 	water_effect = SceneRegistry.WATER_EFFECT.instantiate()
 	add_child(water_effect)
 	water_effect.start_water_effect(time)
+	_refresh_wet_color_visibility()
 
 ## 湿身结束
 func _on_wet_timer_timeout() -> void:
@@ -340,6 +399,8 @@ func _on_wet_timer_timeout() -> void:
 
 ## 被火焰灼烧，身上点燃小火苗
 func be_burn(time:float):
+	_remove_ice_status()
+	_remove_wet_status()
 	body.set_other_color(BodyCharacter.E_ChangeColors.BurnColor, burn_color)
 	if not is_instance_valid(all_timer[E_TimerType.Burn]):
 		all_timer[E_TimerType.Burn] = GlobalUtils.create_new_timer_once(self, _on_burn_timer_timeout)

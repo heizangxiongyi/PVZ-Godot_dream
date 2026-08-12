@@ -8,3 +8,4 @@ func attack_enemy(enemy:Character000Base, damage_per_enemy:int):
 	enemy.be_attacked_bullet(damage_per_enemy, Global.AttackMode.Penetration, true, false)
 	enemy.cancel_ice()
 	enemy.be_burn(burn_time)
+	enemy.cancel_wet()

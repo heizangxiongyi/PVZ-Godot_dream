@@ -24,4 +24,5 @@ func attack_once(enemy:Character000Base):
 	enemy.cancel_ice()
 	if enemy is Character000Base:
 		enemy.be_burn(burn_time)
+		enemy.cancel_wet()
 	spatter_component.spatter_all_area_zombie(enemy)
