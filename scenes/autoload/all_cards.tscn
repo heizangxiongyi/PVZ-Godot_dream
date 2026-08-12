@@ -776,6 +776,17 @@
 [ext_resource type="Texture2D" uid="uid://rmktmwx5idyu" path="res://assets/reanim/FirePea/PeaShooter_Head.png" id="702_cgaa5"]
 [ext_resource type="Texture2D" uid="uid://4d0jm8x58r1d" path="res://assets/reanim/FirePea/PeaShooter_mouth.png" id="703_rata2"]
 [ext_resource type="Texture2D" uid="uid://bvjnqga8bt8w4" path="res://assets/reanim/FirePea/PeaShooter_blink1.png" id="704_kp5c5"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_backleaf.png" id="910_ep01"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_backleaf_lefttip.png" id="910_ep02"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_backleaf_righttip.png" id="910_ep03"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_stalk_bottom.png" id="910_ep04"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_stalk_top.png" id="910_ep05"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_frontleaf.png" id="910_ep06"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_frontleaf_righttip.png" id="910_ep07"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_frontleaf_lefttip.png" id="910_ep08"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_Head.png" id="910_ep09"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_mouth.png" id="910_ep10"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/PeaShooter_blink1.png" id="910_ep11"]
 [ext_resource type="Texture2D" uid="uid://jbr0w8ftnh21" path="res://assets/reanim/FireMelon/Cabbagepult_basket.png" id="903_fm001"]
 [ext_resource type="Texture2D" uid="uid://d2726wx7q23v7" path="res://assets/reanim/FireMelon/Cabbagepult_basket_overlay.png" id="904_fm001"]
 [ext_resource type="Texture2D" uid="uid://cm6j5lhx4v3xx" path="res://assets/reanim/FireMelon/Melonpult_melon.png" id="905_fm001"]
@@ -972,6 +983,7 @@ all_plant_card_prefabs = {
 47: NodePath("PlantCards/Card47"),
 48: NodePath("PlantCards/Card48"),
 59: NodePath("PlantCards/Card49"),
+60: NodePath("PlantCards/Card51"),
 1001: NodePath("PlantCards2/Card"),
 1002: NodePath("PlantCards2/Card2"),
 1003: NodePath("PlantCards2/Card3")
@@ -6487,6 +6499,116 @@ scale = Vector2(0.572, 0.498)
 texture = ExtResource("10_xa6hp")
 centered = false
 
+[node name="Card51" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 52
+card_plant_type = 60
+sun_cost = 100
+
+[node name="CardBg" parent="PlantCards/Card51" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="Plant060ElectricPea" type="Node2D" parent="PlantCards/Card51/CardBg/CharacterStatic" index="0"]
+position = Vector2(1, 14)
+scale = Vector2(0.5, 0.5)
+
+[node name="Body" type="Node2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea"]
+
+[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body"]
+position = Vector2(-43, -67)
+
+[node name="Backleaf" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(27.7, 53.34)
+scale = Vector2(0.562, 0.5404)
+texture = ExtResource("910_ep01")
+centered = false
+
+[node name="Backleaf_left_tip" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(24.98, 54.04)
+rotation = 0.0104722
+scale = Vector2(0.567, 0.5454)
+texture = ExtResource("910_ep02")
+centered = false
+
+[node name="Backleaf_right_tip" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(47.22, 53.16)
+rotation = 0.00593421
+scale = Vector2(0.5824, 0.5454)
+texture = ExtResource("910_ep03")
+centered = false
+
+[node name="Stalk_bottom" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(36.54, 51.88)
+rotation = 0.0422373
+scale = Vector2(0.5562, 0.5956)
+skew = -0.0143119
+texture = ExtResource("910_ep04")
+centered = false
+
+[node name="Stalk_top" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(31.52, 42.56)
+rotation = 0.0383975
+scale = Vector2(0.5562, 0.6484)
+skew = -0.0164063
+texture = ExtResource("910_ep05")
+centered = false
+
+[node name="Frontleaf" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(22.68, 54.56)
+scale = Vector2(0.5598, 0.5488)
+texture = ExtResource("910_ep06")
+centered = false
+
+[node name="Frontleaf_right_tip" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(56.1, 56)
+rotation = -0.0296711
+scale = Vector2(0.5898, 0.5536)
+texture = ExtResource("910_ep07")
+centered = false
+
+[node name="Frontleaf_tip_left" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(19.5, 61.38)
+rotation = 0.0279251
+scale = Vector2(0.5696, 0.5536)
+texture = ExtResource("910_ep08")
+centered = false
+
+[node name="Anim_stem" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect"]
+position = Vector2(38.06, 46.7)
+centered = false
+
+[node name="stem_correct" type="Node2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem"]
+position = Vector2(-37.6, -48.7)
+
+[node name="Anim_face" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(19.1, 14)
+scale = Vector2(0.555, 0.555)
+texture = ExtResource("910_ep09")
+centered = false
+
+[node name="Idle_mouth" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(52.4, 13.9)
+scale = Vector2(0.555, 0.555)
+texture = ExtResource("910_ep10")
+centered = false
+
+[node name="Idle_shoot_blink" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+centered = false
+
+[node name="Anim_blink" type="Sprite2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+visible = false
+position = Vector2(37.7035, 21.64)
+scale = Vector2(0.555, 0.555)
+texture = ExtResource("910_ep11")
+centered = false
+
+[node name="Marker2DBullet" type="Marker2D" parent="PlantCards/Card51/CardBg/CharacterStatic/Plant060ElectricPea/Body/BodyCorrect/Anim_stem/stem_correct"]
+position = Vector2(60.9452, 30.6411)
+
+[node name="Button" parent="PlantCards/Card51" index="2"]
+offset_top = -1.0
+offset_bottom = -1.0
+
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
@@ -11883,6 +12005,7 @@ centered = false
 [editable path="PlantCards/Card48"]
 [editable path="PlantCards/Card49"]
 [editable path="PlantCards/Card50"]
+[editable path="PlantCards/Card51"]
 [editable path="PlantCards2/Card"]
 [editable path="PlantCards2/Card2"]
 [editable path="PlantCards2/Card3"]

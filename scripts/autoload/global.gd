@@ -558,6 +558,7 @@ var curr_plant = [
 	PlantType.P047SpikeRock,
 	PlantType.P048CobCannon,
 	PlantType.P059FirePea,
+	PlantType.P060ElectricPea,
 	PlantType.P061FireMelonPult,
 
 	#PlantType.P049PeaShooterDoubleReverse,
@@ -673,6 +674,7 @@ enum PlantType {
 	P047SpikeRock,
 	P048CobCannon,
 	P059FirePea = 59,
+	P060ElectricPea = 60,
 	P061FireMelonPult = 61,
 
 	P049PeaShooterDoubleReverse,
@@ -1071,6 +1073,13 @@ const  PlantInfo = {
 		PlantInfoAttribute.PlantConditionResource:preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_061_fire_melon_pult.tscn")
 		},
+	PlantType.P060ElectricPea: {
+		PlantInfoAttribute.PlantName: "ElectricPea",
+		PlantInfoAttribute.CoolTime: 7.5,
+		PlantInfoAttribute.SunCost: 100,
+		PlantInfoAttribute.PlantConditionResource:preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
+		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_060_electric_pea.tscn")
+		},
 
 	## 模仿者
 	PlantType.P999Imitater:{
@@ -1438,6 +1447,7 @@ enum BulletType{
 
 	Bullet016CobCannon,	## 冰瓜子弹
 	Bullet017FireMelon,	## 火西瓜子弹
+	Bullet018ElectricPea,	## 电豌豆子弹
 
 }
 
@@ -1463,6 +1473,7 @@ const BulletTypeMap := {
 
 	BulletType.Bullet016CobCannon :preload("res://scenes/bullet/bullet_016_cob_cannon.tscn"),
 	BulletType.Bullet017FireMelon :preload("res://scenes/bullet/bullet_017_fire_melon.tscn"),
+	BulletType.Bullet018ElectricPea :preload("res://scenes/bullet/bullet_018_electric_pea.tscn"),
 }
 
 ## 获取子弹场景方法
