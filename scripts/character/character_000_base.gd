@@ -16,12 +16,16 @@ enum E_TimerType{
 	IceDecelerate,	## 冰冻减速
 	IceFreeze,		## 冰冻停滞
 	Butter,			## 黄油
+	Wet,			## 水豌豆湿身
+	Burn,			## 火焰灼烧
 }
 ## 减速相关计时器(第一次使用时创建)
 var all_timer:Dictionary[E_TimerType, Timer] = {
 	E_TimerType.IceDecelerate:null,
 	E_TimerType.IceFreeze:null,
 	E_TimerType.Butter:null,
+	E_TimerType.Wet:null,
+	E_TimerType.Burn:null,
 }
 #endregion
 
@@ -64,6 +68,16 @@ var is_hypno:bool = false
 var time_ice_end_decelerate := 5.0
 ## 冰冻特效
 var ice_effect:IceEffect
+## 湿身变色（检查器可调）
+@export var wet_color: Color = Color(0.7, 0.85, 1.0)
+## 湿身滴水特效
+var water_effect:WaterEffect
+## 灼烧变色（检查器可调）
+@export var burn_color: Color = Color(1.25, 0.85, 0.6)
+## 灼烧小火苗特效
+var burn_effect:BurnEffect
+## 冰冻/减速时身体变色（检查器可调）
+@export var ice_color: Color = Color(0.37, 0.57, 1.0)
 
 ## 是否可以触发亡语(爆炸\大嘴花\铲子不可以触发)
 var is_can_death_language:=true
@@ -115,6 +129,8 @@ enum E_CharacterInitType{
 
 #endregion
 func _ready() -> void:
+	signal_character_death.connect(_on_character_death)
+	hp_component.signal_hp_component_death.connect(_on_hp_component_death)
 	match character_init_type:
 		E_CharacterInitType.IsNorm:
 			ready_norm()
@@ -184,6 +200,8 @@ func death_language():
 ## 角色死亡,子类继承重写
 func character_death():
 	is_death = true
+	## 死亡时摘除身上所有状态粒子特效，保留变色
+	remove_status_effects()
 	signal_character_death.emit()
 	#call_deferred("emit_signal", "signal_character_death")
 	if is_can_death_language:
@@ -251,7 +269,7 @@ func be_flattened():
 ## 被冰冻减速
 func be_ice_decelerate(time:float):
 	update_speed_factor(0.5, E_Influence_Speed_Factor.IceDecelerateSpeed)
-	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, Color(0.5, 1, 1))
+	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, ice_color)
 	if not is_instance_valid(all_timer[E_TimerType.IceDecelerate]):
 		all_timer[E_TimerType.IceDecelerate] = GlobalUtils.create_new_timer_once(self, _on_ice_decelerate_timer_timeout)
 	if all_timer[E_TimerType.IceDecelerate].time_left < time:
@@ -269,7 +287,7 @@ func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
 
 	self.time_ice_end_decelerate = new_time_ice_end_decelerate
 	update_speed_factor(0.0, E_Influence_Speed_Factor.IceFreezeSpeed)
-	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, Color(0.5, 1, 1))
+	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, ice_color)
 	if not is_instance_valid(all_timer[E_TimerType.IceFreeze]):
 		all_timer[E_TimerType.IceFreeze] = GlobalUtils.create_new_timer_once(self, _on_ice_freeze_timer_timeout)
 
@@ -300,5 +318,60 @@ func cancel_ice():
 	if is_instance_valid(all_timer[E_TimerType.IceDecelerate]) and all_timer[E_TimerType.IceDecelerate].time_left != 0:
 		all_timer[E_TimerType.IceDecelerate].stop()
 		_on_ice_decelerate_timer_timeout()
+
+## 被水打湿，持续滴水
+func be_wet(time:float):
+	body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, wet_color)
+	if not is_instance_valid(all_timer[E_TimerType.Wet]):
+		all_timer[E_TimerType.Wet] = GlobalUtils.create_new_timer_once(self, _on_wet_timer_timeout)
+	if all_timer[E_TimerType.Wet].time_left < time:
+		all_timer[E_TimerType.Wet].start(time)
+	if is_instance_valid(water_effect):
+		water_effect.queue_free()
+	water_effect = SceneRegistry.WATER_EFFECT.instantiate()
+	add_child(water_effect)
+	water_effect.start_water_effect(time)
+
+## 湿身结束
+func _on_wet_timer_timeout() -> void:
+	body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, Color(1, 1, 1))
+	if is_instance_valid(water_effect):
+		water_effect.queue_free()
+
+## 被火焰灼烧，身上点燃小火苗
+func be_burn(time:float):
+	body.set_other_color(BodyCharacter.E_ChangeColors.BurnColor, burn_color)
+	if not is_instance_valid(all_timer[E_TimerType.Burn]):
+		all_timer[E_TimerType.Burn] = GlobalUtils.create_new_timer_once(self, _on_burn_timer_timeout)
+	if all_timer[E_TimerType.Burn].time_left < time:
+		all_timer[E_TimerType.Burn].start(time)
+	if is_instance_valid(burn_effect):
+		burn_effect.queue_free()
+	burn_effect = SceneRegistry.BURN_EFFECT.instantiate()
+	add_child(burn_effect)
+	burn_effect.start_burn_effect(time)
+
+## 灼烧结束
+func _on_burn_timer_timeout() -> void:
+	body.set_other_color(BodyCharacter.E_ChangeColors.BurnColor, Color(1, 1, 1))
+	if is_instance_valid(burn_effect):
+		burn_effect.queue_free()
+
+## 角色死亡时停止滴水，但保留湿身颜色
+func _on_character_death():
+	remove_status_effects()
+
+## 血条判定死亡时（所有死亡路径兜底）摘除状态粒子特效
+func _on_hp_component_death():
+	remove_status_effects()
+
+## 移除角色身上的状态粒子特效（水珠、冰晶等），不还原颜色
+func remove_status_effects():
+	if is_instance_valid(water_effect):
+		water_effect.queue_free()
+	if is_instance_valid(ice_effect):
+		ice_effect.queue_free()
+	if is_instance_valid(burn_effect):
+		burn_effect.queue_free()
 
 #endregion

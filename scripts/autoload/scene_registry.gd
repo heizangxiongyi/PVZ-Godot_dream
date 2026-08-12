@@ -43,6 +43,10 @@ var TROPHY = load("res://scenes/item/game_scenes_item/trophy.tscn")
 
 ## 冰冻僵尸特效
 const ICE_EFFECT = preload("res://scenes/fx/ice_effect.tscn")
+## 水豌豆湿身滴水特效
+const WATER_EFFECT = preload("res://scenes/fx/water_effect.tscn")
+## 火焰灼烧小火苗特效
+const BURN_EFFECT = preload("res://scenes/fx/burn_effect.tscn")
 ## 泳池水花场景
 const SPLASH = preload("res://scenes/item/game_scenes_item/splash.tscn")
 ## 火焰特效(火爆辣椒\火焰豌豆)

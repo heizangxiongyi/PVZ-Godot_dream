@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://b4lb6gpetafsc"]
+[gd_scene load_steps=9 format=3 uid="uid://b4lb6gpetafsc"]
 
 [ext_resource type="PackedScene" uid="uid://cit8bsc5op7f0" path="res://scenes/bullet/bullet_000_linear_base.tscn" id="1_hs85o"]
 [ext_resource type="Texture2D" uid="uid://shu24pnc18js" path="res://assets/reanim/WaterPea/WaterPea_projectile.png" id="2_0kdi0"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://6wgolsiqe0l4" path="res://assets/reanim/WaterPea/splash1.png" id="4_wpsfx"]
 [ext_resource type="Texture2D" uid="uid://doq68tjtgimff" path="res://assets/reanim/WaterPea/splash2.png" id="5_wpsfx"]
 [ext_resource type="Texture2D" uid="uid://ckmth4uj62id8" path="res://assets/reanim/WaterPea/splash3.png" id="6_wpsfx"]
+[ext_resource type="Script" path="res://scripts/bullet/bullet_019_water_pea.gd" id="7_wpsfx"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_wpsfx"]
 animations = [{
@@ -25,6 +26,7 @@ animations = [{
 }]
 
 [node name="Bullet019WaterPea" instance=ExtResource("1_hs85o")]
+script = ExtResource("7_wpsfx")
 bullet_type = 19
 is_can_up = true
 

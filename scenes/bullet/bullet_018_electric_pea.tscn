@@ -100,7 +100,7 @@ process_material = SubResource("ParticleProcessMaterial_ehit")
 visible = false
 
 [node name="ElectricRing" type="Node2D" parent="." index="4"]
-rotation = 4150.36
+rotation = 6540.268
 
 [node name="Lightning1" type="AnimatedSprite2D" parent="ElectricRing" index="0"]
 position = Vector2(0, -18)

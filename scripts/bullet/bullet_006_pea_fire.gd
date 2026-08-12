@@ -6,6 +6,8 @@ class_name Bullet006PeaFire
 
 ## 击中音效音量倍率，默认 2 倍（约 +6dB）
 @export var hit_sfx_volume: float = 4.0
+## 灼烧持续时间
+@export var burn_time: float = 3.0
 
 const FIRE_PEA_SFX := preload("res://assets/audio/SFX/bullet/firepea.ogg")
 
@@ -20,4 +22,6 @@ func attack_once(enemy:Character000Base):
 	if is_instance_valid(player):
 		player.volume_db = linear_to_db(hit_sfx_volume)
 	enemy.cancel_ice()
+	if enemy is Character000Base:
+		enemy.be_burn(burn_time)
 	spatter_component.spatter_all_area_zombie(enemy)
