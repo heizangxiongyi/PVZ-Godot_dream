@@ -1,10 +1,14 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=15 format=3 uid="uid://drancbs2pn2il"]
 
 [ext_resource type="PackedScene" uid="uid://cit8bsc5op7f0" path="res://scenes/bullet/bullet_000_linear_base.tscn" id="1_hs85o"]
-[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/ElectricPea_projectile.png" id="2_0kdi0"]
+[ext_resource type="Texture2D" uid="uid://dmhlmcewmdklq" path="res://assets/reanim/ElectricPea/ElectricPea_projectile.png" id="2_0kdi0"]
 [ext_resource type="Script" uid="uid://b8deeas2k62vb" path="res://scripts/fx/bullet_effect/bullet_effect_001_norm.gd" id="3_womrk"]
-[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/ElectricPea_splats.png" id="4_og4bd"]
-[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/ElectricPea_particles.png" id="5_jvdm4"]
+[ext_resource type="Texture2D" uid="uid://n2lrfi38uxbv" path="res://assets/reanim/ElectricPea/ElectricPea_splats.png" id="4_og4bd"]
+[ext_resource type="Texture2D" uid="uid://cwsqad2ybixuq" path="res://assets/reanim/ElectricPea/ElectricPea_particles.png" id="5_jvdm4"]
+[ext_resource type="Texture2D" uid="uid://dcuooykkkvkih" path="res://assets/reanim/ElectricPea/ElectricPea_spark.png" id="6_esprk"]
+[ext_resource type="Texture2D" uid="uid://c1mlxm34j2exk" path="res://assets/reanim/ElectricPea/ElectricPea_spark2.png" id="7_esprk"]
+[ext_resource type="Texture2D" uid="uid://c8sdp7mymnddr" path="res://assets/reanim/ElectricPea/ElectricPea_spark3.png" id="8_esprk"]
+[ext_resource type="Script" uid="uid://df8j5s7ncyfbe" path="res://scripts/bullet/bullet_018_electric_pea.gd" id="9_esprk"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_jt8vs"]
 particles_animation = true
@@ -28,9 +32,30 @@ gravity = Vector3(0, 100, 0)
 scale_curve = SubResource("CurveTexture_hs85o")
 anim_offset_max = 1.0
 
+[sub_resource type="SpriteFrames" id="SpriteFrames_esprk"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_esprk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_esprk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_esprk")
+}],
+"loop": true,
+"name": &"default",
+"speed": 10.0
+}]
+
 [node name="Bullet018ElectricPea" instance=ExtResource("1_hs85o")]
+script = ExtResource("9_esprk")
+rotate_speed = 2.0
 bullet_type = 18
 is_can_up = true
+attack_value = 30
+type_bullet_SFX = 0
 
 [node name="BulletBody" parent="Body" index="0"]
 texture = ExtResource("2_0kdi0")
@@ -50,3 +75,72 @@ texture = ExtResource("5_jvdm4")
 one_shot = true
 explosiveness = 1.0
 process_material = SubResource("ParticleProcessMaterial_m5utd")
+
+[node name="CollisionShape2D" parent="Area2DAttack" index="0"]
+visible = false
+
+[node name="ElectricRing" type="Node2D" parent="." index="4"]
+rotation = 155.53828
+
+[node name="Lightning1" type="AnimatedSprite2D" parent="ElectricRing" index="0"]
+position = Vector2(0, -18)
+scale = Vector2(0.6, 0.6)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.52556413
+
+[node name="Lightning2" type="AnimatedSprite2D" parent="ElectricRing" index="1"]
+position = Vector2(12.7, -12.7)
+rotation = 0.8
+scale = Vector2(0.55, 0.55)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.4713794
+
+[node name="Lightning3" type="AnimatedSprite2D" parent="ElectricRing" index="2"]
+position = Vector2(18, 0)
+rotation = 1.6
+scale = Vector2(0.65, 0.65)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.7310055
+
+[node name="Lightning4" type="AnimatedSprite2D" parent="ElectricRing" index="3"]
+position = Vector2(12.7, 12.7)
+rotation = 2.4
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.586967
+
+[node name="Lightning5" type="AnimatedSprite2D" parent="ElectricRing" index="4"]
+position = Vector2(0, 18)
+rotation = 3.1
+scale = Vector2(0.6, 0.6)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.7611466
+
+[node name="Lightning6" type="AnimatedSprite2D" parent="ElectricRing" index="5"]
+position = Vector2(-12.7, 12.7)
+rotation = -2.4
+scale = Vector2(0.55, 0.55)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.6302839
+
+[node name="Lightning7" type="AnimatedSprite2D" parent="ElectricRing" index="6"]
+position = Vector2(-18, 0)
+rotation = -1.6
+scale = Vector2(0.65, 0.65)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.70745474
+
+[node name="Lightning8" type="AnimatedSprite2D" parent="ElectricRing" index="7"]
+position = Vector2(-12.7, -12.7)
+rotation = -0.8
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_esprk")
+autoplay = "default"
+frame_progress = 0.47273558

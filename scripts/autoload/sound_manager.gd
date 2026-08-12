@@ -272,6 +272,8 @@ func play_sfx_with_pool(sfx_resource: AudioStream) -> AudioStreamPlayer:
 
 	## 配置播放器
 	player.stream = sfx_resource
+	## 复位播放器状态，避免上一个音效的音调/音量污染下一个音效
+	player.pitch_scale = 1.0
 	player.play()
 	return player
 
