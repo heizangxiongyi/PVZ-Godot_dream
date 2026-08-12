@@ -13,6 +13,9 @@ class_name Bullet018ElectricPea
 ## 击中音效音量倍率，默认 2 倍（约 +6dB）
 @export var hit_sfx_volume: float = 2.5
 
+## 麻痹持续时间（瞬时控制，不附着元素）
+@export var paralyze_time: float = 0.41
+
 const PEA_SPLAT_SFX := [
 	preload("res://assets/audio/SFX/bullet/splat1.ogg"),
 	preload("res://assets/audio/SFX/bullet/splat2.ogg"),
@@ -35,3 +38,5 @@ func attack_once(enemy: Character000Base):
 	if is_instance_valid(player):
 		player.pitch_scale = hit_sfx_pitch
 		player.volume_db = linear_to_db(hit_sfx_volume)
+	if enemy is Character000Base:
+		enemy.be_paralyze(paralyze_time)

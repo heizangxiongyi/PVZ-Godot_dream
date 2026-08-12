@@ -20,4 +20,5 @@ func blow_away_fog():
 		Global.main_game.background_manager.fog.be_flow_away()
 
 	EventBus.push_event("blover_blow_away_in_sky_zombie")
-
+	## 同时扩散水/火元素附着
+	EventBus.push_event("blover_spread_element_attachment")

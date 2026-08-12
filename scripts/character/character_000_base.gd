@@ -19,6 +19,7 @@ enum E_TimerType{
 	Wet,			## 水豌豆湿身
 	Burn,			## 火焰灼烧
 	FreezeReaction,	## 水冰冻结反应
+	Paralyze,		## 电豌豆麻痹
 }
 ## 减速相关计时器(第一次使用时创建)
 var all_timer:Dictionary[E_TimerType, Timer] = {
@@ -28,6 +29,7 @@ var all_timer:Dictionary[E_TimerType, Timer] = {
 	E_TimerType.Wet:null,
 	E_TimerType.Burn:null,
 	E_TimerType.FreezeReaction:null,
+	E_TimerType.Paralyze:null,
 }
 #endregion
 
@@ -63,6 +65,7 @@ enum E_Influence_Speed_Factor{
 	Butter,			## 黄油
 	EatGarlic,		## 啃食大蒜后短时间停止
 	OutBattlefield,	## 宽屏战场外僵尸移动加速
+	ParalyzeSpeed,	## 电豌豆麻痹
 }
 ## 是否被魅惑
 var is_hypno:bool = false
@@ -80,6 +83,8 @@ var water_effect:WaterEffect
 var burn_effect:BurnEffect
 ## 水+冰冻结反应时长
 @export var freeze_reaction_time: float = 1.0
+## 电麻痹变色（检查器可调）
+@export var paralyze_color: Color = Color(1.0, 0.9, 0.45)
 ## 冰冻/减速时身体变色（检查器可调）
 @export var ice_color: Color = Color(0.37, 0.57, 1.0)
 
@@ -382,6 +387,30 @@ func _is_ice_active() -> bool:
 func _is_wet_active() -> bool:
 	return is_instance_valid(all_timer[E_TimerType.Wet]) and all_timer[E_TimerType.Wet].time_left != 0
 
+## 当前是否有灼烧状态
+func _is_burn_active() -> bool:
+	return is_instance_valid(all_timer[E_TimerType.Burn]) and all_timer[E_TimerType.Burn].time_left != 0
+
+## 是否附着湿身（供外部查询）
+func is_wet() -> bool:
+	return _is_wet_active()
+
+## 是否附着灼烧（供外部查询）
+func is_burn() -> bool:
+	return _is_burn_active()
+
+## 湿身剩余时间
+func get_wet_remaining() -> float:
+	if _is_wet_active():
+		return all_timer[E_TimerType.Wet].time_left
+	return 0.0
+
+## 灼烧剩余时间
+func get_burn_remaining() -> float:
+	if _is_burn_active():
+		return all_timer[E_TimerType.Burn].time_left
+	return 0.0
+
 ## 水色只在“湿身且未冰冻”时显示，冰色优先
 func _refresh_wet_color_visibility():
 	if _is_wet_active() and not _is_ice_active():
@@ -459,6 +488,20 @@ func _on_burn_timer_timeout() -> void:
 	body.set_other_color(BodyCharacter.E_ChangeColors.BurnColor, Color(1, 1, 1))
 	if is_instance_valid(burn_effect):
 		burn_effect.queue_free()
+
+## 电豌豆麻痹：瞬时控制，不附着元素
+func be_paralyze(time:float):
+	update_speed_factor(0.0, E_Influence_Speed_Factor.ParalyzeSpeed)
+	body.set_other_color(BodyCharacter.E_ChangeColors.ParalyzeColor, paralyze_color)
+	if not is_instance_valid(all_timer[E_TimerType.Paralyze]):
+		all_timer[E_TimerType.Paralyze] = GlobalUtils.create_new_timer_once(self, _on_paralyze_timer_timeout)
+	if all_timer[E_TimerType.Paralyze].time_left < time:
+		all_timer[E_TimerType.Paralyze].start(time)
+
+## 麻痹结束
+func _on_paralyze_timer_timeout() -> void:
+	update_speed_factor(1.0, E_Influence_Speed_Factor.ParalyzeSpeed)
+	body.set_other_color(BodyCharacter.E_ChangeColors.ParalyzeColor, Color(1, 1, 1))
 
 ## 角色死亡时停止滴水，但保留湿身颜色
 func _on_character_death():

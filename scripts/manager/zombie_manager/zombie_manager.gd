@@ -69,6 +69,7 @@ func _ready():
 	EventBus.subscribe("jalapeno_bomb_item_lane", jalapeno_bomb_item_lane)
 	EventBus.subscribe("jalapeno_bomb_lane_zombie", jalapeno_bomb_lane_zombie)
 	EventBus.subscribe("blover_blow_away_in_sky_zombie", blover_blow_away_in_sky_zombie)
+	EventBus.subscribe("blover_spread_element_attachment", blover_spread_element_attachment)
 	## 非刷怪模式最后一波僵尸
 	EventBus.subscribe("end_wave_zombie", func():is_end_wave=true)
 	EventBus.subscribe("test_death_all_zombie", death_all_zombie)
@@ -365,6 +366,34 @@ func blover_blow_away_in_sky_zombie():
 			var zombie:Zombie000Base = zombie_row[i]
 			if zombie.curr_be_attack_status == Zombie000Base.E_BeAttackStatusZombie.IsSky:
 				zombie.be_blow_away()
+
+## 三叶草扩散元素附着（仅水、火），从源头往右最多2.5格
+func blover_spread_element_attachment():
+	const SPREAD_DISTANCE := 79.0 * 2.5
+	var spread_data: Dictionary = {}
+	for zombie:Zombie000Base in all_zombies_1d:
+		var wet_time := 0.0
+		var burn_time := 0.0
+		if zombie.is_wet():
+			wet_time = zombie.get_wet_remaining()
+		if zombie.is_burn():
+			burn_time = zombie.get_burn_remaining()
+		if wet_time > 0.0 or burn_time > 0.0:
+			spread_data[zombie] = {"wet": wet_time, "burn": burn_time}
+	for source in spread_data:
+		var source_data: Dictionary = spread_data[source]
+		for target:Zombie000Base in all_zombies_1d:
+			if target == source:
+				continue
+			## 扩散只在同一行内
+			if target.lane != source.lane:
+				continue
+			if target.global_position.x <= source.global_position.x or target.global_position.x > source.global_position.x + SPREAD_DISTANCE:
+				continue
+			if source_data["wet"] > 0.0:
+				target.be_wet(source_data["wet"])
+			if source_data["burn"] > 0.0:
+				target.be_burn(source_data["burn"])
 
 #endregion
 

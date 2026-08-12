@@ -141,6 +141,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1 and event.shift_pressed:
 			spawn_debug_zombies_last_columns()
+		if event.keycode == KEY_2 and event.shift_pressed:
+			spawn_debug_giants_column()
+		if event.keycode == KEY_3 and event.shift_pressed:
+			spawn_debug_bucket_column()
+		if event.keycode == KEY_4 and event.shift_pressed:
+			spawn_debug_football_column()
 
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
@@ -168,6 +174,36 @@ func spawn_debug_zombies_last_columns() -> void:
 				Vector2(cell.global_position.x + cell.size.x / 2.0, create_y),
 				init_zombie_special
 			)
+
+
+func spawn_debug_giants_column() -> void:
+	spawn_debug_zombie_column(Global.ZombieType.Z024Gargantuar)
+
+func spawn_debug_bucket_column() -> void:
+	spawn_debug_zombie_column(Global.ZombieType.Z005Bucket)
+
+func spawn_debug_football_column() -> void:
+	spawn_debug_zombie_column(Global.ZombieType.Z008Football)
+
+## 在最后列刷一列指定僵尸（5行），正常朝前走
+func spawn_debug_zombie_column(zombie_type: Global.ZombieType) -> void:
+	var rows: int = plant_cell_manager.row_col.x
+	var cols: int = plant_cell_manager.row_col.y
+	var col: int = maxi(0, cols - 1)
+	for row in range(rows):
+		var zombie_parent: ZombieRow = zombie_manager.all_zombie_rows[row]
+		var create_y: float = zombie_parent.zombie_create_position.global_position.y
+		var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
+		var zombie_init_para: Dictionary = {
+			Zombie000Base.E_ZInitAttr.CharacterInitType: Character000Base.E_CharacterInitType.IsNorm,
+			Zombie000Base.E_ZInitAttr.Lane: row,
+		}
+		zombie_manager.create_norm_zombie(
+			zombie_type,
+			zombie_parent,
+			zombie_init_para,
+			Vector2(cell.global_position.x + cell.size.x / 2.0, create_y)
+		)
 
 func _ready() -> void:
 	Global.main_game = self

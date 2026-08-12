@@ -19,6 +19,7 @@ enum E_ChangeColors{
 	IceColor,	## 冰冻和减速使用一个
 	WetColor,	## 水豌豆湿身
 	BurnColor,	## 火焰灼烧
+	ParalyzeColor,	## 电豌豆麻痹
 	BeShovelLookColor,
 	HypnoColor,
 	CreateSunColor,
