@@ -976,7 +976,7 @@ script = ExtResource("2_rm55x")
 bullet_type = 6
 attack_value = 40
 trigger_be_attack_sfx = false
-type_bullet_SFX = 2
+type_bullet_SFX = 0
 
 [node name="BulletBody" parent="Body" index="0"]
 visible = false

@@ -4,6 +4,11 @@ class_name Bullet006PeaFire
 @onready var anim_lib: AnimationPlayer = $Body/AnimLib
 @onready var spatter_component: SpatterComponent = $SpatterComponent
 
+## 击中音效音量倍率，默认 2 倍（约 +6dB）
+@export var hit_sfx_volume: float = 4.0
+
+const FIRE_PEA_SFX := preload("res://assets/audio/SFX/bullet/firepea.ogg")
+
 func _ready() -> void:
 	super()
 	anim_lib.play(&"ALL_ANIMS")
@@ -11,5 +16,8 @@ func _ready() -> void:
 ## 攻击一次
 func attack_once(enemy:Character000Base):
 	super(enemy)
+	var player: AudioStreamPlayer = SoundManager.play_sfx_with_pool(FIRE_PEA_SFX)
+	if is_instance_valid(player):
+		player.volume_db = linear_to_db(hit_sfx_volume)
 	enemy.cancel_ice()
 	spatter_component.spatter_all_area_zombie(enemy)

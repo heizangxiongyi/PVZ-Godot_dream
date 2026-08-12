@@ -10,6 +10,9 @@ class_name Bullet018ElectricPea
 ## 击中音效升调倍率，越大越尖锐
 @export var hit_sfx_pitch: float = 5.0
 
+## 击中音效音量倍率，默认 2 倍（约 +6dB）
+@export var hit_sfx_volume: float = 2.0
+
 const PEA_SPLAT_SFX := [
 	preload("res://assets/audio/SFX/bullet/splat1.ogg"),
 	preload("res://assets/audio/SFX/bullet/splat2.ogg"),
@@ -31,3 +34,4 @@ func attack_once(enemy: Character000Base):
 	var player: AudioStreamPlayer = SoundManager.play_sfx_with_pool(PEA_SPLAT_SFX.pick_random())
 	if is_instance_valid(player):
 		player.pitch_scale = hit_sfx_pitch
+		player.volume_db = linear_to_db(hit_sfx_volume)
