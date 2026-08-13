@@ -19,6 +19,11 @@ func _ready() -> void:
 		var arc := _get_arc_sprite()
 		if arc is AnimatedSprite2D:
 			arc.play("default")
+		return
+	# 保底：无论补间是否异常，电弧最多存活这些时间后强制消失
+	var safety_tween := create_tween()
+	safety_tween.tween_interval(draw_time + hold_time + fade_time + 0.2)
+	safety_tween.tween_callback(queue_free)
 
 func setup(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	from_pos += anchor_offset
@@ -33,6 +38,8 @@ func setup(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	if is_instance_valid(chain_line):
 		_play_line(offset)
 		return
+	# 既没有电弧也没有旧线条时，直接销毁，避免残留
+	queue_free()
 
 ## 找场景里的电弧贴图节点（Sprite2D 或 AnimatedSprite2D）
 func _get_arc_sprite() -> CanvasItem:
@@ -44,6 +51,7 @@ func _get_arc_sprite() -> CanvasItem:
 func _play_arc_bolt(arc: CanvasItem, offset: Vector2) -> void:
 	var tex_width := _get_sprite_width(arc)
 	if tex_width <= 0.0 or offset.length() <= 1.0:
+		queue_free()
 		return
 	rotation = offset.angle()
 	var length_scale := clampf(offset.length() / tex_width, 0.25, 3.0)

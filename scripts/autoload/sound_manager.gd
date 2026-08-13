@@ -278,6 +278,19 @@ func play_sfx_with_pool(sfx_resource: AudioStream) -> AudioStreamPlayer:
 	player.play()
 	return player
 
+## 独立音效：不走“25帧防重复”池，每次都会响，播放完自动释放
+## 用于必须每跳都响的连击音效（如电豌豆传导）
+func play_sfx_dedicated(sfx_resource: AudioStream, pitch_scale: float = 1.0, volume_db: float = 0.0) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.bus = AudioServer.get_bus_name(Bus.SFX)
+	player.stream = sfx_resource
+	player.pitch_scale = pitch_scale
+	player.volume_db = volume_db
+	player.finished.connect(player.queue_free)
+	sfx_all.add_child(player)
+	player.play()
+	return player
+
 #TODO: 好像没什么用,后续会删掉
 @warning_ignore("unused_parameter")
 func _on_sfx_finished(player: AudioStreamPlayer):

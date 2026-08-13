@@ -61,4 +61,8 @@ func attack_once(enemy: Character000Base):
 		enemy.be_paralyze(paralyze_time)
 		## 水+电导电反应：命中湿身僵尸时链式传导
 		if enemy.is_wet():
-			Global.main_game.zombie_manager.conduct_electric_chain(enemy, attack_value, paralyze_time, hit_sfx_pitch, hit_sfx_volume)
+			## 命中瞬间同格湿身僵尸也一起吃范围电击（不重复电目标自己）
+			var already_hit: Array = []
+			if enemy is Zombie000Base:
+				already_hit = Global.main_game.zombie_manager.electric_aoe_hit(enemy.global_position, attack_value, paralyze_time, enemy)
+			Global.main_game.zombie_manager.conduct_electric_chain(enemy, attack_value, paralyze_time, hit_sfx_pitch, hit_sfx_volume, already_hit)

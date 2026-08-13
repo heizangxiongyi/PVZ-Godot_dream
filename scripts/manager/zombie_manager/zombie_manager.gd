@@ -399,7 +399,7 @@ func blover_spread_element_attachment():
 				target.be_burn(source_data["burn"])
 
 ## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，最多5次，只传湿身僵尸
-func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5) -> void:
+func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = []) -> void:
 	const CHAIN_RADIUS := 140.0
 	const MAX_CHAIN_TIMES := 5
 	const CHAIN_DELAY := 0.2
@@ -409,6 +409,10 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		preload("res://assets/audio/SFX/bullet/splat3.ogg"),
 	]
 	var visited: Array[Character000Base] = [start_enemy]
+	## 命中瞬间被范围电击波及的僵尸也算已电过，不再作为传导目标
+	for zombie in already_electrified:
+		if is_instance_valid(zombie) and not visited.has(zombie):
+			visited.append(zombie)
 	var current: Character000Base = start_enemy
 	for i in range(MAX_CHAIN_TIMES):
 		# 等待期间僵尸可能被火爆辣椒等杀掉，先确认上一跳的目标还活着
@@ -436,18 +440,39 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		var from_pos := current.global_position
 		var to_pos := next_zombie.global_position
 		var display_lane := maxi(current.lane, next_zombie.lane)
-		next_zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false)
-		next_zombie.be_paralyze(paralyze_time)
-		## 每跳播放电豌豆命中音效
-		var player: AudioStreamPlayer = SoundManager.play_sfx_with_pool(PEA_SPLAT_SFX.pick_random())
-		if is_instance_valid(player):
-			player.pitch_scale = sfx_pitch
-			player.volume_db = linear_to_db(sfx_volume)
-		visited.append(next_zombie)
+		## 这一跳是范围伤害：以落点肚脐为圆心，半径内所有湿身僵尸一起吃伤害和麻痹
+		## 范围里被打到的僵尸都算“已被电过”，之后不再作为传导目标
+		for hit_zombie in electric_aoe_hit(to_pos, attack_value, paralyze_time):
+			if not visited.has(hit_zombie):
+				visited.append(hit_zombie)
+		## 用独立播放器播放，避开防重复池，保证每跳必响
+		SoundManager.play_sfx_dedicated(PEA_SPLAT_SFX.pick_random(), sfx_pitch, linear_to_db(sfx_volume))
 		_spawn_chain_arc(from_pos, to_pos, display_lane)
 		current = next_zombie
 		## 每跳之间延迟0.2秒，体现先后顺序
 		await get_tree().create_timer(CHAIN_DELAY, false).timeout
+
+## 范围电击：圆心取僵尸肚脐点，只打范围内的湿身僵尸；exclude 用于命中瞬间不重复电目标自己
+func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: float, exclude: Zombie000Base = null) -> Array[Zombie000Base]:
+	const AOE_RADIUS := 35.0
+	const CENTER_OFFSET := Vector2(0, -42)
+	var hit_zombies: Array[Zombie000Base] = []
+	var center := center_pos + CENTER_OFFSET
+	for zombie: Zombie000Base in all_zombies_1d:
+		if not is_instance_valid(zombie):
+			continue
+		if zombie == exclude:
+			continue
+		if zombie.hp_component.is_death:
+			continue
+		if not zombie.is_wet():
+			continue
+		var zombie_center := zombie.global_position + CENTER_OFFSET
+		if zombie_center.distance_to(center) <= AOE_RADIUS:
+			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false)
+			zombie.be_paralyze(paralyze_time)
+			hit_zombies.append(zombie)
+	return hit_zombies
 
 func _spawn_chain_arc(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	var arc: ElectricChainArc = ELECTRIC_CHAIN_ARC_SCENE.instantiate()
