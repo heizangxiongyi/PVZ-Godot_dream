@@ -372,33 +372,58 @@ func blover_blow_away_in_sky_zombie():
 			if zombie.curr_be_attack_status == Zombie000Base.E_BeAttackStatusZombie.IsSky:
 				zombie.be_blow_away()
 
-## 三叶草扩散元素附着（仅水、火），从源头往右最多2.5格
+## 三叶草扩散元素附着（仅水、火）：每个附着僵尸往右最多240像素（约3格），
+## 遇到下一个附着水火元素的僵尸就截止（像墙），电麻痹不参与扩散
 func blover_spread_element_attachment():
-	const SPREAD_DISTANCE := 79.0 * 2.5
-	var spread_data: Dictionary = {}
-	for zombie:Zombie000Base in all_zombies_1d:
+	const SPREAD_DISTANCE := 240.0
+	## 先拍快照：按行收集当前带水/带火的僵尸
+	var element_sources_by_row: Dictionary = {}
+	var element_zombies: Array[Zombie000Base] = []
+	for zombie: Zombie000Base in all_zombies_1d:
+		if not is_instance_valid(zombie):
+			continue
 		var wet_time := 0.0
 		var burn_time := 0.0
 		if zombie.is_wet():
 			wet_time = zombie.get_wet_remaining()
 		if zombie.is_burn():
 			burn_time = zombie.get_burn_remaining()
-		if wet_time > 0.0 or burn_time > 0.0:
-			spread_data[zombie] = {"wet": wet_time, "burn": burn_time}
-	for source in spread_data:
-		var source_data: Dictionary = spread_data[source]
-		for target:Zombie000Base in all_zombies_1d:
-			if target == source:
-				continue
-			## 扩散只在同一行内
-			if target.lane != source.lane:
-				continue
-			if target.global_position.x <= source.global_position.x or target.global_position.x > source.global_position.x + SPREAD_DISTANCE:
-				continue
-			if source_data["wet"] > 0.0:
-				target.be_wet(source_data["wet"])
-			if source_data["burn"] > 0.0:
-				target.be_burn(source_data["burn"])
+		if wet_time <= 0.0 and burn_time <= 0.0:
+			continue
+		if not element_sources_by_row.has(zombie.lane):
+			element_sources_by_row[zombie.lane] = []
+		element_sources_by_row[zombie.lane].append({
+			"zombie": zombie,
+			"wet": wet_time,
+			"burn": burn_time,
+			"x": zombie.global_position.x,
+		})
+		element_zombies.append(zombie)
+
+	## 每个源只吹到“下一个附着僵尸”为止，碰墙即停
+	for row_sources: Array in element_sources_by_row.values():
+		row_sources.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return a["x"] < b["x"])
+		for i in range(row_sources.size()):
+			var source: Dictionary = row_sources[i]
+			var source_zombie: Zombie000Base = source["zombie"]
+			var wall_x: float = source["x"] + SPREAD_DISTANCE
+			if i + 1 < row_sources.size():
+				wall_x = minf(wall_x, row_sources[i + 1]["x"])
+			for target: Zombie000Base in all_zombies_1d:
+				if not is_instance_valid(target):
+					continue
+				if target.lane != source_zombie.lane:
+					continue
+				if target.global_position.x <= source["x"] or target.global_position.x > wall_x:
+					continue
+				## 快照里已有的附着僵尸是“墙”，不接收扩散
+				if target in element_zombies:
+					continue
+				if source["wet"] > 0.0:
+					target.be_wet(source["wet"])
+				if source["burn"] > 0.0:
+					target.be_burn(source["burn"])
 
 ## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，最多5次，只传湿身僵尸
 func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = []) -> void:

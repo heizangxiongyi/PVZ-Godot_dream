@@ -151,19 +151,28 @@ func _unhandled_input(event: InputEvent) -> void:
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
 	var cols: int = plant_cell_manager.row_col.y
-	var col_start: int = maxi(0, cols - 3)
+	var col_start: int = maxi(0, cols - 6)
 	## 调试僵尸站着不动
-	var init_zombie_special := func(zombie: Zombie000Base) -> void:
-		## 等僵尸 ready（进入场景树）后再禁用移动，避免 move_component 为空
-		zombie.ready.connect(func():
-			zombie.move_component.disable_component(ComponentNormBase.E_IsEnableFactor.Character)
-			## 调试僵尸保持永久湿身，方便测试水冰冻结等反应
-			zombie.be_wet(99999.0)
-		)
+	## 六列调试状态：火、电麻、水、干、火、干
 	for row in range(rows):
 		var zombie_parent: ZombieRow = zombie_manager.all_zombie_rows[row]
 		var create_y: float = zombie_parent.zombie_create_position.global_position.y
 		for col in range(col_start, cols):
+			var rel_col: int = col - col_start
+			## 等僵尸 ready（进入场景树）后再禁用移动，避免 move_component 为空
+			var zombie_special := func(zombie: Zombie000Base) -> void:
+				zombie.ready.connect(func():
+					zombie.move_component.disable_component(ComponentNormBase.E_IsEnableFactor.Character)
+					match rel_col:
+						0:
+							zombie.be_burn(99999.0)
+						1:
+							zombie.be_paralyze(99999.0)
+						2:
+							zombie.be_wet(99999.0)
+						4:
+							zombie.be_burn(99999.0)
+				)
 			var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
 			var zombie_init_para: Dictionary = {
 				Zombie000Base.E_ZInitAttr.CharacterInitType: Character000Base.E_CharacterInitType.IsNorm,
@@ -174,7 +183,7 @@ func spawn_debug_zombies_last_columns() -> void:
 				zombie_parent,
 				zombie_init_para,
 				Vector2(cell.global_position.x + cell.size.x / 2.0, create_y),
-				init_zombie_special
+				zombie_special
 			)
 
 
