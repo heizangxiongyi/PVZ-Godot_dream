@@ -395,11 +395,11 @@ func blover_spread_element_attachment():
 			if source_data["burn"] > 0.0:
 				target.be_burn(source_data["burn"])
 
-## 电传导链：命中湿身僵尸后，每0.1秒随机跳一次，最多5次，只传湿身僵尸
+## 电传导链：命中湿身僵尸后，每0.25秒随机跳一次，最多5次，只传湿身僵尸
 func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5) -> void:
 	const CHAIN_RADIUS := 140.0
 	const MAX_CHAIN_TIMES := 5
-	const CHAIN_DELAY := 0.2
+	const CHAIN_DELAY := 0.25
 	const PEA_SPLAT_SFX := [
 		preload("res://assets/audio/SFX/bullet/splat1.ogg"),
 		preload("res://assets/audio/SFX/bullet/splat2.ogg"),
@@ -433,7 +433,7 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 			player.volume_db = linear_to_db(sfx_volume)
 		visited.append(next_zombie)
 		current = next_zombie
-		## 每跳之间延迟0.1秒，体现先后顺序
+		## 每跳之间延迟0.25秒，体现先后顺序
 		await get_tree().create_timer(CHAIN_DELAY, false).timeout
 
 #endregion

@@ -84,6 +84,7 @@ script = ExtResource("9_esprk")
 hit_sfx_pitch = 5.0
 hit_sfx_volume = 2.5
 paralyze_time = 0.41
+arc_stagger_frames = 4
 bullet_type = 18
 attack_value = 30
 type_bullet_SFX = 0
@@ -92,25 +93,22 @@ is_can_up = true
 [node name="BulletBody" parent="Body" index="0"]
 texture = ExtResource("2_0kdi0")
 
-[node name="ElectricArc2" type="AnimatedSprite2D" parent="Body/BulletBody" index="0"]
+[node name="001" type="AnimatedSprite2D" parent="Body/BulletBody" index="0"]
 show_behind_parent = true
 position = Vector2(3, -5)
 rotation = -2.4452133
 scale = Vector2(0.6, 0.6)
 sprite_frames = SubResource("SpriteFrames_arc")
 autoplay = "default"
-frame = 3
-frame_progress = 0.53025776
 
-[node name="ElectricArc3" type="AnimatedSprite2D" parent="Body/BulletBody" index="1"]
+[node name="002" type="AnimatedSprite2D" parent="Body/BulletBody" index="1"]
 show_behind_parent = true
 position = Vector2(-4.7683716e-07, 1.9999998)
 rotation = -0.5745747
 scale = Vector2(0.6, 0.6)
 sprite_frames = SubResource("SpriteFrames_arc")
 autoplay = "default"
-frame = 3
-frame_progress = 0.53025776
+frame = 4
 
 [node name="BulletEffect" parent="." index="2"]
 script = ExtResource("3_womrk")
@@ -140,22 +138,19 @@ process_material = SubResource("ParticleProcessMaterial_ehit")
 [node name="CollisionShape2D" parent="Area2DAttack" index="0"]
 visible = false
 
-[node name="ElectricArc" type="AnimatedSprite2D" parent="." index="4"]
+[node name="003" type="AnimatedSprite2D" parent="." index="4"]
 z_index = 1
 position = Vector2(-3.9999998, 3)
 rotation = 0.82945746
 scale = Vector2(0.6, 0.6)
 sprite_frames = SubResource("SpriteFrames_arc")
 autoplay = "default"
-frame = 2
-frame_progress = 0.95892763
 
-[node name="ElectricArc2" type="AnimatedSprite2D" parent="." index="5"]
+[node name="004" type="AnimatedSprite2D" parent="." index="5"]
 z_index = 1
 position = Vector2(-5.9999995, -7.0000005)
 rotation = 2.6838567
 scale = Vector2(0.6, 0.6)
 sprite_frames = SubResource("SpriteFrames_arc")
 autoplay = "default"
-frame = 2
-frame_progress = 0.95892763
+frame = 4

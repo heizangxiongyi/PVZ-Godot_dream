@@ -1,3 +1,4 @@
+@tool
 extends BulletLinear000Base
 class_name Bullet018ElectricPea
 
@@ -9,6 +10,39 @@ class_name Bullet018ElectricPea
 
 ## 麻痹持续时间（瞬时控制，不附着元素）
 @export var paralyze_time: float = 0.41
+
+## 四段电弧按对角分成两组：1&3 同步，2&4 同步，两组之间错开相位
+const ARC_PAIR_A: Array[String] = ["003", "Body/BulletBody/001"]
+const ARC_PAIR_B: Array[String] = ["004", "Body/BulletBody/002"]
+
+## 第二组相对第一组错开的帧数（8 帧动画，4 = 半圈）
+@export var arc_stagger_frames: int = 4
+
+func _ready() -> void:
+	super()
+	_stagger_arc_pairs()
+
+func _stagger_arc_pairs() -> void:
+	_set_arc_start_frame(ARC_PAIR_A, 0)
+	_set_arc_start_frame(ARC_PAIR_B, arc_stagger_frames)
+
+func _set_arc_start_frame(paths: Array[String], start_frame: int) -> void:
+	for path in paths:
+		var arc := get_node_or_null(path) as AnimatedSprite2D
+		if arc == null or arc.sprite_frames == null:
+			continue
+		var frame_count := arc.sprite_frames.get_frame_count("default")
+		if frame_count <= 0:
+			continue
+		# 编辑器里 autoplay 不会自动生效，这里手动开启播放，并先于设帧，保证错开
+		arc.play("default")
+		arc.frame = start_frame % frame_count
+		arc.frame_progress = 0.0
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	super(delta)
 
 const PEA_SPLAT_SFX := [
 	preload("res://assets/audio/SFX/bullet/splat1.ogg"),
