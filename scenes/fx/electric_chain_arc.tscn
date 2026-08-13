@@ -1,0 +1,60 @@
+[gd_scene load_steps=13 format=3 uid="uid://d1olgw131ywoj"]
+
+[ext_resource type="Script" uid="uid://cakjrb0hqvo5i" path="res://scripts/main_game_item/electric_chain_arc.gd" id="1_arc"]
+[ext_resource type="Texture2D" uid="uid://dwm8388ti0gp2" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_1.png" id="2_scag8"]
+[ext_resource type="Texture2D" uid="uid://cy5tc20jvu1gv" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_2.png" id="3_n3yxa"]
+[ext_resource type="Texture2D" uid="uid://dvv3xfrifdsym" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_3.png" id="4_6xp0b"]
+[ext_resource type="Texture2D" uid="uid://br8e8xsxacifn" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_4.png" id="5_wfkt8"]
+[ext_resource type="Texture2D" uid="uid://c1gv5i3dkgdxw" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_5.png" id="6_i8ghm"]
+[ext_resource type="Texture2D" uid="uid://char5107i4x2q" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_6.png" id="7_taher"]
+[ext_resource type="Texture2D" uid="uid://qpsp8lp8reu6" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_7.png" id="8_nn7ce"]
+[ext_resource type="Texture2D" uid="uid://bmcdyafovsus6" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_9.png" id="9_5i75r"]
+[ext_resource type="Texture2D" uid="uid://d1kckodkj55oi" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_8.png" id="10_hlrg0"]
+[ext_resource type="Texture2D" uid="uid://cjekq7l5ccgk" path="res://assets/reanim/ElectricPea/_plantfood_portal_arc_small_10.png" id="11_ytrvx"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_g31nn"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_scag8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_n3yxa")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_6xp0b")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_wfkt8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_i8ghm")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_taher")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_nn7ce")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_5i75r")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_hlrg0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_ytrvx")
+}],
+"loop": false,
+"name": &"default",
+"speed": 27.0
+}]
+
+[node name="ElectricChainArc" type="Node2D"]
+script = ExtResource("1_arc")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_g31nn")
+autoplay = "default"
+frame = 0
+frame_progress = 0.0

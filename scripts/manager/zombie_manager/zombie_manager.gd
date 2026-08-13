@@ -1,6 +1,9 @@
 extends Node
 class_name ZombieManager
 
+## 电传导链跳电时在两具僵尸之间播放的长电弧
+const ELECTRIC_CHAIN_ARC_SCENE := preload("res://scenes/fx/electric_chain_arc.tscn")
+
 @onready var main_game: MainGameManager = $"../.."
 ## 最后一波僵尸每秒检测是否有僵尸离开当前视野
 @onready var check_zombie_end_wave_timer: Timer = $CheckZombieEndWaveTimer
@@ -395,11 +398,11 @@ func blover_spread_element_attachment():
 			if source_data["burn"] > 0.0:
 				target.be_burn(source_data["burn"])
 
-## 电传导链：命中湿身僵尸后，每0.25秒随机跳一次，最多5次，只传湿身僵尸
+## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，最多5次，只传湿身僵尸
 func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5) -> void:
 	const CHAIN_RADIUS := 140.0
 	const MAX_CHAIN_TIMES := 5
-	const CHAIN_DELAY := 0.25
+	const CHAIN_DELAY := 0.2
 	const PEA_SPLAT_SFX := [
 		preload("res://assets/audio/SFX/bullet/splat1.ogg"),
 		preload("res://assets/audio/SFX/bullet/splat2.ogg"),
@@ -408,6 +411,9 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 	var visited: Array[Character000Base] = [start_enemy]
 	var current: Character000Base = start_enemy
 	for i in range(MAX_CHAIN_TIMES):
+		# 等待期间僵尸可能被火爆辣椒等杀掉，先确认上一跳的目标还活着
+		if not is_instance_valid(current):
+			break
 		var candidates: Array[Zombie000Base] = []
 		for zombie: Zombie000Base in all_zombies_1d:
 			if not is_instance_valid(zombie):
@@ -424,6 +430,12 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		if candidates.is_empty():
 			break
 		var next_zombie: Zombie000Base = candidates.pick_random()
+		if not is_instance_valid(next_zombie):
+			continue
+		# 攻击前先记下两个圆心位置和显示行，避免目标中途死亡后再访问已释放节点
+		var from_pos := current.global_position
+		var to_pos := next_zombie.global_position
+		var display_lane := maxi(current.lane, next_zombie.lane)
 		next_zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false)
 		next_zombie.be_paralyze(paralyze_time)
 		## 每跳播放电豌豆命中音效
@@ -432,9 +444,15 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 			player.pitch_scale = sfx_pitch
 			player.volume_db = linear_to_db(sfx_volume)
 		visited.append(next_zombie)
+		_spawn_chain_arc(from_pos, to_pos, display_lane)
 		current = next_zombie
-		## 每跳之间延迟0.25秒，体现先后顺序
+		## 每跳之间延迟0.2秒，体现先后顺序
 		await get_tree().create_timer(CHAIN_DELAY, false).timeout
+
+func _spawn_chain_arc(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
+	var arc: ElectricChainArc = ELECTRIC_CHAIN_ARC_SCENE.instantiate()
+	zombies_root.add_child(arc)
+	arc.setup(from_pos, to_pos, display_lane)
 
 #endregion
 
