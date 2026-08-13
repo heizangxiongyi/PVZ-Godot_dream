@@ -82,7 +82,7 @@ var water_effect:WaterEffect
 ## 灼烧小火苗特效
 var burn_effect:BurnEffect
 ## 水+冰冻结反应时长
-@export var freeze_reaction_time: float = 1.5
+@export var freeze_reaction_time: float = 1.2
 ## 电麻痹变色（检查器可调）
 @export var paralyze_color: Color = Color(1.0, 0.9, 0.45)
 ## 冰冻/减速时身体变色（检查器可调）

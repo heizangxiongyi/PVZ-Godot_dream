@@ -358,6 +358,8 @@ func jalapeno_bomb_lane_zombie(lane:int):
 	for i in range(all_zombies_2d[lane].size()-1,-1,-1) :
 		if is_instance_valid(all_zombies_2d[lane][i]):
 			var zombie:Zombie000Base = all_zombies_2d[lane][i]
+			## 辣椒是火属性：先烘干湿身、解掉冰，再挂灼烧，最后才炸
+			zombie.be_burn(3.0)
 			zombie.be_bomb(1800, true)
 
 ## 三叶草吹走空中僵尸
