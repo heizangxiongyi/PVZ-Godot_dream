@@ -157,6 +157,8 @@ func spawn_debug_zombies_last_columns() -> void:
 		## 等僵尸 ready（进入场景树）后再禁用移动，避免 move_component 为空
 		zombie.ready.connect(func():
 			zombie.move_component.disable_component(ComponentNormBase.E_IsEnableFactor.Character)
+			## 调试僵尸保持永久湿身，方便测试水冰冻结等反应
+			zombie.be_wet(99999.0)
 		)
 	for row in range(rows):
 		var zombie_parent: ZombieRow = zombie_manager.all_zombie_rows[row]

@@ -395,6 +395,47 @@ func blover_spread_element_attachment():
 			if source_data["burn"] > 0.0:
 				target.be_burn(source_data["burn"])
 
+## 电传导链：命中湿身僵尸后，每0.1秒随机跳一次，最多5次，只传湿身僵尸
+func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5) -> void:
+	const CHAIN_RADIUS := 140.0
+	const MAX_CHAIN_TIMES := 5
+	const CHAIN_DELAY := 0.2
+	const PEA_SPLAT_SFX := [
+		preload("res://assets/audio/SFX/bullet/splat1.ogg"),
+		preload("res://assets/audio/SFX/bullet/splat2.ogg"),
+		preload("res://assets/audio/SFX/bullet/splat3.ogg"),
+	]
+	var visited: Array[Character000Base] = [start_enemy]
+	var current: Character000Base = start_enemy
+	for i in range(MAX_CHAIN_TIMES):
+		var candidates: Array[Zombie000Base] = []
+		for zombie: Zombie000Base in all_zombies_1d:
+			if not is_instance_valid(zombie):
+				continue
+			if zombie.hp_component.is_death:
+				continue
+			## 传导目标也必须带水
+			if not zombie.is_wet():
+				continue
+			if visited.has(zombie):
+				continue
+			if zombie.global_position.distance_to(current.global_position) <= CHAIN_RADIUS:
+				candidates.append(zombie)
+		if candidates.is_empty():
+			break
+		var next_zombie: Zombie000Base = candidates.pick_random()
+		next_zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false)
+		next_zombie.be_paralyze(paralyze_time)
+		## 每跳播放电豌豆命中音效
+		var player: AudioStreamPlayer = SoundManager.play_sfx_with_pool(PEA_SPLAT_SFX.pick_random())
+		if is_instance_valid(player):
+			player.pitch_scale = sfx_pitch
+			player.volume_db = linear_to_db(sfx_volume)
+		visited.append(next_zombie)
+		current = next_zombie
+		## 每跳之间延迟0.1秒，体现先后顺序
+		await get_tree().create_timer(CHAIN_DELAY, false).timeout
+
 #endregion
 
 ## 最后一波时每秒检查是否有僵尸离开当前视野
