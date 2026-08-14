@@ -345,6 +345,10 @@ func cancel_wet():
 		all_timer[E_TimerType.Wet].stop()
 		_on_wet_timer_timeout()
 
+## 取消灼烧（电火点爆时消耗火苗）
+func cancel_burn():
+	_remove_burn_status()
+
 ## 移除冰冻状态（颜色+特效+计时），不触发冰冻→减速转换
 func _remove_ice_status():
 	if is_instance_valid(all_timer[E_TimerType.IceFreeze]) and all_timer[E_TimerType.IceFreeze].time_left != 0:

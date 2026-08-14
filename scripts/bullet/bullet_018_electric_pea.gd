@@ -59,6 +59,9 @@ func attack_once(enemy: Character000Base):
 		player.volume_db = linear_to_db(hit_sfx_volume)
 	if enemy is Character000Base:
 		enemy.be_paralyze(paralyze_time)
+		## 电+火点爆：命中灼烧僵尸时引爆火苗，周围僵尸吃小范围爆炸
+		if enemy.is_burn() and enemy is Zombie000Base:
+			Global.main_game.zombie_manager.electric_detonate_burn(enemy)
 		## 水+电导电反应：命中湿身僵尸时链式传导
 		if enemy.is_wet():
 			## 命中瞬间同格湿身僵尸也一起吃范围电击（不重复电目标自己）

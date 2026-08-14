@@ -1,0 +1,34 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_game_item/electric_detonate_explosion.gd" id="1_exp"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/BossExplosion1.png" id="2_exp"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/BossExplosion2.png" id="3_exp"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ElectricPea/BossExplosion3.png" id="4_exp"]
+[ext_resource type="AudioStream" path="res://assets/reanim/ElectricPea/cherrybomb.ogg" id="5_exp"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_explosion"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_exp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_exp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_exp")
+}],
+"loop": false,
+"name": &"default",
+"speed": 10.0
+}]
+
+[node name="ElectricDetonateExplosion" type="Node2D"]
+script = ExtResource("1_exp")
+
+[node name="ExplosionSprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_explosion")
+autoplay = "default"
+
+[node name="ExplosionSfx" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_exp")

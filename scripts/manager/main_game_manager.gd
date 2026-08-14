@@ -153,7 +153,7 @@ func spawn_debug_zombies_last_columns() -> void:
 	var cols: int = plant_cell_manager.row_col.y
 	var col_start: int = maxi(0, cols - 6)
 	## 调试僵尸站着不动
-	## 六列调试状态：火、电麻、水、干、火、干
+	## 六列调试状态：火、干、水、干、火、干；每个格子再叠一只小鬼僵尸
 	for row in range(rows):
 		var zombie_parent: ZombieRow = zombie_manager.all_zombie_rows[row]
 		var create_y: float = zombie_parent.zombie_create_position.global_position.y
@@ -166,8 +166,6 @@ func spawn_debug_zombies_last_columns() -> void:
 					match rel_col:
 						0:
 							zombie.be_burn(99999.0)
-						1:
-							zombie.be_paralyze(99999.0)
 						2:
 							zombie.be_wet(99999.0)
 						4:
@@ -180,6 +178,14 @@ func spawn_debug_zombies_last_columns() -> void:
 			}
 			zombie_manager.create_norm_zombie(
 				Global.ZombieType.Z001Norm,
+				zombie_parent,
+				zombie_init_para,
+				Vector2(cell.global_position.x + cell.size.x / 2.0, create_y),
+				zombie_special
+			)
+			## 同站位再刷一只小鬼僵尸，也原地不动、同状态
+			zombie_manager.create_norm_zombie(
+				Global.ZombieType.Z025Imp,
 				zombie_parent,
 				zombie_init_para,
 				Vector2(cell.global_position.x + cell.size.x / 2.0, create_y),

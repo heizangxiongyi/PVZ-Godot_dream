@@ -4,6 +4,12 @@ class_name ZombieManager
 ## 电传导链跳电时在两具僵尸之间播放的长电弧
 const ELECTRIC_CHAIN_ARC_SCENE := preload("res://scenes/fx/electric_chain_arc.tscn")
 
+## 电火点爆的博士机甲爆炸特效
+const ELECTRIC_DETONATE_EXPLOSION_SCENE := preload("res://scenes/fx/electric_detonate_explosion.tscn")
+
+## 调试用：点爆时画出伤害半径的蓝色圆圈
+const ELECTRIC_DETONATE_BOX_DEBUG := preload("res://scripts/main_game_item/electric_detonate_circle_debug.gd")
+
 @onready var main_game: MainGameManager = $"../.."
 ## 最后一波僵尸每秒检测是否有僵尸离开当前视野
 @onready var check_zombie_end_wave_timer: Timer = $CheckZombieEndWaveTimer
@@ -500,6 +506,55 @@ func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: flo
 			zombie.be_paralyze(paralyze_time)
 			hit_zombies.append(zombie)
 	return hit_zombies
+
+## 电火点爆：电豌豆打中灼烧僵尸时引爆火苗，周围僵尸吃一次小范围爆炸伤害
+func electric_detonate_burn(zombie: Zombie000Base) -> void:
+	const DETONATE_HALF_EXTENT := 120.0
+	const DETONATE_DAMAGE := 100
+	if not is_instance_valid(zombie):
+		return
+	var center := zombie.global_position + Vector2(0, -42)
+	## 物理“碰判定”：爆炸矩形与僵尸真实受击碰撞体相交才算受伤（含被点爆的自己）
+	var space_state := zombies_root.get_world_2d().direct_space_state
+	var query := PhysicsShapeQueryParameters2D.new()
+	var rect_shape := RectangleShape2D.new()
+	rect_shape.size = Vector2(DETONATE_HALF_EXTENT * 2.0, DETONATE_HALF_EXTENT * 2.0)
+	query.shape = rect_shape
+	query.transform = Transform2D(0.0, center)
+	query.collision_mask = 512
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit_zombies: Array[Zombie000Base] = []
+	for hit in space_state.intersect_shape(query, 64):
+		var collider := hit.get("collider") as Area2D
+		if collider == null:
+			continue
+		var target := collider.owner as Zombie000Base
+		if target == null or not is_instance_valid(target):
+			continue
+		if hit_zombies.has(target):
+			continue
+		hit_zombies.append(target)
+	for target in hit_zombies:
+		if not is_instance_valid(target) or target.hp_component.is_death:
+			continue
+		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Penetration, true, false)
+	## 火苗被消耗掉
+	zombie.cancel_burn()
+	## 播放博士机甲爆炸特效
+	var explosion_effect: ElectricDetonateExplosion = ELECTRIC_DETONATE_EXPLOSION_SCENE.instantiate()
+	explosion_effect.global_position = center
+	explosion_effect.z_index = zombie.lane * 50 + 40
+	explosion_effect.z_as_relative = false
+	zombies_root.add_child(explosion_effect)
+
+	## 临时调试：画出伤害矩形框，方便目测覆盖范围
+	var debug_box: ElectricDetonateBoxDebug = ELECTRIC_DETONATE_BOX_DEBUG.new()
+	debug_box.half_extent = DETONATE_HALF_EXTENT
+	debug_box.global_position = center
+	debug_box.z_index = zombie.lane * 50 + 50
+	debug_box.z_as_relative = false
+	zombies_root.add_child(debug_box)
 
 func _spawn_chain_arc(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	var arc: ElectricChainArc = ELECTRIC_CHAIN_ARC_SCENE.instantiate()
