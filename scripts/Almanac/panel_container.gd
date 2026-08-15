@@ -28,8 +28,17 @@ const CharacterBgMap = {
 ## 冷却
 @onready var cool_time: HBoxContainer = $AllBg/PlantEndPara/CoolTime
 
+## 调试：图鉴僵尸预览湿身开关（默认开，调完可关掉）
+@onready var debug_wet_button: CheckButton = $AllBg/DebugWetButton
+## 调试：图鉴僵尸预览灼烧开关
+@onready var debug_burn_button: CheckButton = $AllBg/DebugBurnButton
+
 ## 正在展示的角色
 var show_character:Character000Base
+
+func _ready() -> void:
+	debug_wet_button.toggled.connect(_on_debug_wet_toggled)
+	debug_burn_button.toggled.connect(_on_debug_burn_toggled)
 
 ## 更新图鉴植物信息
 func almanac_update_plant_panel(curr_plant_type:Global.PlantType):
@@ -83,6 +92,8 @@ func create_zombie(curr_zombie_type:Global.ZombieType):
 	if is_instance_valid(show_character):
 		show_character.queue_free()
 	show_character = new_show_zombie
+	_apply_debug_wet_to_show_character()
+	_apply_debug_burn_to_show_character()
 
 ## 生成的特殊僵尸修改位置
 func special_zombie_update_pos(new_show_zombie:Zombie000Base):
@@ -90,6 +101,29 @@ func special_zombie_update_pos(new_show_zombie:Zombie000Base):
 		Global.ZombieType.Z024Gargantuar:
 			new_show_zombie.position = Vector2(100,200)
 
+func _on_debug_wet_toggled(on: bool) -> void:
+	if not is_instance_valid(show_character):
+		return
+	if on:
+		show_character.be_wet(99999.0)
+	else:
+		show_character.cancel_wet()
+
+func _apply_debug_wet_to_show_character() -> void:
+	if debug_wet_button.button_pressed and is_instance_valid(show_character):
+		show_character.be_wet(99999.0)
+
+func _on_debug_burn_toggled(on: bool) -> void:
+	if not is_instance_valid(show_character):
+		return
+	if on:
+		show_character.be_burn(99999.0)
+	else:
+		show_character.cancel_burn()
+
+func _apply_debug_burn_to_show_character() -> void:
+	if debug_burn_button.button_pressed and is_instance_valid(show_character):
+		show_character.be_burn(99999.0)
 
 ## 更新通用数据
 func almanac_update_character_panel_common(data_almanac_character:Dictionary):

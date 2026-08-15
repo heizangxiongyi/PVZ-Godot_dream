@@ -147,13 +147,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			spawn_debug_bucket_column()
 		if event.keycode == KEY_4 and event.shift_pressed:
 			spawn_debug_football_column()
+		if event.keycode == KEY_5 and event.shift_pressed:
+			spawn_debug_zombie_column(Global.ZombieType.Z013Zamboni)
 
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
 	var cols: int = plant_cell_manager.row_col.y
 	var col_start: int = maxi(0, cols - 6)
 	## 调试僵尸站着不动
-	## 六列调试状态：火、干、水、干、火、干；每个格子再叠一只小鬼僵尸
+	## 六列调试状态：火、干、水、黄油、火、冰封；每个格子再叠一只小鬼僵尸
 	for row in range(rows):
 		var zombie_parent: ZombieRow = zombie_manager.all_zombie_rows[row]
 		var create_y: float = zombie_parent.zombie_create_position.global_position.y
@@ -168,8 +170,12 @@ func spawn_debug_zombies_last_columns() -> void:
 							zombie.be_burn(99999.0)
 						2:
 							zombie.be_wet(99999.0)
+						3:
+							zombie.be_butter(99999.0)
 						4:
 							zombie.be_burn(99999.0)
+						5:
+							zombie.be_ice_freeze(99999.0, 0.0)
 				)
 			var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
 			var zombie_init_para: Dictionary = {

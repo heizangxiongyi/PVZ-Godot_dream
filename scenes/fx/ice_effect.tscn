@@ -28,15 +28,15 @@ anim_offset_max = 1.0
 script = ExtResource("1_q33bu")
 
 [node name="Icetrap" type="Sprite2D" parent="."]
-z_index = 1
+z_index = 0
 texture = ExtResource("2_pnb1i")
 
 [node name="Icetrap2" type="Sprite2D" parent="."]
-z_index = -1
+z_index = 0
 texture = ExtResource("3_oux6n")
 
 [node name="GPUParticles2D" type="GPUParticles2D" parent="."]
-z_index = 1
+z_index = 0
 material = SubResource("CanvasItemMaterial_81wjr")
 emitting = false
 amount = 10

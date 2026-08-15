@@ -461,6 +461,9 @@ func be_wet(time:float):
 		water_effect.queue_free()
 	water_effect = SceneRegistry.WATER_EFFECT.instantiate()
 	add_child(water_effect)
+	## 巨人/小鬼按体型微调水滴（要等节点进树后 @onready 才有效）
+	if self is Zombie000Base:
+		water_effect.configure_for_zombie_type((self as Zombie000Base).zombie_type)
 	water_effect.start_water_effect(time)
 	_refresh_wet_color_visibility()
 	## 水冰共存触发冻结反应
@@ -484,6 +487,9 @@ func be_burn(time:float):
 	if is_instance_valid(burn_effect):
 		burn_effect.queue_free()
 	burn_effect = SceneRegistry.BURN_EFFECT.instantiate()
+	## 巨人/小鬼按体型微调火苗大小
+	if self is Zombie000Base:
+		burn_effect.configure_for_zombie_type((self as Zombie000Base).zombie_type)
 	add_child(burn_effect)
 	burn_effect.start_burn_effect(time)
 
