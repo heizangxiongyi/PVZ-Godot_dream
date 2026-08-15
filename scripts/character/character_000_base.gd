@@ -487,10 +487,10 @@ func be_burn(time:float):
 	if is_instance_valid(burn_effect):
 		burn_effect.queue_free()
 	burn_effect = SceneRegistry.BURN_EFFECT.instantiate()
-	## 巨人/小鬼按体型微调火苗大小
+	add_child(burn_effect)
+	## 巨人/小鬼等按体型微调火苗（要等节点进树后 @onready 才有效）
 	if self is Zombie000Base:
 		burn_effect.configure_for_zombie_type((self as Zombie000Base).zombie_type)
-	add_child(burn_effect)
 	burn_effect.start_burn_effect(time)
 
 ## 灼烧结束

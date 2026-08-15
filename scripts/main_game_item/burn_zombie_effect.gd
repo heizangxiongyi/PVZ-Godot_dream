@@ -16,6 +16,7 @@ var _t := 0.0
 ## 按僵尸体型微调火苗大小（默认不动，只调巨人和小鬼）
 const TYPE_CONFIG := {
 	Global.ZombieType.Z024Gargantuar: {"scale": 1.7},
+	Global.ZombieType.Z019Pogo: {"scale": 1.0, "parent_path": "Body/BodyCorrect"},
 	Global.ZombieType.Z013Zamboni: {"scale": 1.0, "offset": Vector2(70, -35)},
 	Global.ZombieType.Z020Yeti: {"scale": 1.0, "offset": Vector2(0, -20)},
 	Global.ZombieType.Z025Imp: {"scale": 0.55},
@@ -25,6 +26,16 @@ func configure_for_zombie_type(zombie_type: Global.ZombieType) -> void:
 	if not TYPE_CONFIG.has(zombie_type):
 		return
 	var config: Dictionary = TYPE_CONFIG[zombie_type]
+	## 特殊僵尸可以把火苗挂到指定身体节点（如跳跳僵尸的弹跳节点）
+	if config.has("parent_path"):
+		var host := get_parent()
+		if host != null:
+			var target := host.get_node_or_null(config["parent_path"]) as Node2D
+			if target != null:
+				var keep_pos := global_position
+				get_parent().remove_child(self)
+				target.add_child(self)
+				global_position = keep_pos
 	scale = Vector2(config.get("scale", 1.0), config.get("scale", 1.0))
 	position += config.get("offset", Vector2.ZERO)
 
