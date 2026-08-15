@@ -17,6 +17,12 @@ var time_pogo_once:float = time_pogo_once_default
 var pogo_y :float= 30
 ## 当前跳跳僵尸的速度,影响弹跳tween
 var speed_scale_pogo:float = 1
+## 弹跳节点基准位置，供火苗等特效挂载时反推偏移
+var effect_follow_base_pos: Vector2
+
+func _ready() -> void:
+	super()
+	effect_follow_base_pos = body_correct.position
 ## 当遇到植物时弹跳的次数,弹跳两次触发大跳
 var pogo_time_on_plant := 0
 ## 跳跃是否被高坚果停止

@@ -13,9 +13,16 @@ var _base_scale_front: float
 var _base_scale_heel: float
 var _t := 0.0
 
+## 跟随身体贴图位置（蹦极用）：挂在外层节点画在衣服上，再每帧跟贴图
+var follow_parent: Node2D
+var follow_pos_target: Node2D
+var follow_pos_base := Vector2.ZERO
+var follow_offset := Vector2.ZERO
+
 ## 按僵尸体型微调火苗大小（默认不动，只调巨人和小鬼）
 const TYPE_CONFIG := {
 	Global.ZombieType.Z024Gargantuar: {"scale": 1.7},
+	Global.ZombieType.Z021Bungi: {"scale": 1.0, "parent_path": "Body/BodyCorrect", "follow_pos_path": "Body/BodyCorrect/Zombie_bungi_body", "offset": Vector2(0, -30), "flame_offsets": {"neck": Vector2(-15, -15), "front": Vector2(10, -10)}},
 	Global.ZombieType.Z019Pogo: {"scale": 1.0, "parent_path": "Body/BodyCorrect"},
 	Global.ZombieType.Z013Zamboni: {"scale": 1.0, "offset": Vector2(70, -35)},
 	Global.ZombieType.Z020Yeti: {"scale": 1.0, "offset": Vector2(0, -20)},
@@ -32,12 +39,35 @@ func configure_for_zombie_type(zombie_type: Global.ZombieType) -> void:
 		if host != null:
 			var target := host.get_node_or_null(config["parent_path"]) as Node2D
 			if target != null:
-				var keep_pos := global_position
 				get_parent().remove_child(self)
 				target.add_child(self)
-				global_position = keep_pos
+				if config.has("follow_pos_path"):
+					## 挂外层保证画在衣服上面，每帧再跟随身体贴图
+					follow_parent = get_parent()
+					follow_pos_target = host.get_node_or_null(config["follow_pos_path"]) as Node2D
+					if follow_pos_target != null and host.get("zombie_bungi_body_base_pos") is Vector2:
+						follow_pos_base = host.get("zombie_bungi_body_base_pos")
+					follow_offset = config.get("offset", Vector2.ZERO)
+					position = -follow_parent.position + (follow_pos_target.position - follow_pos_base) + follow_offset
+				else:
+					## 用弹跳节点的基准位置反推挂载偏移，把火苗锚回僵尸身体
+					var base_pos := Vector2.ZERO
+					if host.get("effect_follow_base_pos") is Vector2:
+						base_pos = host.get("effect_follow_base_pos")
+					position = -base_pos
 	scale = Vector2(config.get("scale", 1.0), config.get("scale", 1.0))
-	position += config.get("offset", Vector2.ZERO)
+	## 单独微调每朵火苗的位置（基于动画基准位置）
+	if config.has("flame_offsets"):
+		var flame_offsets: Dictionary = config["flame_offsets"]
+		if flame_offsets.has("neck"):
+			_base_pos_neck += flame_offsets["neck"]
+		if flame_offsets.has("front"):
+			_base_pos_front += flame_offsets["front"]
+		if flame_offsets.has("heel"):
+			_base_pos_heel += flame_offsets["heel"]
+	## 跟随模式已经在每帧同步时带上偏移，这里不再重复加
+	if not config.has("follow_pos_path"):
+		position += config.get("offset", Vector2.ZERO)
 
 func _ready():
 	_base_pos_neck = flame_neck.position
@@ -65,6 +95,9 @@ func _process(delta: float) -> void:
 	if hp != null and hp.get("is_death"):
 		queue_free()
 		return
+	## 跟随身体贴图的颤动
+	if is_instance_valid(follow_pos_target) and is_instance_valid(follow_parent):
+		position = -follow_parent.position + (follow_pos_target.position - follow_pos_base) + follow_offset
 	_t += delta
 	_update_flicker(flame_neck, _base_pos_neck, _base_scale_neck, 0.0)
 	_update_flicker(flame_front, _base_pos_front, _base_scale_front, 2.1)

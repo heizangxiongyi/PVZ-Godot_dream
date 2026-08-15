@@ -5,6 +5,18 @@ class_name Zombie021Bungi
 @onready var bungi_container: Node2D = $Body/BodyCorrect/BungiContainer
 
 @onready var body_correct: Node2D = $Body/BodyCorrect
+## 颤动节点基准位置，供火苗等特效挂载时反推偏移
+var effect_follow_base_pos: Vector2
+var body_correct_base_pos: Vector2
+var zombie_bungi_body_base_pos: Vector2
+
+@onready var zombie_bungi_body: Sprite2D = $Body/BodyCorrect/Zombie_bungi_body
+
+func _ready() -> void:
+	super()
+	body_correct_base_pos = body_correct.position
+	zombie_bungi_body_base_pos = zombie_bungi_body.position
+	effect_follow_base_pos = body_correct_base_pos + zombie_bungi_body_base_pos
 ## 绳子节点修改父节点,起飞时使用不同的body
 @onready var bungee_cords: Node2D = $Body/BodyCorrect/Zombie_bungi_body/BungeeCords
 @onready var zombie_bungi_body_2: Sprite2D = $Body/BodyCorrect/Zombie_bungi_body2
