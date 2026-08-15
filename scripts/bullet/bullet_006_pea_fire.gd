@@ -23,6 +23,6 @@ func attack_once(enemy:Character000Base):
 		player.volume_db = linear_to_db(hit_sfx_volume)
 	enemy.cancel_ice()
 	if enemy is Character000Base:
-		enemy.be_burn(burn_time)
+		enemy.be_burn(burn_time, true)
 		enemy.cancel_wet()
 	spatter_component.spatter_all_area_zombie(enemy)

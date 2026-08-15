@@ -75,3 +75,20 @@ func be_caltrop():
 	is_caltrop = true
 	character_death_not_disappear()
 	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsAnimGap)
+
+## 雪橇车车壳保护：不吃减速/冰冻/湿身/灼烧状态
+## 雪橇车车壳保护：只免疫豌豆子弹带来的减速/湿身/灼烧，溅射类（冰西瓜/火西瓜等）照常生效
+func be_ice_decelerate(time: float, from_pea := false) -> void:
+	if from_pea:
+		return
+	super(time)
+
+func be_wet(time: float, from_pea := false) -> void:
+	if from_pea:
+		return
+	super(time)
+
+func be_burn(time: float, from_pea := false) -> void:
+	if from_pea:
+		return
+	super(time)

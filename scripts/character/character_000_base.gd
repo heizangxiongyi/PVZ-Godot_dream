@@ -82,11 +82,11 @@ var water_effect:WaterEffect
 ## 灼烧小火苗特效
 var burn_effect:BurnEffect
 ## 水+冰冻结反应时长
-@export var freeze_reaction_time: float = 1.2
+@export var freeze_reaction_time: float = 1.0
 ## 电麻痹变色（检查器可调）
 @export var paralyze_color: Color = Color(1.0, 0.9, 0.45)
 ## 冰冻/减速时身体变色（检查器可调）
-@export var ice_color: Color = Color(0.37, 0.57, 1.0)
+@export var ice_color: Color = Color(0.5, 0.67, 1.0)
 
 ## 是否可以触发亡语(爆炸\大嘴花\铲子不可以触发)
 var is_can_death_language:=true
@@ -276,7 +276,7 @@ func be_flattened():
 
 #region 速度修改相关
 ## 被冰冻减速
-func be_ice_decelerate(time:float):
+func be_ice_decelerate(time:float, from_pea := false):
 	_remove_burn_status()
 	update_speed_factor(0.5, E_Influence_Speed_Factor.IceDecelerateSpeed)
 	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, ice_color)
@@ -451,7 +451,7 @@ func _on_freeze_reaction_timer_timeout() -> void:
 	_refresh_wet_color_visibility()
 
 ## 被水打湿，持续滴水
-func be_wet(time:float):
+func be_wet(time:float, from_pea := false):
 	_remove_burn_status()
 	if not is_instance_valid(all_timer[E_TimerType.Wet]):
 		all_timer[E_TimerType.Wet] = GlobalUtils.create_new_timer_once(self, _on_wet_timer_timeout)
@@ -476,7 +476,7 @@ func _on_wet_timer_timeout() -> void:
 		water_effect.queue_free()
 
 ## 被火焰灼烧，身上点燃小火苗
-func be_burn(time:float):
+func be_burn(time:float, from_pea := false):
 	_remove_ice_status()
 	_remove_wet_status()
 	body.set_other_color(BodyCharacter.E_ChangeColors.BurnColor, burn_color)

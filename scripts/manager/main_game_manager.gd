@@ -149,6 +149,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			spawn_debug_football_column()
 		if event.keycode == KEY_5 and event.shift_pressed:
 			spawn_debug_zombie_column(Global.ZombieType.Z013Zamboni)
+		if event.keycode == KEY_6 and event.shift_pressed:
+			spawn_debug_zombie_column(Global.ZombieType.Z018Digger, true)
+		if event.keycode == KEY_7 and event.shift_pressed:
+			spawn_debug_zombie_column(Global.ZombieType.Z021Bungi, true)
+		if event.keycode == KEY_8 and event.shift_pressed:
+			spawn_debug_zombie_column(Global.ZombieType.Z019Pogo, true)
+		if event.keycode == KEY_9 and event.shift_pressed:
+			spawn_debug_zombie_column(Global.ZombieType.Z017Balloon, true)
+		if event.keycode == KEY_0 and event.shift_pressed:
+			spawn_debug_zombie_column(Global.ZombieType.Z007ScreenDoor)
 
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
@@ -209,10 +219,15 @@ func spawn_debug_football_column() -> void:
 	spawn_debug_zombie_column(Global.ZombieType.Z008Football)
 
 ## 在最后列刷一列指定僵尸（5行），正常朝前走
-func spawn_debug_zombie_column(zombie_type: Global.ZombieType) -> void:
+func spawn_debug_zombie_column(zombie_type: Global.ZombieType, is_burn := false) -> void:
 	var rows: int = plant_cell_manager.row_col.x
 	var cols: int = plant_cell_manager.row_col.y
 	var col: int = maxi(0, cols - 1)
+	## 调试用：给这列僵尸挂永久灼烧
+	var init_zombie_special := Callable()
+	if is_burn:
+		init_zombie_special = func(zombie: Zombie000Base) -> void:
+			zombie.ready.connect(func(): zombie.be_burn(99999.0))
 	for row in range(rows):
 		var zombie_parent: ZombieRow = zombie_manager.all_zombie_rows[row]
 		var create_y: float = zombie_parent.zombie_create_position.global_position.y
@@ -225,7 +240,8 @@ func spawn_debug_zombie_column(zombie_type: Global.ZombieType) -> void:
 			zombie_type,
 			zombie_parent,
 			zombie_init_para,
-			Vector2(cell.global_position.x + cell.size.x / 2.0, create_y)
+			Vector2(cell.global_position.x + cell.size.x / 2.0, create_y),
+			init_zombie_special
 		)
 
 func _ready() -> void:

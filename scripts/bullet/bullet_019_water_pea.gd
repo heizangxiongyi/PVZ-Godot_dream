@@ -7,4 +7,4 @@ class_name Bullet019WaterPea
 func attack_once(enemy:Character000Base):
 	super(enemy)
 	if enemy is Character000Base:
-		enemy.be_wet(wet_time)
+		enemy.be_wet(wet_time, true)

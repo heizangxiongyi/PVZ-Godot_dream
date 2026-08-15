@@ -16,12 +16,20 @@ var _t := 0.0
 ## 跟随身体贴图位置（蹦极用）：挂在外层节点画在衣服上，再每帧跟贴图
 var follow_parent: Node2D
 var follow_pos_target: Node2D
+var follow_host: Node
 var follow_pos_base := Vector2.ZERO
+var follow_pos_target_popped: Node2D
+var follow_pos_base_popped := Vector2.ZERO
 var follow_offset := Vector2.ZERO
+
+## 该状态为 true 时隐藏火苗（如矿工挖隧道）
+var hide_var_name := &""
 
 ## 按僵尸体型微调火苗大小（默认不动，只调巨人和小鬼）
 const TYPE_CONFIG := {
 	Global.ZombieType.Z024Gargantuar: {"scale": 1.7},
+	Global.ZombieType.Z018Digger: {"scale": 1.0, "hide_when_var": "is_dig"},
+	Global.ZombieType.Z017Balloon: {"scale": 1.0, "parent_path": "Body/BodyCorrect", "follow_pos_path": "Body/BodyCorrect/Zombie_balloon_body1", "follow_pos_path_popped": "Body/BodyCorrect/Zombie_balloon_body2", "offset": Vector2(0, -30)},
 	Global.ZombieType.Z021Bungi: {"scale": 1.0, "parent_path": "Body/BodyCorrect", "follow_pos_path": "Body/BodyCorrect/Zombie_bungi_body", "offset": Vector2(0, -30), "flame_offsets": {"neck": Vector2(-15, -15), "front": Vector2(10, -10)}},
 	Global.ZombieType.Z019Pogo: {"scale": 1.0, "parent_path": "Body/BodyCorrect"},
 	Global.ZombieType.Z013Zamboni: {"scale": 1.0, "offset": Vector2(70, -35)},
@@ -33,6 +41,7 @@ func configure_for_zombie_type(zombie_type: Global.ZombieType) -> void:
 	if not TYPE_CONFIG.has(zombie_type):
 		return
 	var config: Dictionary = TYPE_CONFIG[zombie_type]
+	hide_var_name = config.get("hide_when_var", &"")
 	## 特殊僵尸可以把火苗挂到指定身体节点（如跳跳僵尸的弹跳节点）
 	if config.has("parent_path"):
 		var host := get_parent()
@@ -45,8 +54,13 @@ func configure_for_zombie_type(zombie_type: Global.ZombieType) -> void:
 					## 挂外层保证画在衣服上面，每帧再跟随身体贴图
 					follow_parent = get_parent()
 					follow_pos_target = host.get_node_or_null(config["follow_pos_path"]) as Node2D
-					if follow_pos_target != null and host.get("zombie_bungi_body_base_pos") is Vector2:
-						follow_pos_base = host.get("zombie_bungi_body_base_pos")
+					if follow_pos_target != null and host.get("effect_follow_pos_base") is Vector2:
+						follow_pos_base = host.get("effect_follow_pos_base")
+					follow_host = host
+					if config.has("follow_pos_path_popped"):
+						follow_pos_target_popped = host.get_node_or_null(config["follow_pos_path_popped"]) as Node2D
+						if follow_pos_target_popped != null and host.get("effect_follow_pos_base_popped") is Vector2:
+							follow_pos_base_popped = host.get("effect_follow_pos_base_popped")
 					follow_offset = config.get("offset", Vector2.ZERO)
 					position = -follow_parent.position + (follow_pos_target.position - follow_pos_base) + follow_offset
 				else:
@@ -95,9 +109,18 @@ func _process(delta: float) -> void:
 	if hp != null and hp.get("is_death"):
 		queue_free()
 		return
+	## 指定状态为 true 时隐藏火苗（如矿工在地下挖隧道）
+	if not hide_var_name.is_empty():
+		visible = host.get(hide_var_name) != true
 	## 跟随身体贴图的颤动
 	if is_instance_valid(follow_pos_target) and is_instance_valid(follow_parent):
-		position = -follow_parent.position + (follow_pos_target.position - follow_pos_base) + follow_offset
+		var target := follow_pos_target
+		var base := follow_pos_base
+		## 气球破掉后切到落地身体继续跟
+		if is_instance_valid(follow_pos_target_popped) and is_instance_valid(follow_host) and follow_host.get("is_pop") == true:
+			target = follow_pos_target_popped
+			base = follow_pos_base_popped
+		position = -follow_parent.position + (target.position - base) + follow_offset
 	_t += delta
 	_update_flicker(flame_neck, _base_pos_neck, _base_scale_neck, 0.0)
 	_update_flicker(flame_front, _base_pos_front, _base_scale_front, 2.1)

@@ -1,6 +1,18 @@
 extends Zombie000Base
 class_name Zombie017Balloon
 
+## 跟随基准位置，供火苗等特效挂载时反推偏移
+var effect_follow_pos_base: Vector2
+var effect_follow_pos_base_popped: Vector2
+
+@onready var balloon_body1: Sprite2D = $Body/BodyCorrect/Zombie_balloon_body1
+@onready var balloon_body2: Sprite2D = $Body/BodyCorrect/Zombie_balloon_body2
+
+func _ready() -> void:
+	super()
+	effect_follow_pos_base = balloon_body1.position
+	effect_follow_pos_base_popped = balloon_body2.position
+
 ## 我是僵尸模式气球破裂的位置
 @export var balloon_pop_glo_pos_x_in_zombie_mode:float = 50
 @export_group("动画状态")
