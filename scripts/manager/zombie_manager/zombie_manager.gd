@@ -7,9 +7,6 @@ const ELECTRIC_CHAIN_ARC_SCENE := preload("res://scenes/fx/electric_chain_arc.ts
 ## 电火点爆的博士机甲爆炸特效
 const ELECTRIC_DETONATE_EXPLOSION_SCENE := preload("res://scenes/fx/electric_detonate_explosion.tscn")
 
-## 调试用：点爆时画出伤害半径的蓝色圆圈
-const ELECTRIC_DETONATE_BOX_DEBUG := preload("res://scripts/main_game_item/electric_detonate_circle_debug.gd")
-
 @onready var main_game: MainGameManager = $"../.."
 ## 最后一波僵尸每秒检测是否有僵尸离开当前视野
 @onready var check_zombie_end_wave_timer: Timer = $CheckZombieEndWaveTimer
@@ -547,14 +544,6 @@ func electric_detonate_burn(zombie: Zombie000Base) -> void:
 	explosion_effect.z_index = zombie.lane * 50 + 40
 	explosion_effect.z_as_relative = false
 	zombies_root.add_child(explosion_effect)
-
-	## 临时调试：画出伤害矩形框，方便目测覆盖范围
-	var debug_box: ElectricDetonateBoxDebug = ELECTRIC_DETONATE_BOX_DEBUG.new()
-	debug_box.half_extent = DETONATE_HALF_EXTENT
-	debug_box.global_position = center
-	debug_box.z_index = zombie.lane * 50 + 50
-	debug_box.z_as_relative = false
-	zombies_root.add_child(debug_box)
 
 func _spawn_chain_arc(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	var arc: ElectricChainArc = ELECTRIC_CHAIN_ARC_SCENE.instantiate()
