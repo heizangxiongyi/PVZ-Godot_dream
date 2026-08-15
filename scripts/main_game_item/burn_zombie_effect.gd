@@ -34,6 +34,7 @@ const TYPE_CONFIG := {
 	Global.ZombieType.Z019Pogo: {"scale": 1.0, "parent_path": "Body/BodyCorrect"},
 	Global.ZombieType.Z013Zamboni: {"scale": 1.0, "offset": Vector2(70, -35)},
 	Global.ZombieType.Z020Yeti: {"scale": 1.0, "offset": Vector2(0, -20)},
+	Global.ZombieType.Z010Dancer: {"scale": 1.0},
 	Global.ZombieType.Z025Imp: {"scale": 0.55},
 }
 
@@ -82,6 +83,9 @@ func configure_for_zombie_type(zombie_type: Global.ZombieType) -> void:
 	## 跟随模式已经在每帧同步时带上偏移，这里不再重复加
 	if not config.has("follow_pos_path"):
 		position += config.get("offset", Vector2.ZERO)
+	## 伴舞专属偏移：右5、上10，舞王不受影响
+	if zombie_type == Global.ZombieType.Z010Dancer:
+		position += Vector2(5, -10)
 
 func _ready():
 	_base_pos_neck = flame_neck.position
