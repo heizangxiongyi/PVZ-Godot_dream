@@ -30,4 +30,3 @@ func start_ice_effect(ice_time:float):
 
 	await gpu_particles_2d.finished
 	queue_free()
-

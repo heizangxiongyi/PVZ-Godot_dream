@@ -34,6 +34,7 @@ texture = ExtResource("2_pnb1i")
 [node name="Icetrap2" type="Sprite2D" parent="."]
 z_index = 0
 texture = ExtResource("3_oux6n")
+visible = false
 
 [node name="GPUParticles2D" type="GPUParticles2D" parent="."]
 z_index = 0
