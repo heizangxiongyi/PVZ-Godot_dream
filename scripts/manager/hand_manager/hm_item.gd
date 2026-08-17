@@ -182,21 +182,29 @@ func _glove_can_place(target_cell:PlantCell) -> bool:
 
 ## 更新目标格子上的半透明植物虚影
 func _glove_update_cell_shadow(target_cell:PlantCell):
-	if not _glove_can_place(target_cell):
+	## 原格子始终显示虚影，其他格子按能否种植判断
+	if target_cell != glove_plant_cell and not _glove_can_place(target_cell):
 		_glove_clear_cell_shadow()
 		return
-	if not is_instance_valid(glove_cell_shadow):
-		if not is_instance_valid(glove_carried_visual):
-			return
-		glove_cell_shadow = glove_carried_visual.duplicate() as Node2D
-		temporary_character.add_child(glove_cell_shadow)
-		glove_cell_shadow.position = Vector2.ZERO
-		glove_cell_shadow.modulate = Color(1, 1, 1, 0.5)
+	if not _glove_create_cell_shadow():
+		return
 	var plant_type:Global.PlantType = int(glove_save_data["plant_type"])
 	if glove_save_data.has("imitater_plant_type"):
 		plant_type = int(glove_save_data["imitater_plant_type"])
 	var plant_condition:ResourcePlantCondition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
 	glove_cell_shadow.global_position = target_cell.get_new_plant_static_shadow_global_position(plant_condition.place_plant_in_cell)
+
+## 创建目标格子虚影，返回是否创建成功
+func _glove_create_cell_shadow() -> bool:
+	if is_instance_valid(glove_cell_shadow):
+		return true
+	if not is_instance_valid(glove_carried_visual):
+		return false
+	glove_cell_shadow = glove_carried_visual.duplicate() as Node2D
+	temporary_character.add_child(glove_cell_shadow)
+	glove_cell_shadow.position = Vector2.ZERO
+	glove_cell_shadow.modulate = Color(1, 1, 1, 0.5)
+	return true
 
 ## 清除目标格子虚影
 func _glove_clear_cell_shadow():
