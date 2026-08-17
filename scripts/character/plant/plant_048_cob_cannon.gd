@@ -141,6 +141,9 @@ func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) 
 	## 花园模式下不触发瞄准
 	if character_init_type != E_CharacterInitType.IsNorm:
 		return
+	## 手套模式下不触发瞄准（避免闪烁）
+	if is_instance_valid(Global.main_game.hand_manager) and Global.main_game.hand_manager.curr_hm_status == 2:
+		return
 	## 有子弹时左键点击,准备发射
 	if is_bullet and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		cob_cannon_target.activate_it()
