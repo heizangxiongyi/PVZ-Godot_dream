@@ -158,7 +158,7 @@ func _glove_pick_up(plant_cell:PlantCell):
 	glove_plant.visible = false
 	glove_carried_visual = glove_plant.body.duplicate() as Node2D
 	real_glove.add_child(glove_carried_visual)
-	glove_carried_visual.position = Vector2(0, -60)
+	glove_carried_visual.z_index = -1
 
 ## 点击目标格子
 func _glove_click_target_cell(target_cell:PlantCell) -> bool:
