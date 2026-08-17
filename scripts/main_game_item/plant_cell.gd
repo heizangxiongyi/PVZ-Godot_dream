@@ -244,11 +244,13 @@ func take_out_plant(plant: Plant000Base) -> bool:
 	return true
 
 ## 手套搬移：把整棵植物放进目标格子
-func put_in_plant(plant: Plant000Base) -> bool:
+func put_in_plant(plant: Plant000Base, check_condition := true) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return false
 	var plant_condition := _get_plant_move_condition(plant)
 	if is_instance_valid(plant_in_cell[plant_condition.place_plant_in_cell]):
+		return false
+	if check_condition and not plant_condition.judge_is_can_plant_move(self, _get_plant_move_type(plant)):
 		return false
 	var old_plant_cell: PlantCell = plant.plant_cell
 	plant.plant_cell = self
@@ -267,11 +269,14 @@ func put_in_plant(plant: Plant000Base) -> bool:
 
 ## 获取搬移植物对应的种植条件（模仿者使用被模仿的植物类型）
 func _get_plant_move_condition(plant: Plant000Base) -> ResourcePlantCondition:
+	return Global.get_plant_info(_get_plant_move_type(plant), Global.PlantInfoAttribute.PlantConditionResource)
+
+## 获取搬移植物的实际类型（模仿者返回被模仿的类型）
+func _get_plant_move_type(plant: Plant000Base) -> Global.PlantType:
 	var plant_type:Global.PlantType = plant.plant_type
 	if plant is Plant999Imitater:
 		plant_type = (plant as Plant999Imitater).imitater_plant_type
-	return Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
-
+	return plant_type
 ## 断开旧格子绑定的植物死亡信号
 func _disconnect_plant_death_signal(plant: Plant000Base):
 	for connection in plant.signal_character_death.get_connections():

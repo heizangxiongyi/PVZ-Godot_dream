@@ -42,6 +42,19 @@ func judge_is_can_plant(plant_cell:PlantCell, curr_plant_type:Global.PlantType) 
 		else:
 			return false
 
+## 手套搬移专用判定：紫卡不再要求场上存在前置植物，只按前置植物的地形判定
+func judge_is_can_plant_move(plant_cell: PlantCell, curr_plant_type: Global.PlantType) -> bool:
+	if not is_purple_card:
+		return judge_is_can_plant(plant_cell, curr_plant_type)
+	var pre_plant_type: Global.PlantType = Global.AllPrePlantPurple[curr_plant_type]
+	var pre_condition: ResourcePlantCondition = Global.get_plant_info(pre_plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+	if not plant_cell.can_common_plant:
+		return false
+	if (pre_condition.plant_condition & plant_cell.curr_condition) == 0:
+		return false
+	if is_instance_valid(plant_cell.plant_in_cell[place_plant_in_cell]):
+		return false
+	return true
 
 ## 判断当前场上是否有紫卡预种植植物,紫卡是否可以种植
 func judge_purple_card_can_plant(all_plant_cells, curr_plant_type:Global.PlantType)->bool:

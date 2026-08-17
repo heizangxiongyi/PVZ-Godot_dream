@@ -168,8 +168,7 @@ func _glove_click_target_cell(target_cell:PlantCell) -> bool:
 		_glove_cancel()
 		return true
 	if _glove_can_place(target_cell):
-		_glove_place(target_cell)
-		return true
+		return _glove_place(target_cell)
 	return false
 
 ## 目标格子是否可以放置
@@ -178,7 +177,7 @@ func _glove_can_place(target_cell:PlantCell) -> bool:
 		return false
 	var plant_type := _glove_get_plant_type()
 	var plant_condition := _glove_get_plant_condition()
-	return plant_condition.judge_is_can_plant(target_cell, plant_type)
+	return plant_condition.judge_is_can_plant_move(target_cell, plant_type)
 
 ## 获取被拿植物的实际类型（模仿者返回被模仿的类型）
 func _glove_get_plant_type() -> Global.PlantType:
@@ -223,15 +222,16 @@ func _glove_clear_cell_shadow():
 	glove_cell_shadow = null
 
 ## 放下植物
-func _glove_place(target_cell:PlantCell):
+func _glove_place(target_cell:PlantCell) -> bool:
 	if not target_cell.put_in_plant(glove_plant):
-		return
+		return false
 	_glove_clear_carried()
+	return true
 
 ## 取消拿起，恢复植物显示
 func _glove_cancel():
 	if is_instance_valid(glove_plant) and is_instance_valid(glove_plant_cell):
-		glove_plant_cell.put_in_plant(glove_plant)
+		glove_plant_cell.put_in_plant(glove_plant, false)
 	_glove_clear_carried()
 
 ## 清空手套搬运数据
