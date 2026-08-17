@@ -241,6 +241,7 @@ func take_out_plant(plant: Plant000Base) -> bool:
 	signal_plant_free.emit(self, plant.plant_type)
 	plant_container_node[plant_condition.place_plant_in_cell].remove_child(plant)
 	plant_in_cell[plant_condition.place_plant_in_cell] = null
+	plant.on_take_out_plant_cell(self)
 	return true
 
 ## 手套搬移：把整棵植物放进目标格子

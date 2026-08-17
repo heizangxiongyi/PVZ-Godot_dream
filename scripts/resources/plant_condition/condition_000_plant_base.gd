@@ -52,6 +52,8 @@ func judge_is_can_plant_move(plant_cell: PlantCell, curr_plant_type: Global.Plan
 		return false
 	if (pre_condition.plant_condition & plant_cell.curr_condition) == 0:
 		return false
+	if is_instance_valid(plant_cell.plant_in_cell[pre_condition.place_plant_in_cell]):
+		return false
 	if is_instance_valid(plant_cell.plant_in_cell[place_plant_in_cell]):
 		return false
 	return true

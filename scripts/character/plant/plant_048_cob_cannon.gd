@@ -39,6 +39,30 @@ func ready_norm():
 	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
 	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
 
+# Glove pickup: release the front-wheel cell so it is no longer occupied.
+func on_take_out_plant_cell(_plant_cell: PlantCell):
+	_clear_plant_cell_next()
+
+# Glove drop: rebind the front-wheel cell to the new position.
+func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: PlantCell):
+	plant_cell_next = Global.main_game.plant_cell_manager.all_plant_cells[row_col.x][row_col.y+1]
+	if is_instance_valid(plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm]):
+		plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm].character_death_disappear()
+	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
+	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
+
+func _clear_plant_cell_next():
+	if not is_instance_valid(plant_cell_next):
+		plant_cell_next = null
+		return
+	for connection in signal_character_death.get_connections():
+		var callable: Callable = connection["callable"]
+		if callable.get_object() == plant_cell_next and callable.get_bound_arguments().size() > 0 and callable.get_bound_arguments()[0] == self:
+			signal_character_death.disconnect(callable)
+	if plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] == self:
+		plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = null
+	plant_cell_next = null
+
 
 	charge_cd_timer = Timer.new()
 	charge_cd_timer.wait_time = charge_cd

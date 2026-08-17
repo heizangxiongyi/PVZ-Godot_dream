@@ -51,6 +51,8 @@ func owner_update_speed(speed_product:float):
 
 ## 开始攻击
 func attack_start():
+	if not is_inside_tree():
+		return
 	super()
 	## 先随机等待一段时间调用一次攻击
 	await get_tree().create_timer(randf_range(0, bullet_attack_cd_timer.wait_time/3)).timeout

@@ -29,6 +29,9 @@ var is_imitater_material:=false
 ## 植物被手套搬到新格子后调用，子类可重连绑定旧格子的信号
 func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: PlantCell):
 	pass
+
+func on_take_out_plant_cell(_plant_cell: PlantCell):
+	pass
 #endregion
 
 #region 植物动画
