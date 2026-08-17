@@ -153,8 +153,14 @@ func _glove_pick_up(plant_cell:PlantCell):
 		glove_look_plant = null
 
 	glove_carried_visual = glove_plant.body.duplicate() as Node2D
+	_glove_clean_carried_visual(glove_carried_visual)
 	real_glove.add_child(glove_carried_visual)
 	glove_carried_visual.z_index = -1
+
+## 复制植物时剔除种植特效，避免复制体重新播放种植音和泥土特效
+func _glove_clean_carried_visual(visual: Node2D):
+	for effect: Node in visual.find_children("*", "PlantStartEffect", true, false):
+		effect.free()
 
 ## 点击目标格子
 func _glove_click_target_cell(target_cell:PlantCell) -> bool:
