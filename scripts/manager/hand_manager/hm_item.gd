@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 ## 手持管理器，铲子、手套
 class_name HM_Item
 
@@ -147,7 +147,7 @@ func _glove_pick_up(plant_cell:PlantCell):
 	if not plant_cell.take_out_plant(plant):
 		return
 	glove_plant = plant
-	glove_plant_cell = plant_cell
+	glove_plant_cell = plant.plant_cell
 	if is_instance_valid(glove_look_plant):
 		glove_look_plant.be_shovel_look_end()
 		glove_look_plant = null
@@ -244,3 +244,4 @@ func _glove_clear_carried():
 	glove_plant_cell = null
 
 #endregion
+

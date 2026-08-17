@@ -38,13 +38,24 @@ func ready_norm():
 		plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm].character_death_disappear()
 	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
 	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
+	charge_cd_timer = Timer.new()
+	charge_cd_timer.wait_time = charge_cd
+	charge_cd_timer.one_shot = false
+	charge_cd_timer.autostart = false
+	add_child(charge_cd_timer)
+	charge_cd_timer.timeout.connect(_on_charge_cd_timer_timeout)
+
+	area_2d_mouse.visible = true
+
 
 # Glove pickup: release the front-wheel cell so it is no longer occupied.
 func on_take_out_plant_cell(_plant_cell: PlantCell):
+	cob_cannon_target.deactivate_it()
 	_clear_plant_cell_next()
 
 # Glove drop: rebind the front-wheel cell to the new position.
 func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: PlantCell):
+	cob_cannon_target.deactivate_it()
 	plant_cell_next = Global.main_game.plant_cell_manager.all_plant_cells[row_col.x][row_col.y+1]
 	if is_instance_valid(plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm]):
 		plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm].character_death_disappear()
@@ -63,16 +74,6 @@ func _clear_plant_cell_next():
 		plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = null
 	plant_cell_next = null
 
-
-	charge_cd_timer = Timer.new()
-	charge_cd_timer.wait_time = charge_cd
-	charge_cd_timer.one_shot = false
-	charge_cd_timer.autostart = false
-	add_child(charge_cd_timer)
-	# 连接超时信号
-	charge_cd_timer.timeout.connect(_on_charge_cd_timer_timeout)
-
-	area_2d_mouse.visible = true
 
 func cob_cannon_bright_dark():
 	# 你希望变到的 “暗” 颜色或透明度
@@ -123,16 +124,23 @@ func charge_end():
 
 #region 鼠标交互
 func _on_area_2d_mouse_entered() -> void:
+	if character_init_type != E_CharacterInitType.IsNorm:
+		return
 	if is_bullet:
 		body.body_light_and_dark()
 
 
 func _on_area_2d_mouse_exited() -> void:
+	if character_init_type != E_CharacterInitType.IsNorm:
+		return
 	body.body_light_and_dark_end()
 
 
 @warning_ignore("unused_parameter")
 func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) -> void:
+	## 花园模式下不触发瞄准
+	if character_init_type != E_CharacterInitType.IsNorm:
+		return
 	## 有子弹时左键点击,准备发射
 	if is_bullet and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		cob_cannon_target.activate_it()

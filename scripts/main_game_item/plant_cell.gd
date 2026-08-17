@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 class_name PlantCell
 
 ## 植物的父节点为对应位置的容器节点 plant_container_node
@@ -234,6 +234,9 @@ func take_out_plant(plant: Plant000Base) -> bool:
 	var plant_condition := _get_plant_move_condition(plant)
 	if plant_in_cell[plant_condition.place_plant_in_cell] != plant:
 		return false
+	# 如果植物的实际格子不是当前格子（如玉米加农炮的前轮格子），重定向到实际格子
+	if plant.plant_cell != self:
+		return plant.plant_cell.take_out_plant(plant)
 	if plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
 		_restore_down_plant_containers(plant)
 		down_plant_change_condition(plant_cell_type == PlantCellType.Pool)
@@ -697,3 +700,4 @@ func _load_game_data_create_plant(game_data_plant):
 	if plant != null:
 		plant.load_game_data_plant(game_data_plant)
 #endregion
+
