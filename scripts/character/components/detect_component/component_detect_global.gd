@@ -3,6 +3,10 @@ class_name DetectComponentGlobal
 ## 全局检测组件
 ## 追踪子弹检测敌人使用,挂载在MainGame中
 
+func _ready() -> void:
+	## 追踪子弹默认也能攻击空中僵尸（原版猫尾草可以打气球僵尸）
+	can_attack_zombie_status = 9
+	super()
 
 func _process(_delta):
 	if need_judge and is_enabling:

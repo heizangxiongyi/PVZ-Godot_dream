@@ -12,6 +12,10 @@ else:
 
 var detect_component_global:DetectComponentGlobal
 
+func _ready() -> void:
+	## 追踪子弹默认也能攻击空中僵尸（原版猫尾草可以打气球僵尸）
+	can_attack_zombie_status = 9
+	super()
 
 ## 全局攻击组件不与自身的检测组件信号连接,与全局攻击信号连接
 func detect_component_init():

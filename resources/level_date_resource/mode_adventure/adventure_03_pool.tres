@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_y8re0")
+start_sun = 5000
 game_sences = 1
 game_BG = 2
 game_BGM = 2
