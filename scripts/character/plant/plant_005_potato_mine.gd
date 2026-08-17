@@ -4,6 +4,7 @@ class_name Plant005PotatoMine
 @onready var detect_component: DetectComponent = $DetectComponent
 @onready var bomb_component: BombComponentBase = $BombComponent
 @onready var prepare_timer: Timer = $PrepareTimer
+@onready var potato_animation_tree: AnimationTree = $AnimationTree
 
 ## 准备时间
 @export var prepare_time := 10.0
@@ -64,3 +65,30 @@ func update_prepare_speed(speed_factor:float):
 		else:
 			prepare_timer.paused = false
 			prepare_timer.start(prepare_timer.time_left / speed_factor)
+
+## 存档土豆雷状态，搬移/读档时保留是否已出土
+func gat_save_game_data_plant() -> Dictionary:
+	var save_data := super()
+	save_data["potato_is_prepare_end"] = is_prepare_end
+	save_data["potato_prepare_time_left"] = prepare_timer.time_left if not prepare_timer.is_stopped() else 0.0
+	return save_data
+
+## 读档土豆雷状态
+func load_game_data_plant(save_game_data_plant: Dictionary):
+	super(save_game_data_plant)
+	if bool(save_game_data_plant.get("potato_is_prepare_end", false)):
+		_restore_prepare_end_state()
+	else:
+		var time_left: float = float(save_game_data_plant.get("potato_prepare_time_left", prepare_time))
+		if time_left > 0.0:
+			prepare_timer.wait_time = time_left
+			prepare_timer.start(time_left)
+
+## 恢复已出土状态，直接进入武装动画
+func _restore_prepare_end_state():
+	prepare_timer.stop()
+	is_prepare_end = true
+	_rise_end()
+	var playback: AnimationNodeStateMachinePlayback = potato_animation_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+	if playback != null:
+		playback.start("PotatoMine_armed")

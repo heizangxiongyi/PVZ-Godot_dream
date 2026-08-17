@@ -227,6 +227,81 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 
 	return plant
 
+## 手套搬移：把整棵植物从当前格子取出
+func take_out_plant(plant: Plant000Base) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+	var plant_condition := _get_plant_move_condition(plant)
+	if plant_in_cell[plant_condition.place_plant_in_cell] != plant:
+		return false
+	if plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
+		_restore_down_plant_containers(plant)
+		down_plant_change_condition(plant_cell_type == PlantCellType.Pool)
+	_disconnect_plant_death_signal(plant)
+	signal_plant_free.emit(self, plant.plant_type)
+	plant_container_node[plant_condition.place_plant_in_cell].remove_child(plant)
+	plant_in_cell[plant_condition.place_plant_in_cell] = null
+	plant.plant_cell = null
+	return true
+
+## 手套搬移：把整棵植物放进目标格子
+func put_in_plant(plant: Plant000Base) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+	var plant_condition := _get_plant_move_condition(plant)
+	if is_instance_valid(plant_in_cell[plant_condition.place_plant_in_cell]):
+		return false
+	plant.plant_cell = self
+	plant.row_col = row_col
+	plant.lane = row_col.x
+	plant_container_node[plant_condition.place_plant_in_cell].add_child(plant)
+	plant_in_cell[plant_condition.place_plant_in_cell] = plant
+	plant.signal_character_death.connect(one_plant_free.bind(plant))
+	if plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
+		down_plant_change_condition(plant_cell_type == PlantCellType.Pool)
+		_setup_down_plant_containers(plant)
+	GlobalUtils.update_plant_cell_slope_y_array(self, plant.node2d_detect_in_slope)
+	signal_plant_create.emit(self, plant.plant_type)
+	return true
+
+## 获取搬移植物对应的种植条件（模仿者使用被模仿的植物类型）
+func _get_plant_move_condition(plant: Plant000Base) -> ResourcePlantCondition:
+	var plant_type:Global.PlantType = plant.plant_type
+	if plant is Plant999Imitater:
+		plant_type = (plant as Plant999Imitater).imitater_plant_type
+	return Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+
+## 断开旧格子绑定的植物死亡信号
+func _disconnect_plant_death_signal(plant: Plant000Base):
+	for connection in plant.signal_character_death.get_connections():
+		var callable: Callable = connection["callable"]
+		if callable.get_object() == self and callable.get_bound_arguments().size() > 0 and callable.get_bound_arguments()[0] == plant:
+			plant.signal_character_death.disconnect(callable)
+
+## 取出底部植物时，把中间植物容器归还给格子
+func _restore_down_plant_containers(plant: Plant000Base):
+	if not plant is Plant000DownBase:
+		return
+	var down_plant := plant as Plant000DownBase
+	down_plant.down_plant_container.remove_child(plant_container_node[Global.PlacePlantInCell.Norm])
+	add_child(plant_container_node[Global.PlacePlantInCell.Norm])
+	plant_container_node[Global.PlacePlantInCell.Norm].global_position = plant_postion_node_ori_global_position[Global.PlacePlantInCell.Norm]
+	down_plant.down_plant_container.remove_child(plant_container_node[Global.PlacePlantInCell.Shell])
+	add_child(plant_container_node[Global.PlacePlantInCell.Shell])
+	plant_container_node[Global.PlacePlantInCell.Shell].global_position = plant_postion_node_ori_global_position[Global.PlacePlantInCell.Shell]
+
+## 放入底部植物时，把中间植物容器挂到底部植物的容器下
+func _setup_down_plant_containers(plant: Plant000Base):
+	if not plant is Plant000DownBase:
+		return
+	var down_plant := plant as Plant000DownBase
+	remove_child(plant_container_node[Global.PlacePlantInCell.Norm])
+	down_plant.down_plant_container.add_child(plant_container_node[Global.PlacePlantInCell.Norm])
+	plant_container_node[Global.PlacePlantInCell.Norm].global_position = plant_postion_node_ori_global_position[Global.PlacePlantInCell.Norm] - down_plant.plant_up_position
+	remove_child(plant_container_node[Global.PlacePlantInCell.Shell])
+	down_plant.down_plant_container.add_child(plant_container_node[Global.PlacePlantInCell.Shell])
+	plant_container_node[Global.PlacePlantInCell.Shell].global_position = plant_postion_node_ori_global_position[Global.PlacePlantInCell.Shell] - down_plant.plant_up_position
+
 ## 咖啡豆唤醒在睡眠中的植物
 func coffee_bean_awake_up():
 	if is_instance_valid(plant_in_cell[Global.PlacePlantInCell.Norm]):

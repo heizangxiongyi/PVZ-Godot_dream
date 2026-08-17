@@ -30,8 +30,6 @@ var glove_look_plant:Plant000Base
 var glove_plant:Plant000Base
 ## 手套拿起植物所在格子
 var glove_plant_cell:PlantCell
-## 手套拿起植物时的存档数据
-var glove_save_data:Dictionary = {}
 ## 跟随手套显示的植物预览
 var glove_carried_visual:Node2D
 ## 目标格子上的半透明虚影
@@ -145,17 +143,15 @@ func _glove_pick_up(plant_cell:PlantCell):
 	var plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 	if plant == null or not is_instance_valid(plant):
 		return
+
+	if not plant_cell.take_out_plant(plant):
+		return
 	glove_plant = plant
 	glove_plant_cell = plant_cell
-	glove_save_data = plant.gat_save_game_data_plant()
-	if plant is Plant999Imitater:
-		glove_save_data["imitater_plant_type"] = (plant as Plant999Imitater).imitater_plant_type
-
 	if is_instance_valid(glove_look_plant):
 		glove_look_plant.be_shovel_look_end()
 		glove_look_plant = null
 
-	glove_plant.visible = false
 	glove_carried_visual = glove_plant.body.duplicate() as Node2D
 	real_glove.add_child(glove_carried_visual)
 	glove_carried_visual.z_index = -1
@@ -172,13 +168,24 @@ func _glove_click_target_cell(target_cell:PlantCell) -> bool:
 
 ## 目标格子是否可以放置
 func _glove_can_place(target_cell:PlantCell) -> bool:
-	if glove_save_data.is_empty() or target_cell == null:
+	if glove_plant == null or target_cell == null:
 		return false
-	var plant_type:Global.PlantType = int(glove_save_data["plant_type"])
-	if glove_save_data.has("imitater_plant_type"):
-		plant_type = int(glove_save_data["imitater_plant_type"])
-	var plant_condition:ResourcePlantCondition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+	var plant_type := _glove_get_plant_type()
+	var plant_condition := _glove_get_plant_condition()
 	return plant_condition.judge_is_can_plant(target_cell, plant_type)
+
+## 获取被拿植物的实际类型（模仿者返回被模仿的类型）
+func _glove_get_plant_type() -> Global.PlantType:
+	if glove_plant == null:
+		return Global.PlantType.Null
+	var plant_type:Global.PlantType = glove_plant.plant_type
+	if glove_plant is Plant999Imitater:
+		plant_type = (glove_plant as Plant999Imitater).imitater_plant_type
+	return plant_type
+
+## 获取被拿植物的种植条件
+func _glove_get_plant_condition() -> ResourcePlantCondition:
+	return Global.get_plant_info(_glove_get_plant_type(), Global.PlantInfoAttribute.PlantConditionResource)
 
 ## 更新目标格子上的半透明植物虚影
 func _glove_update_cell_shadow(target_cell:PlantCell):
@@ -188,10 +195,7 @@ func _glove_update_cell_shadow(target_cell:PlantCell):
 		return
 	if not _glove_create_cell_shadow():
 		return
-	var plant_type:Global.PlantType = int(glove_save_data["plant_type"])
-	if glove_save_data.has("imitater_plant_type"):
-		plant_type = int(glove_save_data["imitater_plant_type"])
-	var plant_condition:ResourcePlantCondition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+	var plant_condition := _glove_get_plant_condition()
 	glove_cell_shadow.global_position = target_cell.get_new_plant_static_shadow_global_position(plant_condition.place_plant_in_cell)
 
 ## 创建目标格子虚影，返回是否创建成功
@@ -214,23 +218,14 @@ func _glove_clear_cell_shadow():
 
 ## 放下植物
 func _glove_place(target_cell:PlantCell):
-	var plant_type:Global.PlantType = int(glove_save_data["plant_type"])
-	var is_imitater:bool = bool(glove_save_data.get("is_imitater_material", false))
-	if glove_save_data.has("imitater_plant_type"):
-		plant_type = int(glove_save_data["imitater_plant_type"])
-		is_imitater = true
-	var new_plant:Plant000Base = target_cell.create_plant(plant_type, is_imitater)
-	if new_plant == null:
+	if not target_cell.put_in_plant(glove_plant):
 		return
-	new_plant.load_game_data_plant(glove_save_data)
-	if is_instance_valid(glove_plant):
-		glove_plant.be_shovel_kill()
 	_glove_clear_carried()
 
 ## 取消拿起，恢复植物显示
 func _glove_cancel():
-	if is_instance_valid(glove_plant):
-		glove_plant.visible = true
+	if is_instance_valid(glove_plant) and is_instance_valid(glove_plant_cell):
+		glove_plant_cell.put_in_plant(glove_plant)
 	_glove_clear_carried()
 
 ## 清空手套搬运数据
@@ -241,6 +236,5 @@ func _glove_clear_carried():
 	glove_carried_visual = null
 	glove_plant = null
 	glove_plant_cell = null
-	glove_save_data.clear()
 
 #endregion
