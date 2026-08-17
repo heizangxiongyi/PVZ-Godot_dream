@@ -5,6 +5,8 @@ class_name CardSlotRoot
 var curr_cards:Array[Card]
 ## 铲子
 @onready var ui_shovel: UIShovel = %UIShovel
+## 手套
+@onready var ui_glove: UIGlove = %UIGlove
 
 ## 快捷键
 @warning_ignore("unused_parameter")

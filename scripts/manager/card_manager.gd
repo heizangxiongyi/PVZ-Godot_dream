@@ -85,6 +85,7 @@ func init_card_manager(game_para:ResourceLevelData):
 ## 开始下一轮游戏更新卡片管理器
 func start_next_game_card_manager_update():
 	card_slot_root.ui_shovel.visible = false
+	card_slot_root.ui_glove.visible = false
 	if is_seed_rain:
 		card_slot_seed_rain.pause_seed_rain()
 
@@ -143,6 +144,7 @@ func card_slot_update_main_game():
 					card.card_change_cool_time(0)
 	if is_shovel:
 		card_slot_root.ui_shovel.visible = true
+		card_slot_root.ui_glove.visible = true
 
 ## 待选卡槽卡槽消失
 func card_slot_disappear_choose():
