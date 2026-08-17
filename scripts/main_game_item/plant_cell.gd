@@ -241,7 +241,6 @@ func take_out_plant(plant: Plant000Base) -> bool:
 	signal_plant_free.emit(self, plant.plant_type)
 	plant_container_node[plant_condition.place_plant_in_cell].remove_child(plant)
 	plant_in_cell[plant_condition.place_plant_in_cell] = null
-	plant.plant_cell = null
 	return true
 
 ## 手套搬移：把整棵植物放进目标格子
@@ -251,12 +250,14 @@ func put_in_plant(plant: Plant000Base) -> bool:
 	var plant_condition := _get_plant_move_condition(plant)
 	if is_instance_valid(plant_in_cell[plant_condition.place_plant_in_cell]):
 		return false
+	var old_plant_cell: PlantCell = plant.plant_cell
 	plant.plant_cell = self
 	plant.row_col = row_col
 	plant.lane = row_col.x
 	plant_container_node[plant_condition.place_plant_in_cell].add_child(plant)
 	plant_in_cell[plant_condition.place_plant_in_cell] = plant
 	plant.signal_character_death.connect(one_plant_free.bind(plant))
+	plant.on_move_to_new_plant_cell(old_plant_cell, self)
 	if plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
 		down_plant_change_condition(plant_cell_type == PlantCellType.Pool)
 		_setup_down_plant_containers(plant)

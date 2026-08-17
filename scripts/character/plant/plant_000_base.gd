@@ -25,6 +25,10 @@ var plant_cell:PlantCell
 var is_death_free:= true
 ## 是否为模仿者材质
 var is_imitater_material:=false
+
+## 植物被手套搬到新格子后调用，子类可重连绑定旧格子的信号
+func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: PlantCell):
+	pass
 #endregion
 
 #region 植物动画
