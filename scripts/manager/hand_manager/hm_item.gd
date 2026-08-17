@@ -6,6 +6,7 @@ class_name HM_Item
 @onready var real_shovel: RealShovel = %RealShovel
 @onready var ui_glove: UIGlove = %UIGlove
 @onready var real_glove: RealGlove = %RealGlove
+@onready var temporary_character: Node2D = %TemporaryCharacter
 
 ## 手持道具状态
 enum E_HmItemStatus{
@@ -33,6 +34,8 @@ var glove_plant_cell:PlantCell
 var glove_save_data:Dictionary = {}
 ## 跟随手套显示的植物预览
 var glove_carried_visual:Node2D
+## 目标格子上的半透明虚影
+var glove_cell_shadow:Node2D
 
 
 func click_shovel():
@@ -74,6 +77,8 @@ func mouse_enter(plant_cell:PlantCell):
 				if is_instance_valid(curr_plant):
 					glove_look_plant = curr_plant
 					glove_look_plant.be_shovel_look()
+			else:
+				_glove_update_cell_shadow(plant_cell)
 
 ## 鼠标移出cell
 @warning_ignore("unused_parameter")
@@ -88,6 +93,8 @@ func mouse_exit(plant_cell:PlantCell):
 				plant_be_shovel_look = null
 				curr_shovel_look_plant_num = 0
 		E_HmItemStatus.Glove:
+			if glove_plant != null:
+				_glove_clear_cell_shadow()
 			if is_instance_valid(glove_look_plant):
 				glove_look_plant.be_shovel_look_end()
 				glove_look_plant = null
@@ -173,6 +180,30 @@ func _glove_can_place(target_cell:PlantCell) -> bool:
 	var plant_condition:ResourcePlantCondition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
 	return plant_condition.judge_is_can_plant(target_cell, plant_type)
 
+## 更新目标格子上的半透明植物虚影
+func _glove_update_cell_shadow(target_cell:PlantCell):
+	if not _glove_can_place(target_cell):
+		_glove_clear_cell_shadow()
+		return
+	if not is_instance_valid(glove_cell_shadow):
+		if not is_instance_valid(glove_carried_visual):
+			return
+		glove_cell_shadow = glove_carried_visual.duplicate() as Node2D
+		temporary_character.add_child(glove_cell_shadow)
+		glove_cell_shadow.position = Vector2.ZERO
+		glove_cell_shadow.modulate = Color(1, 1, 1, 0.5)
+	var plant_type:Global.PlantType = int(glove_save_data["plant_type"])
+	if glove_save_data.has("imitater_plant_type"):
+		plant_type = int(glove_save_data["imitater_plant_type"])
+	var plant_condition:ResourcePlantCondition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+	glove_cell_shadow.global_position = target_cell.get_new_plant_static_shadow_global_position(plant_condition.place_plant_in_cell)
+
+## 清除目标格子虚影
+func _glove_clear_cell_shadow():
+	if is_instance_valid(glove_cell_shadow):
+		glove_cell_shadow.queue_free()
+	glove_cell_shadow = null
+
 ## 放下植物
 func _glove_place(target_cell:PlantCell):
 	var plant_type:Global.PlantType = int(glove_save_data["plant_type"])
@@ -196,6 +227,7 @@ func _glove_cancel():
 
 ## 清空手套搬运数据
 func _glove_clear_carried():
+	_glove_clear_cell_shadow()
 	if is_instance_valid(glove_carried_visual):
 		glove_carried_visual.queue_free()
 	glove_carried_visual = null
