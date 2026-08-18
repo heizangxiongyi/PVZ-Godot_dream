@@ -1,4 +1,4 @@
-extends Plant000Base
+﻿extends Plant000Base
 class_name Plant048CobCannon
 
 ## 前轮的植物格子
@@ -38,6 +38,15 @@ func ready_norm():
 		plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm].character_death_disappear()
 	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
 	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
+
+	## 处理前轮南瓜套视觉效果：让南瓜套包裹玉米炮的前半部分
+	if is_instance_valid(plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]):
+		var pumpkin_shell = plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]
+		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_back"):
+			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -2
+		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_front"):
+			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 2
+
 	charge_cd_timer = Timer.new()
 	charge_cd_timer.wait_time = charge_cd
 	charge_cd_timer.one_shot = false
@@ -66,6 +75,10 @@ func _clear_plant_cell_next():
 	if not is_instance_valid(plant_cell_next):
 		plant_cell_next = null
 		return
+
+	## 恢复前轮南瓜套的z_index
+	_restore_front_pumpkin_z_index()
+
 	for connection in signal_character_death.get_connections():
 		var callable: Callable = connection["callable"]
 		if callable.get_object() == plant_cell_next and callable.get_bound_arguments().size() > 0 and callable.get_bound_arguments()[0] == self:
@@ -76,7 +89,7 @@ func _clear_plant_cell_next():
 
 
 func cob_cannon_bright_dark():
-	# 你希望变到的 “暗” 颜色或透明度
+	# 你希望变到的 "暗" 颜色或透明度
 	var bright_modulate: Color = Color(1.5, 1.5, 1.5)
 	var dark_modulate: Color = Color(0.6, 0.6, 0.6)
 
@@ -121,6 +134,18 @@ func shoot_bullet():
 ## 充能完毕
 func charge_end():
 	is_bullet = true
+
+## 恢复前轮南瓜套的z_index（玉米炮被移除时调用）
+func _restore_front_pumpkin_z_index():
+	if not is_instance_valid(plant_cell_next):
+		return
+	var pumpkin = plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]
+	if not is_instance_valid(pumpkin):
+		return
+	if pumpkin.has_node("Body/BodyCorrect/Pumpkin_back"):
+		pumpkin.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -1
+	if pumpkin.has_node("Body/BodyCorrect/Pumpkin_front"):
+		pumpkin.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 0
 
 #region 鼠标交互
 func _on_area_2d_mouse_entered() -> void:
