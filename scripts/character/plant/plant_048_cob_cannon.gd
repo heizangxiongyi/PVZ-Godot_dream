@@ -71,6 +71,15 @@ func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: Plan
 	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
 	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
 
+
+	## 手套放下时也要处理前轮南瓜套视觉效果
+	if is_instance_valid(plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]):
+		var pumpkin_shell = plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]
+		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_back"):
+			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -2
+		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_front"):
+			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 2
+
 func _clear_plant_cell_next():
 	if not is_instance_valid(plant_cell_next):
 		plant_cell_next = null
@@ -173,3 +182,4 @@ func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) 
 	if is_bullet and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		cob_cannon_target.activate_it()
 #endregion
+
