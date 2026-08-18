@@ -1,7 +1,4 @@
-[gd_resource type="AtlasTexture" load_steps=2 format=3 uid="uid://co8wdgw2w6681"]
-
-[ext_resource type="Texture2D" uid="uid://bkxd0sxgg73o7" path="res://assets/image/ui/ui_card/seeds.png" id="1_idfaa"]
+[gd_resource type="CompressedTexture2D" format=3 uid="uid://co8dw2w6681"]
 
 [resource]
-atlas = ExtResource("1_idfaa")
-region = Rect2(50, 0, 50, 70)
+load_path = "res://.godot/imported/purple_seed_packet.png-4931e1d09f18afc499004ecc6f11fea0.ctex"
