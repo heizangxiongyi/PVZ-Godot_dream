@@ -1,4 +1,4 @@
-﻿extends Control
+extends Control
 class_name PlantCell
 
 ## 植物的父节点为对应位置的容器节点 plant_container_node
@@ -700,4 +700,3 @@ func _load_game_data_create_plant(game_data_plant):
 	if plant != null:
 		plant.load_game_data_plant(game_data_plant)
 #endregion
-
