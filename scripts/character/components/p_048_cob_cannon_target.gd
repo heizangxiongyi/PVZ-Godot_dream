@@ -1,4 +1,4 @@
-﻿extends Sprite2D
+extends Sprite2D
 class_name CobCannonTarget
 
 var is_activate:= false

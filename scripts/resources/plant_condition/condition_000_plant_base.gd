@@ -27,12 +27,7 @@ func judge_is_can_plant(plant_cell:PlantCell, curr_plant_type:Global.PlantType) 
 	elif not is_purple_card:
 		## 当前可以种植普通植物 and 当前格子地形符合 and 当前格子对应的植物位置为空
 		if plant_cell.can_common_plant and plant_condition & plant_cell.curr_condition and not is_instance_valid(plant_cell.plant_in_cell[place_plant_in_cell]):
-			## 如果是壳类植物,若当前植物格子中Norm为玉米加农炮
-			if place_plant_in_cell == Global.PlacePlantInCell.Shell \
-			and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Norm])\
-			and plant_cell.plant_in_cell[Global.PlacePlantInCell.Norm].plant_type == Global.PlantType.P048CobCannon:
-				return false
-
+			## 如果是壳类植物,若当前植物格子中Norm为玉米加农炮（已移除限制）
 			return true
 		else:
 			return false

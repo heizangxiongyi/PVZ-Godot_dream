@@ -1,4 +1,4 @@
-﻿extends ResourcePlantCondition
+extends ResourcePlantCondition
 class_name ResourcePlantConditionCobCannon
 
 ## 玉米加农炮判定是否可以种植

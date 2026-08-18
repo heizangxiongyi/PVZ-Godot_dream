@@ -1,4 +1,4 @@
-﻿extends Plant000Base
+extends Plant000Base
 class_name Plant048CobCannon
 
 ## 前轮的植物格子
