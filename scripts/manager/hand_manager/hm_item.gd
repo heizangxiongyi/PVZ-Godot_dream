@@ -1,4 +1,4 @@
-﻿extends Node
+extends Node
 ## 手持管理器，铲子、手套
 class_name HM_Item
 
@@ -73,6 +73,9 @@ func mouse_enter(plant_cell:PlantCell):
 			if glove_plant == null:
 				var curr_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 				if is_instance_valid(curr_plant):
+					## 猫尾草特判：被南瓜罩着时，悬停预览只能显示南瓜
+					if _is_cattail_plant(curr_plant) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
+						curr_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
 					glove_look_plant = curr_plant
 					glove_look_plant.be_shovel_look()
 			else:
@@ -144,6 +147,10 @@ func _glove_pick_up(plant_cell:PlantCell):
 	if plant == null or not is_instance_valid(plant):
 		return
 
+	## 猫尾草特判：被南瓜罩着时，只能先拿起南瓜
+	if _is_cattail_plant(plant) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
+		plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
+
 	if not plant_cell.take_out_plant(plant):
 		return
 	glove_plant = plant
@@ -178,6 +185,17 @@ func _glove_can_place(target_cell:PlantCell) -> bool:
 	var plant_type := _glove_get_plant_type()
 	var plant_condition := _glove_get_plant_condition()
 	return plant_condition.judge_is_can_plant_move(target_cell, plant_type)
+
+## 判断是否为猫尾草（考虑模仿者）
+func _is_cattail_plant(plant:Plant000Base) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+	if plant.plant_type == Global.PlantType.P044Cattail:
+		return true
+	if plant is Plant999Imitater:
+		var imitater := plant as Plant999Imitater
+		return imitater.imitater_plant_type == Global.PlantType.P044Cattail
+	return false
 
 ## 获取被拿植物的实际类型（模仿者返回被模仿的类型）
 func _glove_get_plant_type() -> Global.PlantType:
