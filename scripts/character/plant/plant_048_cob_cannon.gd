@@ -154,7 +154,7 @@ func _restore_front_pumpkin_z_index():
 	if pumpkin.has_node("Body/BodyCorrect/Pumpkin_back"):
 		pumpkin.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -1
 	if pumpkin.has_node("Body/BodyCorrect/Pumpkin_front"):
-		pumpkin.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 0
+		pumpkin.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 2 ## 全局南瓜前脸统一为2
 
 #region 鼠标交互
 func _on_area_2d_mouse_entered() -> void:
