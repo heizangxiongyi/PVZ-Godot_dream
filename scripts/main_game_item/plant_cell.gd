@@ -203,10 +203,10 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 	plant.init_plant(plant_init_para)
 	if is_imitater:
 		plant_container_node[Global.PlacePlantInCell.Imitater].add_child(plant)
+		plant_in_cell[Global.PlacePlantInCell.Imitater] = plant
 	else:
 		plant_container_node[plant_condition.place_plant_in_cell].add_child(plant)
-
-	plant_in_cell[plant_condition.place_plant_in_cell] = plant
+		plant_in_cell[plant_condition.place_plant_in_cell] = plant
 	plant.signal_character_death.connect(one_plant_free.bind(plant))
 
 	if is_plant_start_effect:

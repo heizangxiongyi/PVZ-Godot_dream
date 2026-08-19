@@ -6,7 +6,6 @@ var imitater_plant_type :Global.PlantType = Global.PlantType.Null
 @onready var imitater_effect: Node2D = $ImitaterEffect
 
 
-## 更新模仿者植物
 func update_imitater():
 	## plant_cell创造植物,该函数会先等待一帧,当前模仿者死亡后创建
 	plant_cell.imitater_create_plant(imitater_plant_type)
