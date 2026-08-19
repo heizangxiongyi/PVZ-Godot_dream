@@ -51,6 +51,9 @@ func item_process() -> void:
 	## 如果有预铲植物并且当前格子有多个植物时
 	if plant_be_shovel_look and curr_shovel_look_plant_num >= 2:
 		var new_plant_be_shovel_look = curr_plant_cell.return_plant_be_shovel_look()
+		## 猫尾草特判：被南瓜罩着时，铲子预览只能显示南瓜
+		if _is_cattail_plant(new_plant_be_shovel_look) and is_instance_valid(curr_plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
+			new_plant_be_shovel_look = curr_plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
 		if new_plant_be_shovel_look == plant_be_shovel_look:
 			pass
 		else:
@@ -67,6 +70,9 @@ func mouse_enter(plant_cell:PlantCell):
 			curr_shovel_look_plant_num = plant_cell.get_curr_plant_num()
 			if curr_shovel_look_plant_num >= 1:
 				plant_be_shovel_look = plant_cell.return_plant_be_shovel_look()
+				## 猫尾草特判：被南瓜罩着时，只能先看到南瓜
+				if _is_cattail_plant(plant_be_shovel_look) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
+					plant_be_shovel_look = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
 				plant_be_shovel_look.be_shovel_look()
 		E_HmItemStatus.Glove:
 			## 还没拿起植物时，悬停预览可以搬的植物
