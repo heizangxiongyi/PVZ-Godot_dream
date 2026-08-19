@@ -82,7 +82,7 @@ graph_offset = Vector2(52, -18)
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_lek30"]
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_35v1m"]
-graph_offset = Vector2(362.21924, 167.69524)
+graph_offset = Vector2(308.7032, 275.669)
 nodes/output/position = Vector2(840, 220)
 nodes/StateMachine/node = SubResource("AnimationNodeStateMachine_23ndk")
 nodes/StateMachine/position = Vector2(300, 180)
@@ -137,22 +137,22 @@ texture = ExtResource("2_1lbhp")
 centered = false
 
 [node name="CobCannon_log2" type="Sprite2D" parent="Body/BodyCorrect" index="7"]
-position = Vector2(15.2, 12.473029)
+position = Vector2(15.2, 11.225486)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("3_vaxr0")
 centered = false
 
 [node name="CobCannon_fuse" type="Sprite2D" parent="Body/BodyCorrect" index="8"]
-position = Vector2(-14.765143, 38.271996)
-rotation = -1.1363722
-scale = Vector2(0.802, 0.8262137)
-skew = -0.24207243
+position = Vector2(-12.563715, 19.691143)
+rotation = -0.7867666
+scale = Vector2(0.7998726, 0.80012745)
+skew = -0.0033359702
 texture = ExtResource("4_jw2jr")
 centered = false
 
 [node name="CobCannon_husk4" type="Sprite2D" parent="Body/BodyCorrect" index="9"]
-position = Vector2(50.713486, 10.3056)
-scale = Vector2(1.0275954, 0.97940457)
+position = Vector2(51.187256, 5.3892007)
+scale = Vector2(1.0005097, 0.9996177)
 texture = ExtResource("5_6s6ux")
 centered = false
 
@@ -164,10 +164,8 @@ texture = ExtResource("5_6s6ux")
 centered = false
 
 [node name="CobCannon_husk3" type="Sprite2D" parent="Body/BodyCorrect" index="11"]
-position = Vector2(67.11349, -2.9943995)
-rotation = 0.010609866
-scale = Vector2(0.8225954, 0.7832697)
-skew = -0.010609866
+position = Vector2(67.21274, -8.223542)
+scale = Vector2(0.8003823, 0.79974514)
 texture = ExtResource("6_q5hnh")
 centered = false
 
@@ -180,22 +178,20 @@ texture = ExtResource("6_q5hnh")
 centered = false
 
 [node name="CobCannon_cob" type="Sprite2D" parent="Body/BodyCorrect" index="13"]
-position = Vector2(22.813484, 0.39439958)
-scale = Vector2(0.8225954, 0.7832697)
+position = Vector2(24.087257, -6.0107994)
+scale = Vector2(0.8003823, 0.79974514)
 texture = ExtResource("7_vaxr0")
 centered = false
 
 [node name="CobCannon_husk2" type="Sprite2D" parent="Body/BodyCorrect" index="14"]
-position = Vector2(11.926971, 5.4056005)
-scale = Vector2(0.8225954, 0.7832697)
+position = Vector2(13.474514, 0.37645745)
+scale = Vector2(0.8003823, 0.79974514)
 texture = ExtResource("7_sqcik")
 centered = false
 
 [node name="Anim_face" type="Sprite2D" parent="Body/BodyCorrect" index="15"]
-position = Vector2(10.226971, -11.807885)
-rotation = 0.010609866
-scale = Vector2(0.8225954, 0.7832697)
-skew = -0.010609866
+position = Vector2(11.774514, -17.310799)
+scale = Vector2(0.8003823, 0.79974514)
 texture = ExtResource("8_2gymn")
 centered = false
 
@@ -207,7 +203,7 @@ texture = ExtResource("11_q5hnh")
 centered = false
 
 [node name="CobCannon_log1" type="Sprite2D" parent="Body/BodyCorrect" index="17"]
-position = Vector2(6.2, 36.27303)
+position = Vector2(6.2, 35.01274)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("3_vaxr0")
 centered = false
@@ -282,7 +278,7 @@ libraries = {
 tree_root = SubResource("AnimationNodeBlendTree_35v1m")
 advance_expression_base_node = NodePath("..")
 anim_player = NodePath("../AnimationPlayer")
-parameters/TimeScale/scale = 5.359999999999999
+parameters/TimeScale/scale = 1.0
 
 [node name="CobCannonTarget" type="Sprite2D" parent="." index="10"]
 visible = false

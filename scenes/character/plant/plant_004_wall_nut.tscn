@@ -88,23 +88,22 @@ centered = false
 centered = false
 
 [node name="Anim_face" type="Sprite2D" parent="Body/BodyCorrect" index="2"]
-position = Vector2(8.7612, 4.282756)
-rotation = 0.025653308
-scale = Vector2(0.7, 0.70238805)
-skew = -7.535513e-05
+position = Vector2(6.6855564, 3.9773326)
+rotation = -0.003292855
+scale = Vector2(0.7, 0.71617)
 texture = ExtResource("2_1opod")
 centered = false
 
 [node name="Anim_blink_twitch" type="Sprite2D" parent="Body/BodyCorrect" index="3"]
 visible = false
-position = Vector2(30.178442, 35.467663)
+position = Vector2(29.042778, 34.235832)
 scale = Vector2(0.7, 0.7)
 texture = ExtResource("3_ia1rq")
 centered = false
 
 [node name="Anim_blink_twice" type="Sprite2D" parent="Body/BodyCorrect" index="4"]
 visible = false
-position = Vector2(28.978441, 21.467663)
+position = Vector2(27.842777, 20.235834)
 scale = Vector2(0.7, 0.7)
 texture = ExtResource("4_s15q3")
 centered = false
@@ -125,7 +124,7 @@ deterministic = false
 tree_root = SubResource("AnimationNodeBlendTree_hev76")
 advance_expression_base_node = NodePath("..")
 anim_player = NodePath("../AnimationPlayer")
-parameters/TimeScale/scale = 3.6700000000000017
+parameters/TimeScale/scale = 1.0
 
 [node name="HpStageChangeComponent" type="Node2D" parent="." index="10"]
 script = ExtResource("7_s15q3")

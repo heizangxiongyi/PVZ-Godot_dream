@@ -76,9 +76,9 @@ node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection"), NodePat
 position = Vector2(-43, -74)
 
 [node name="Anim_idle" type="Sprite2D" parent="Body/BodyCorrect" index="0"]
-position = Vector2(-0.42842868, -36.385952)
-rotation = -0.0024927408
-scale = Vector2(0.8028562, 0.8117157)
+position = Vector2(-2.6300826, -33.24274)
+rotation = -0.014860598
+scale = Vector2(0.815029, 0.79345644)
 texture = ExtResource("2_814ck")
 centered = false
 
@@ -118,7 +118,7 @@ deterministic = false
 tree_root = SubResource("AnimationNodeBlendTree_ecgny")
 advance_expression_base_node = NodePath("..")
 anim_player = NodePath("../AnimationPlayer")
-parameters/TimeScale/scale = 3.990000000000002
+parameters/TimeScale/scale = 1.0
 
 [node name="HpStageChangeComponent" type="Node2D" parent="." index="10"]
 script = ExtResource("5_ecgny")
