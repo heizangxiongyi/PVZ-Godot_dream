@@ -161,6 +161,8 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 	var plant_condition:ResourcePlantCondition
 	var plant :Plant000Base
 	plant_condition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+	## 紫卡叠种睡眠继承：记录前置植物的睡眠状态(null=无需继承)
+	var purple_pre_plant_was_sleeping = null
 	## 创建植物
 	if is_imitater:
 		## 创建植物
@@ -174,7 +176,9 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 			## 删除紫卡前置植物,创建新植物
 			var condition_pre_plant :ResourcePlantCondition = Global.get_plant_info(Global.AllPrePlantPurple[plant_type], Global.PlantInfoAttribute.PlantConditionResource)
 			if is_instance_valid(plant_in_cell[condition_pre_plant.place_plant_in_cell]):
-				plant_in_cell[condition_pre_plant.place_plant_in_cell].character_death_disappear()
+				var pre_plant = plant_in_cell[condition_pre_plant.place_plant_in_cell]
+				purple_pre_plant_was_sleeping = pre_plant.is_sleeping
+				pre_plant.character_death_disappear()
 				#await get_tree().process_frame
 		else:
 			## 非紫卡 如果该位置已经存在植物,返回
@@ -183,6 +187,10 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 				return
 
 		plant = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantScenes).instantiate()
+
+	## 紫卡叠种睡眠继承：如果前置植物是醒着的，新植物在 _ready 前就设为不睡觉
+	if purple_pre_plant_was_sleeping != null and not purple_pre_plant_was_sleeping and plant.is_sleep_in_day:
+		plant.is_sleep_in_day = false
 
 	var plant_init_para = {
 		Plant000Base.E_PInitAttr.CharacterInitType:Character000Base.E_CharacterInitType.IsNorm,

@@ -64,4 +64,3 @@ func _brain_death():
 	drop_item_component.drop_coin()
 	signal_brain_death.emit()
 	queue_free()
-
