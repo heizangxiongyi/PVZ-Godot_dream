@@ -171,6 +171,15 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 		plant = Global.get_plant_info(Global.PlantType.P999Imitater, Global.PlantInfoAttribute.PlantScenes).instantiate()
 		plant = plant as Plant999Imitater
 		plant.imitater_plant_type = plant_type
+		## 如果是紫卡，锁定前置植物防止被搬运/铲除
+		var target_condition: ResourcePlantCondition = Global.get_plant_info(plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+		if target_condition.is_purple_card:
+			var pre_type: Global.PlantType = Global.AllPrePlantPurple[plant_type]
+			var pre_condition: ResourcePlantCondition = Global.get_plant_info(pre_type, Global.PlantInfoAttribute.PlantConditionResource)
+			var pre_plant = plant_in_cell.get(pre_condition.place_plant_in_cell)
+			if is_instance_valid(pre_plant):
+				pre_plant.is_locked_by_imitater = true
+				plant.locked_pre_plant = pre_plant
 	else:
 		## 如果该植物为紫卡
 		if plant_condition.is_purple_card:
@@ -240,6 +249,9 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 ## 手套搬移：把整棵植物从当前格子取出
 func take_out_plant(plant: Plant000Base) -> bool:
 	if plant == null or not is_instance_valid(plant):
+		return false
+	## 被模仿者锁定的植物不可搬运
+	if plant.is_locked_by_imitater:
 		return false
 	var plant_condition := _get_plant_move_condition(plant)
 	if plant_in_cell[plant_condition.place_plant_in_cell] != plant:

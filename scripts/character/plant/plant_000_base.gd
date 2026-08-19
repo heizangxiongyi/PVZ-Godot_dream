@@ -39,6 +39,8 @@ func on_take_out_plant_cell(_plant_cell: PlantCell):
 @export var is_sleeping:=false
 ## 是否正在被咖啡豆唤醒中
 var is_being_woken_up:bool = false
+## 是否被模仿者锁定（不可搬运/铲除）
+var is_locked_by_imitater := false
 ## 是否在花园水族馆
 @export var is_garden_aquarium := false
 
@@ -215,6 +217,8 @@ func be_shovel_look_end():
 
 ## 被铲子铲除,禁止亡语
 func be_shovel_kill():
+	if is_locked_by_imitater:
+		return
 	is_can_death_language = false
 	hp_component.Hp_loss_death()
 
