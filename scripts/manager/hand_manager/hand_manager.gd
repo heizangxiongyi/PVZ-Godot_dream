@@ -52,6 +52,11 @@ func init_hand_manager(game_para:ResourceLevelData):
 
 ## 点击卡片
 func _click_card(card:Card) -> void:
+	## 当前手持的卡片再次点击时，放回卡槽
+	if curr_hm_status == E_HandManagerStatus.Character and hm_character.curr_card == card:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
 	SoundManager.play_other_SFX("seedlift")
 	curr_hm_status = E_HandManagerStatus.Character
 	hm_character.click_card(card)
@@ -61,6 +66,11 @@ func _click_card(card:Card) -> void:
 
 ## 点击ui铲子
 func _click_shovel() -> void:
+	## 铲子已在手上时，再点击原卡槽位置放回铲子
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.Shovel:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
 	SoundManager.play_other_SFX("shovel")
 	curr_hm_status = E_HandManagerStatus.Item
 	hm_item.click_shovel()
@@ -70,6 +80,11 @@ func _click_shovel() -> void:
 
 ## 点击ui手套
 func _click_glove() -> void:
+	## 手套已在手上时，再点击原卡槽位置放回手套
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.Glove:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
 	SoundManager.play_other_SFX("tap2")
 	curr_hm_status = E_HandManagerStatus.Item
 	hm_item.click_glove()
@@ -115,6 +130,9 @@ func _on_cell_mouse_exit(plant_cell:PlantCell):
 func _input(event):
 	## 当前手持状态不为空且鼠标点击事件
 	if curr_hm_status != E_HandManagerStatus.Null and event is InputEventMouseButton:
+		## 鼠标在卡槽UI上时，左键点击不取消手持状态（由卡槽按钮负责放回）
+		if Global.is_mouse_on_card_slot and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			return
 		## 右键点击 或左鍵点击空白
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed or\
 		event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not curr_plant_cell:

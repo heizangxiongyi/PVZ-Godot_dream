@@ -432,6 +432,9 @@ var card_slot_top_mouse_focus := false:
 		signal_change_card_slot_top_mouse_focus.emit()
 signal signal_change_card_slot_top_mouse_focus
 
+## 鼠标是否在卡槽UI上（用于手持道具/卡片放回原卡槽的判断）
+var is_mouse_on_card_slot := false
+
 ## 静态迷雾
 var fog_is_static := false:
 	set(value):
