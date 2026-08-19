@@ -39,14 +39,6 @@ func ready_norm():
 	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
 	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
 
-	## 处理前轮南瓜套视觉效果：让南瓜套包裹玉米炮的前半部分
-	if is_instance_valid(plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]):
-		var pumpkin_shell = plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]
-		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_back"):
-			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -2
-		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_front"):
-			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 2
-
 	charge_cd_timer = Timer.new()
 	charge_cd_timer.wait_time = charge_cd
 	charge_cd_timer.one_shot = false
@@ -71,22 +63,10 @@ func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: Plan
 	plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Norm] = self
 	signal_character_death.connect(plant_cell_next.one_plant_free.bind(self))
 
-
-	## 手套放下时也要处理前轮南瓜套视觉效果
-	if is_instance_valid(plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]):
-		var pumpkin_shell = plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]
-		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_back"):
-			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -2
-		if pumpkin_shell.has_node("Body/BodyCorrect/Pumpkin_front"):
-			pumpkin_shell.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 2
-
 func _clear_plant_cell_next():
 	if not is_instance_valid(plant_cell_next):
 		plant_cell_next = null
 		return
-
-	## 恢复前轮南瓜套的z_index
-	_restore_front_pumpkin_z_index()
 
 	for connection in signal_character_death.get_connections():
 		var callable: Callable = connection["callable"]
@@ -143,18 +123,6 @@ func shoot_bullet():
 ## 充能完毕
 func charge_end():
 	is_bullet = true
-
-## 恢复前轮南瓜套的z_index（玉米炮被移除时调用）
-func _restore_front_pumpkin_z_index():
-	if not is_instance_valid(plant_cell_next):
-		return
-	var pumpkin = plant_cell_next.plant_in_cell[Global.PlacePlantInCell.Shell]
-	if not is_instance_valid(pumpkin):
-		return
-	if pumpkin.has_node("Body/BodyCorrect/Pumpkin_back"):
-		pumpkin.get_node("Body/BodyCorrect/Pumpkin_back").z_index = -1
-	if pumpkin.has_node("Body/BodyCorrect/Pumpkin_front"):
-		pumpkin.get_node("Body/BodyCorrect/Pumpkin_front").z_index = 2 ## 全局南瓜前脸统一为2
 
 #region 鼠标交互
 func _on_area_2d_mouse_entered() -> void:
