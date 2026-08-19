@@ -37,6 +37,8 @@ func on_take_out_plant_cell(_plant_cell: PlantCell):
 #region 植物动画
 @export_group("动画状态")
 @export var is_sleeping:=false
+## 是否正在被咖啡豆唤醒中
+var is_being_woken_up:bool = false
 ## 是否在花园水族馆
 @export var is_garden_aquarium := false
 
@@ -231,11 +233,15 @@ func preplant_purple_body_light_and_dark_end():
 #endregion
 ## 睡眠植物被咖啡豆唤醒
 func coffee_bean_awake_up():
+	is_being_woken_up = true
 	var tween:Tween = create_tween()
 	tween.tween_property(body, ^"scale:y", 0.8, 0.5)
 	tween.tween_property(body, ^"scale:y", 1.2, 0.5)
 	tween.tween_property(body, ^"scale:y", 1, 0.5)
-	tween.tween_callback(sleep_component.end_sleep)
+	tween.tween_callback(func():
+		sleep_component.end_sleep()
+		is_being_woken_up = false
+	)
 
 
 ## 植物修改睡眠

@@ -1,4 +1,4 @@
-extends Plant000Base
+﻿extends Plant000Base
 class_name Plant043GloomShroom
 
 @onready var attack_component: AttackComponentBulletBase = $AttackComponent
@@ -21,6 +21,7 @@ func ready_norm_signal_connect():
 
 
 func attack_once():
+	SoundManager.play_character_SFX(&"Fume")
 	var bullet_fx_particles :Array[GPUParticles2D] = all_bullet_fx_particles[num_attack]
 	for p:GPUParticles2D in bullet_fx_particles:
 		p.amount_ratio = [0.6, 0.8, 1.0].pick_random()
