@@ -506,35 +506,23 @@ func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: flo
 
 ## 电火点爆：电豌豆打中灼烧僵尸时引爆火苗，周围僵尸吃一次小范围爆炸伤害
 func electric_detonate_burn(zombie: Zombie000Base) -> void:
-	const DETONATE_HALF_EXTENT := 120.0
+	const DETONATE_RANGE := 40.0
 	const DETONATE_DAMAGE := 100
 	if not is_instance_valid(zombie):
 		return
 	var center := zombie.global_position + Vector2(0, -42)
-	## 物理“碰判定”：爆炸矩形与僵尸真实受击碰撞体相交才算受伤（含被点爆的自己）
-	var space_state := zombies_root.get_world_2d().direct_space_state
-	var query := PhysicsShapeQueryParameters2D.new()
-	var rect_shape := RectangleShape2D.new()
-	rect_shape.size = Vector2(DETONATE_HALF_EXTENT * 2.0, DETONATE_HALF_EXTENT * 2.0)
-	query.shape = rect_shape
-	query.transform = Transform2D(0.0, center)
-	query.collision_mask = 512
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
+	var trigger_lane := zombie.lane
+	## 仅对同一行僵尸进行 X 轴距离判定，±40 像素 = 一个格子宽
 	var hit_zombies: Array[Zombie000Base] = []
-	for hit in space_state.intersect_shape(query, 64):
-		var collider := hit.get("collider") as Area2D
-		if collider == null:
-			continue
-		var target := collider.owner as Zombie000Base
+	for target in all_zombies_2d[trigger_lane]:
 		if target == null or not is_instance_valid(target):
 			continue
-		if hit_zombies.has(target):
+		if target.hp_component.is_death:
+			continue
+		if abs(target.global_position.x - center.x) > DETONATE_RANGE:
 			continue
 		hit_zombies.append(target)
 	for target in hit_zombies:
-		if not is_instance_valid(target) or target.hp_component.is_death:
-			continue
 		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Penetration, true, false)
 	## 火苗被消耗掉
 	zombie.cancel_burn()
@@ -544,7 +532,6 @@ func electric_detonate_burn(zombie: Zombie000Base) -> void:
 	explosion_effect.z_index = zombie.lane * 50 + 40
 	explosion_effect.z_as_relative = false
 	zombies_root.add_child(explosion_effect)
-
 func _spawn_chain_arc(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	var arc: ElectricChainArc = ELECTRIC_CHAIN_ARC_SCENE.instantiate()
 	zombies_root.add_child(arc)
