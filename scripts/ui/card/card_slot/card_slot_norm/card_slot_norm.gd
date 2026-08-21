@@ -12,7 +12,11 @@ class_name CardSlotNorm
 
 ## 初始化出战卡槽，管理器调用
 func init_card_slot_norm(game_para:ResourceLevelData):
-	card_slot_battle.init_card_slot_battle(game_para.max_choosed_card_num, game_para.start_sun)
+	## 调试：夜晚/迷雾/屋顶关卡开局阳光改为 5000，方便测试
+	var start_sun := game_para.start_sun
+	if not game_para.is_day or game_para.game_sences == Global.MainScenes.MainGameRoof:
+		start_sun = 5000
+	card_slot_battle.init_card_slot_battle(game_para.max_choosed_card_num, start_sun)
 
 	for i in card_slot_candidate.all_card_candidate_containers_plant:
 		var card:Card = card_slot_candidate.all_card_candidate_containers_plant[i].card
