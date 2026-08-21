@@ -482,9 +482,11 @@ func tombstone_death_update_plant_cell_data():
 #region 坑洞相关
 ## 创建坑洞
 func create_crater():
+	## 弹坑出现时销毁格子上所有植物（毁灭菇自身、南瓜、花盆/睡莲等）
+	clear_data_plant_cell()
 	self.crater = SceneRegistry.DOOM_SHROOM_CRATER.instantiate()
 	add_child(crater)
-	## 按格子类型+昼夜选择弹坑样式：0/1 陆地白天/黑夜, 2/3 水面白天/黑夜, 4 屋顶, 5 屋顶左侧
+	## 按格子类型+昼夜选择弹坑样式：0/1 陆地白天/黑夜, 2/3 水面白天/黑夜, 5 屋顶左侧
 	var is_night := not Global.main_game.game_para.is_day
 	var crater_index := 0
 	match plant_cell_type:
@@ -493,7 +495,7 @@ func create_crater():
 		PlantCellType.Pool:
 			crater_index = 3 if is_night else 2
 		PlantCellType.Roof:
-			crater_index = 4
+			crater_index = 5
 	crater.init_crater(crater_index, self)
 
 	update_special_state_plant(true, E_SpecialStatePlant.IsCrater)
@@ -721,7 +723,7 @@ func load_game_data_plant_cell(save_game_data_plant_cell:ResourceSaveGamePlantCe
 ## 清除当前植物格子数据
 func clear_data_plant_cell():
 	for place_plant_in_cell in plant_in_cell:
-		if is_instance_valid(plant_in_cell[place_plant_in_cell]):
+		if is_instance_valid(plant_in_cell[place_plant_in_cell]) and not plant_in_cell[place_plant_in_cell].is_death:
 			plant_in_cell[place_plant_in_cell].character_death_disappear()
 
 
