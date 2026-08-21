@@ -29,6 +29,7 @@ var hide_var_name := &""
 const TYPE_CONFIG := {
 	Global.ZombieType.Z024Gargantuar: {"scale": 1.7},
 	Global.ZombieType.Z018Digger: {"scale": 1.0, "hide_when_var": "is_dig"},
+	Global.ZombieType.Z008Football: {"flame_offsets": {"neck": Vector2(0, -10), "front": Vector2(0, -10), "heel": Vector2(0, -10)}},
 	Global.ZombieType.Z017Balloon: {"scale": 1.0, "parent_path": "Body/BodyCorrect", "follow_pos_path": "Body/BodyCorrect/Zombie_balloon_body1", "follow_pos_path_popped": "Body/BodyCorrect/Zombie_balloon_body2", "offset": Vector2(0, -30)},
 	Global.ZombieType.Z021Bungi: {"scale": 1.0, "parent_path": "Body/BodyCorrect", "follow_pos_path": "Body/BodyCorrect/Zombie_bungi_body", "offset": Vector2(0, -30), "flame_offsets": {"neck": Vector2(-15, -15), "front": Vector2(10, -10)}},
 	Global.ZombieType.Z019Pogo: {"scale": 1.0, "parent_path": "Body/BodyCorrect"},
