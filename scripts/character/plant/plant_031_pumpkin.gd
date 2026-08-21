@@ -7,9 +7,9 @@ class_name Plant031Pumpkin
 
 func ready_norm():
 	super()
-	pumpkin_back.z_index -= 1
+	pumpkin_back.z_index = -1
 	## 全局南瓜前脸z_index统一为1（与玉米炮上的南瓜一致，保证相邻南瓜同层）
-	pumpkin_front.z_index = 1
+	pumpkin_front.z_index = 2
 
 
 func ready_norm_signal_connect():
