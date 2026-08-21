@@ -146,11 +146,13 @@ func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) 
 	## 手套模式下不触发瞄准（避免闪烁）
 	if is_instance_valid(Global.main_game.hand_manager) and Global.main_game.hand_manager.curr_hm_status == 2:
 		return
-	## 手持南瓜头卡片时，点击玉米加农炮不触发瞄准（避免南瓜套种时出现红色准星）
+	## 手持南瓜头/花盆卡片时，点击玉米加农炮不触发瞄准（避免套种时出现红色准星）
 	if is_instance_valid(Global.main_game.hand_manager) and Global.main_game.hand_manager.curr_hm_status == 1:
 		var hm_char = Global.main_game.hand_manager.hm_character
-		if is_instance_valid(hm_char) and is_instance_valid(hm_char.curr_card) and hm_char.curr_card.card_plant_type == Global.PlantType.P031Pumpkin:
-			return
+		if is_instance_valid(hm_char) and is_instance_valid(hm_char.curr_card):
+			var held_type = hm_char.curr_card.card_plant_type
+			if held_type == Global.PlantType.P031Pumpkin or held_type == Global.PlantType.P034FlowerPot:
+				return
 	## 有子弹时左键点击,准备发射
 	if is_bullet and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		cob_cannon_target.activate_it()
