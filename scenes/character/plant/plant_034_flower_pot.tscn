@@ -44,12 +44,12 @@ transitions = ["Start", "Pot_idle", SubResource("AnimationNodeStateMachineTransi
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_7wp4x"]
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_ksopn"]
+nodes/output/position = Vector2(540, 160)
 nodes/StateMachine/node = SubResource("AnimationNodeStateMachine_1a5du")
 nodes/StateMachine/position = Vector2(40, 120)
 nodes/TimeScale/node = SubResource("AnimationNodeTimeScale_7wp4x")
 nodes/TimeScale/position = Vector2(340, 140)
-nodes/output/position = Vector2(540, 160)
-node_connections = [&"TimeScale", 0, &"StateMachine", &"output", 0, &"TimeScale"]
+node_connections = [&"output", 0, &"TimeScale", &"TimeScale", 0, &"StateMachine"]
 
 [node name="Plant034FlowerPot" instance=ExtResource("1_k4p72")]
 plant_up_position = Vector2(0, 10)

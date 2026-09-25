@@ -6521,6 +6521,7 @@ centered = false
 layout_mode = 2
 card_id = 50
 card_plant_type = 60
+sun_cost = 225
 
 [node name="CardBg" parent="PlantCards/Card51" index="0"]
 texture = ExtResource("3_m4n4y")
@@ -6632,7 +6633,7 @@ position = Vector2(60.9452, 30.6411)
 layout_mode = 2
 card_id = 51
 card_plant_type = 62
-sun_cost = 200
+sun_cost = 125
 
 [node name="CardBg" parent="PlantCards/Card52" index="0"]
 texture = ExtResource("3_m4n4y")
@@ -6746,6 +6747,65 @@ centered = false
 position = Vector2(2.5713015, 15.992142)
 scale = Vector2(0.32524958, 0.32524955)
 texture = ExtResource("423_lpe6d")
+
+[node name="Card53" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 33
+card_plant_type = 63
+sun_cost = 25
+
+[node name="CardBg" parent="PlantCards/Card53" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="Plant063WaterBasin" type="Node2D" parent="PlantCards/Card53/CardBg/CharacterStatic" index="0"]
+position = Vector2(1, 11)
+scale = Vector2(0.4, 0.4)
+
+[node name="Body" type="Node2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin"]
+
+[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body"]
+position = Vector2(-42, -58)
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+centered = false
+
+[node name="Anim_zengarden" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+visible = false
+centered = false
+
+[node name="Anim_waterplants" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+visible = false
+centered = false
+
+[node name="Pot_bottom" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+position = Vector2(13.5, 55.1)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("258_o7it4")
+centered = false
+
+[node name="Pot_stem" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+position = Vector2(24, 10.9)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("259_w8min")
+centered = false
+
+[node name="Pot_leaf1" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+position = Vector2(27, 7.8)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("260_7f486")
+centered = false
+
+[node name="Pot_leaf2" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+position = Vector2(17.6, 9.3)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("261_ih4no")
+centered = false
+
+[node name="Pot_top" type="Sprite2D" parent="PlantCards/Card53/CardBg/CharacterStatic/Plant063WaterBasin/Body/BodyCorrect"]
+position = Vector2(7.2, 13.3)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("262_angoc")
+centered = false
 
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
@@ -12145,6 +12205,7 @@ centered = false
 [editable path="PlantCards/Card50"]
 [editable path="PlantCards/Card51"]
 [editable path="PlantCards/Card52"]
+[editable path="PlantCards/Card53"]
 [editable path="PlantCards2/Card"]
 [editable path="PlantCards2/Card2"]
 [editable path="PlantCards2/Card3"]

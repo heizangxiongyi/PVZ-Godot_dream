@@ -564,6 +564,7 @@ var curr_plant = [
 	PlantType.P060ElectricPea,
 	PlantType.P061FireMelonPult,
 	PlantType.P062WaterPea,
+	PlantType.P063WaterBasin,
 
 	#PlantType.P049PeaShooterDoubleReverse,
 	#PlantType.P1001WallNutBowling,
@@ -681,6 +682,7 @@ enum PlantType {
 	P060ElectricPea = 60,
 	P061FireMelonPult = 61,
 	P062WaterPea = 62,
+	P063WaterBasin = 63,
 
 	P049PeaShooterDoubleReverse,
 
@@ -1019,7 +1021,7 @@ const  PlantInfo = {
 		PlantInfoAttribute.PlantName: "Cattail",
 		PlantInfoAttribute.CoolTime: 50.0,
 		PlantInfoAttribute.SunCost: 225,
-		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_purple.tres"),
+		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/044_cattail.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_044_cattail.tscn")
 		},
 
@@ -1091,6 +1093,14 @@ const  PlantInfo = {
 		PlantInfoAttribute.SunCost: 125,
 		PlantInfoAttribute.PlantConditionResource:preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_062_water_pea.tscn")
+		},
+
+	PlantType.P063WaterBasin: {
+		PlantInfoAttribute.PlantName: "WaterBasin",
+		PlantInfoAttribute.CoolTime: 20.0,
+		PlantInfoAttribute.SunCost: 25,
+		PlantInfoAttribute.PlantConditionResource:preload("res://resources/character_resource/plant_condition/063_water_basin.tres"),
+		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_063_water_basin.tscn")
 		},
 
 	## 模仿者

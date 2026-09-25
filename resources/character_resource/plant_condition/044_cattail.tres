@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ResourcePlantConditionCattail" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/plant_condition/condition_044_cattail.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+plant_condition = 22
+place_plant_in_cell = 0
+is_special_plants = false
+is_purple_card = true
