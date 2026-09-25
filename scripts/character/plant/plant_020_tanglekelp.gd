@@ -79,18 +79,15 @@ func _release_grabbed_zombie():
 	_return_grap_component()
 	_reset_grap_state()
 
-## 被定住的僵尸死亡时，水草恢复自由，僵尸正常倒下
+## 被定住的僵尸死亡时，水草恢复自由，僵尸直接播放死亡动画（跳过行走和啃食）
 func _on_grabbed_zombie_death():
 	if _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
 		_grabbed_zombie.hp_component.signal_hp_component_death.disconnect(_on_grabbed_zombie_death)
 	# 先把 GrapComponent 移回水草，避免僵尸死亡时被一起释放
 	_return_grap_component()
 	if _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
-		# 恢复动画组件
-		_grabbed_zombie.anim_component.resume_anim()
-		# 再调用一次 character_death 确保 is_death=true 并触发 AnimationTree 状态切换到死亡动画
-		# 保持 move_component 的 IsDeath=true（停止移动），避免僵尸死亡后还走动
-		_grabbed_zombie.character_death()
+		# 直接 travel 到 Death 状态，不经过 Walk/eat，避免僵尸走动和啃植物
+		_grabbed_zombie.force_play_death_anim()
 	_reset_grap_state()
 	_resume_attack_if_needed()
 

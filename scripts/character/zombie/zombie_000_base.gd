@@ -435,6 +435,19 @@ func be_free_from_grap():
 	anim_component.resume_anim()
 	move_component.update_move_factor(false, MoveComponent.E_MoveFactor.IsDeath)
 
+## 被水草定住后死亡：恢复行走向前走两步再倒下，但不啃植物
+func force_play_death_anim():
+	# 恢复移动（之前 be_grap_in_pool 用 IsDeath 锁死了移动）
+	move_component.update_move_factor(false, MoveComponent.E_MoveFactor.IsDeath)
+	if anim_component is AnimComponentNorm:
+		var at: AnimationTree = anim_component.animation_tree
+		at.active = true
+		var playback = at.get("parameters/StateMachine/playback")
+		if playback != null:
+			# 先切到 Walk 状态走两步，detect_component 已禁用不会进入 eat
+			# is_death=true 会自动触发 Walk→Death 过渡倒下
+			playback.travel("Walk")
+
 ## 被炸弹炸
 ## 灰烬动画从角色本体摘出来,本体节点free,灰烬动画播放玩后删除
 ## is_cherry_bomb:bool = false ：是否灰烬炸弹(非土豆雷)
