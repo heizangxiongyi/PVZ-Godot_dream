@@ -429,6 +429,12 @@ func be_grap_in_pool():
 	anim_component.stop_anim()
 	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsDeath)
 
+## 从水草缠绕中释放
+func be_free_from_grap():
+	attack_component.enable_component(ComponentNormBase.E_IsEnableFactor.Death)
+	anim_component.resume_anim()
+	move_component.update_move_factor(false, MoveComponent.E_MoveFactor.IsDeath)
+
 ## 被炸弹炸
 ## 灰烬动画从角色本体摘出来,本体节点free,灰烬动画播放玩后删除
 ## is_cherry_bomb:bool = false ：是否灰烬炸弹(非土豆雷)

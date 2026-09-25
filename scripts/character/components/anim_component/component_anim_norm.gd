@@ -19,3 +19,7 @@ func update_anim_speed_scale(speed_scale:float):
 ## 停止动画
 func stop_anim():
 	animation_tree.active = false
+
+## 恢复动画
+func resume_anim():
+	animation_tree.active = true

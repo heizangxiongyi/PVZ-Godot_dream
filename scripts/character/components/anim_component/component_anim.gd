@@ -35,6 +35,10 @@ func update_anim_speed_scale(speed_scale:float)
 func stop_anim():
 	pass
 
+## 恢复动画
+func resume_anim():
+	pass
+
 ## 动画结束时发射信号
 func _on_animation_finished(anim_name:StringName):
 	signal_animation_finished.emit(anim_name)

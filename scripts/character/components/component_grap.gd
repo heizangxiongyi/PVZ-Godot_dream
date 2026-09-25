@@ -3,7 +3,7 @@ class_name GrapComponent
 
 @onready var anim_tanglekelp_grab: AnimationPlayer = $Anim_Tanglekelp_grab
 
-func activate_it_to_grap_zombie(zombie:Zombie000Base):
+func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
 	get_parent().remove_child(self)
 	zombie.body.add_child(self)
 	visible = true
@@ -16,17 +16,19 @@ func activate_it_to_grap_zombie(zombie:Zombie000Base):
 	zombie.be_grap_in_pool()
 	anim_tanglekelp_grab.play("Tanglekelp_grab")
 	await anim_tanglekelp_grab.animation_finished
-	zombie.character_death_not_disappear()
-	## 水花
-	var splash:Splash = SceneRegistry.SPLASH.instantiate()
-	zombie.add_child(splash)
-	splash.global_position = global_position
-	splash.z_index += 5
+	if drag_to_pool:
+		zombie.character_death_not_disappear()
+		## 水花
+		var splash:Splash = SceneRegistry.SPLASH.instantiate()
+		zombie.add_child(splash)
+		splash.global_position = global_position
+		splash.z_index += 5
 
-	var tween:Tween = create_tween()
-	tween.tween_property(zombie.body, "position", zombie.body.position + Vector2(0, 100), 1)
-	tween.tween_property(zombie.body, "position", zombie.body.position + Vector2(0, 100), 0.5)
-	await tween.finished
+		var tween:Tween = create_tween()
+		tween.tween_property(zombie.body, "position", zombie.body.position + Vector2(0, 100), 1)
+		tween.tween_property(zombie.body, "position", zombie.body.position + Vector2(0, 100), 0.5)
+		await tween.finished
 
-	zombie.queue_free()
+		zombie.queue_free()
+	## drag_to_pool=false 时保持附着在僵尸身上，僵尸被定住
 
