@@ -503,6 +503,7 @@ func load_config():
 	fog_is_static = config.get_value("user_control", "fog_is_static", false)
 	plant_be_shovel_front = config.get_value("user_control", "plant_be_shovel_front", true)
 	open_all_level = config.get_value("user_control", "open_all_level", false)
+	open_all_level = true  # 调试用：解锁全部关卡
 #endregion
 
 #region 当前植物和僵尸
