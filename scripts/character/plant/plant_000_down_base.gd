@@ -18,9 +18,9 @@ func init_plant(plant_init_para:Dictionary) -> void:
 	super(plant_init_para)
 	if plant_init_para[E_PInitAttr.CharacterInitType] != E_CharacterInitType.IsNorm:
 		return
-	plant_cell.down_plant_change_condition(plant_cell.plant_cell_type == PlantCell.PlantCellType.Pool)
+	plant_cell.down_plant_change_condition(self)
 
 ## 角色死亡时切换地形
 func character_death():
-	plant_cell.down_plant_change_condition(plant_cell.plant_cell_type == PlantCell.PlantCellType.Pool)
+	plant_cell.down_plant_change_condition(self)
 	super()

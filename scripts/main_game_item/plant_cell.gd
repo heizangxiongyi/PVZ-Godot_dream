@@ -261,7 +261,7 @@ func take_out_plant(plant: Plant000Base) -> bool:
 		return plant.plant_cell.take_out_plant(plant)
 	if plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
 		_restore_down_plant_containers(plant)
-		down_plant_change_condition(plant_cell_type == PlantCellType.Pool)
+		down_plant_change_condition(plant)
 	_disconnect_plant_death_signal(plant)
 	signal_plant_free.emit(self, plant.plant_type)
 	plant_container_node[plant_condition.place_plant_in_cell].remove_child(plant)
@@ -287,7 +287,7 @@ func put_in_plant(plant: Plant000Base, check_condition := true) -> bool:
 	plant.signal_character_death.connect(one_plant_free.bind(plant))
 	plant.on_move_to_new_plant_cell(old_plant_cell, self)
 	if plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
-		down_plant_change_condition(plant_cell_type == PlantCellType.Pool)
+		down_plant_change_condition(plant)
 		_setup_down_plant_containers(plant)
 	GlobalUtils.update_plant_cell_slope_y_array(self, plant.node2d_detect_in_slope)
 	signal_plant_create.emit(self, plant.plant_type)
@@ -419,11 +419,23 @@ func _flower_pot_change_condition():
 		curr_condition = 4
 
 ## 底部植物种植或死亡时改变地形
-func down_plant_change_condition(is_water:bool):
-	if is_water:
-		_lily_pad_change_condition()
+func down_plant_change_condition(plant: Plant000Base):
+	match plant.plant_type:
+		Global.PlantType.P017LilyPad:
+			_lily_pad_change_condition()
+		Global.PlantType.P034FlowerPot:
+			_flower_pot_change_condition()
+		Global.PlantType.P063WaterBasin:
+			_water_basin_change_condition()
+
+## 水盆种植/死亡时调用
+func _water_basin_change_condition():
+	## 如果当前是水盆地形（含水位），恢复原始地形
+	if curr_condition & 8:
+		curr_condition = ori_condition
+	## 否则设置为水位地形
 	else:
-		_flower_pot_change_condition()
+		curr_condition = 9
 #endregion
 
 #region 蹦极僵尸偷植物
