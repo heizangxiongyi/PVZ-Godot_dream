@@ -30,6 +30,7 @@ func ready_norm_signal_connect():
 	## 我是僵尸模式检测到脑子
 	jump_component.signal_detect_brain.connect(_on_jump_detect_brain)
 
+
 ## 开始跳跃,跳跃组件信号发射调用
 func jump_start():
 	is_jumping = true

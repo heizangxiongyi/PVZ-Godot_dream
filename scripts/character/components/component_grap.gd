@@ -4,6 +4,9 @@ class_name GrapComponent
 @onready var anim_tanglekelp_grab: AnimationPlayer = $Anim_Tanglekelp_grab
 
 func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
+	## 等待2帧，让目标落地动画（影子等节点）完全归位，避免定住时冻结在偏移位置
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_parent().remove_child(self)
 	zombie.body.add_child(self)
 	visible = true
@@ -13,7 +16,7 @@ func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
 	else:
 		global_position = zombie.shadow.global_position + Vector2(0, 0)
 
-	zombie.be_grap_in_pool()
+	await zombie.be_grap_in_pool()
 	anim_tanglekelp_grab.play("Tanglekelp_grab")
 	await anim_tanglekelp_grab.animation_finished
 	if drag_to_pool:
@@ -31,4 +34,3 @@ func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
 
 		zombie.queue_free()
 	## drag_to_pool=false 时保持附着在僵尸身上，僵尸被定住
-
