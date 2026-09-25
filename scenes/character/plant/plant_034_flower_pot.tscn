@@ -2,11 +2,11 @@
 
 [ext_resource type="PackedScene" uid="uid://n2y27ai1nm5f" path="res://scenes/character/plant/plant_000_down_base.tscn" id="1_k4p72"]
 [ext_resource type="Texture2D" uid="uid://d0hpo2yp78fwc" path="res://assets/image/plant/plantshadow.png" id="2_qkrp1"]
-[ext_resource type="Texture2D" uid="uid://cpuhiwnvj34aw" path="res://assets/reanim/Pot_bottom.png" id="3_uwedu"]
-[ext_resource type="Texture2D" uid="uid://1kbfcfjfc6ri" path="res://assets/reanim/Pot_stem.png" id="4_5fk0t"]
-[ext_resource type="Texture2D" uid="uid://clwvntcysv04j" path="res://assets/reanim/Pot_leaf1.png" id="5_t43al"]
-[ext_resource type="Texture2D" uid="uid://bdfonjr6km5kt" path="res://assets/reanim/Pot_leaf2.png" id="6_jl7nk"]
-[ext_resource type="Texture2D" uid="uid://bjmbxk07m4w1b" path="res://assets/reanim/Pot_top.png" id="7_pff5m"]
+[ext_resource type="Texture2D" uid="uid://x4mwjbx31j2o" path="res://assets/reanim/Pot_bottom.png" id="3_uwedu"]
+[ext_resource type="Texture2D" uid="uid://bb0fugvgbc2vb" path="res://assets/reanim/Pot_stem.png" id="4_5fk0t"]
+[ext_resource type="Texture2D" uid="uid://b2xi7t4jmrapf" path="res://assets/reanim/Pot_leaf1.png" id="5_t43al"]
+[ext_resource type="Texture2D" uid="uid://brykcddh65sk" path="res://assets/reanim/Pot_leaf2.png" id="6_jl7nk"]
+[ext_resource type="Texture2D" uid="uid://ceulw4x06hjbi" path="res://assets/reanim/Pot_top.png" id="7_pff5m"]
 [ext_resource type="Animation" uid="uid://gm80836k87vo" path="res://animation/character/plant/034_flower_pot/Pot_idle.tres" id="8_hutbc"]
 [ext_resource type="Animation" uid="uid://bxl4tn5ge1opm" path="res://animation/character/plant/034_flower_pot/Pot_waterplants.tres" id="9_hul03"]
 
@@ -74,40 +74,52 @@ visible = false
 centered = false
 
 [node name="Pot_bottom" type="Sprite2D" parent="Body/BodyCorrect" index="4"]
-position = Vector2(13.5, 51.4127)
-scale = Vector2(0.8, 0.972154)
+position = Vector2(13.5, 53.49695)
+scale = Vector2(0.8, 0.87761825)
 texture = ExtResource("3_uwedu")
 centered = false
 
 [node name="Pot_stem" type="Sprite2D" parent="Body/BodyCorrect" index="5"]
-position = Vector2(23.2447, 10.5893)
-rotation = -0.244463
-scale = Vector2(0.799553, 0.799553)
+position = Vector2(24.851145, 9.548093)
+rotation = 0.15382865
+scale = Vector2(0.799, 0.799)
 texture = ExtResource("4_5fk0t")
 centered = false
 
 [node name="Pot_leaf1" type="Sprite2D" parent="Body/BodyCorrect" index="6"]
-position = Vector2(28.5553, 6.63399)
-rotation = 0.254783
-scale = Vector2(0.799553, 0.799553)
+position = Vector2(26.9, 7.399237)
+rotation = -0.10401343
+scale = Vector2(0.799, 0.799)
 texture = ExtResource("5_t43al")
 centered = false
 
 [node name="Pot_leaf2" type="Sprite2D" parent="Body/BodyCorrect" index="7"]
-position = Vector2(17.3, 10.8893)
-rotation = -0.254597
-scale = Vector2(0.799553, 0.799553)
+position = Vector2(17.900763, 8.048093)
+rotation = 0.09003761
+scale = Vector2(0.799, 0.799)
 texture = ExtResource("6_jl7nk")
 centered = false
 
 [node name="Pot_top" type="Sprite2D" parent="Body/BodyCorrect" index="8"]
-position = Vector2(7.2, 11.234)
+position = Vector2(7.2, 12.348856)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_pff5m")
 centered = false
 
+[node name="ProgressBarHp" parent="HpComponent/HpControl" index="0"]
+visible = false
+
+[node name="LabelHp" parent="HpComponent/HpControl" index="1"]
+visible = false
+
 [node name="DownPlantContainer" parent="." index="7"]
-position = Vector2(0, -2.06601)
+position = Vector2(0, -0.9511442)
+
+[node name="CollisionShape2D" parent="HurtBoxComponent/HurtBoxDetection" index="0"]
+visible = false
+
+[node name="CollisionShape2D" parent="HurtBoxComponent/HurtBoxReal" index="0"]
+visible = false
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." index="9"]
 libraries = {
