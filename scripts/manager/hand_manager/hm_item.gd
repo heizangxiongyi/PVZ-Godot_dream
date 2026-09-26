@@ -386,7 +386,46 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 	if item.has_node("ZenGoldToolReticleResult"):
 		item.get_node("ZenGoldToolReticleResult").visible = false
 	var anim_lib: AnimationPlayer = item.get_node_or_null("AnimLib") as AnimationPlayer
-	if anim_lib:
-		anim_lib.play("ALL_ANIMS")
-		await anim_lib.animation_finished
+	if anim_lib == null:
+		item.queue_free()
+		return
+	match curr_hm_item_status:
+		E_HmItemStatus.WateringCan:
+			## 只播一次：动画不循环，0.2秒后播放浇水声(25dB)，等动画结束
+			anim_lib.play("ALL_ANIMS")
+			await get_tree().create_timer(0.2).timeout
+			var sfx_water = SoundManager.SFXOtherMap[&"watering"]
+			var player_water = SoundManager.play_sfx_with_pool(sfx_water)
+			if player_water:
+				player_water.volume_db = 25.0
+			await anim_lib.animation_finished
+			if player_water:
+				player_water.stop()
+		E_HmItemStatus.Fertilizer:
+			## 花园原版：动画不循环，0.2秒后播放施肥声(12dB)，等动画结束
+			anim_lib.play("ALL_ANIMS")
+			await get_tree().create_timer(0.2).timeout
+			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
+			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
+			if player_fert:
+				player_fert.volume_db = 25.0
+			await anim_lib.animation_finished
+		E_HmItemStatus.BugSpray:
+			## 花园原版：动画循环，立即播放杀虫声(18dB)，等声音结束
+			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
+			anim_lib.play("ALL_ANIMS")
+			var sfx_bug = SoundManager.SFXOtherMap[&"bugspray"]
+			var player_bug = SoundManager.play_sfx_with_pool(sfx_bug)
+			if player_bug:
+				player_bug.volume_db = 18.0
+			await get_tree().create_timer(sfx_bug.get_length()).timeout
+		E_HmItemStatus.Phonograph:
+			## 动画循环，播放音乐盒声(6dB)，与BGM叠加，等声音结束
+			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
+			anim_lib.play("ALL_ANIMS")
+			var sfx_phono = SoundManager.SFXOtherMap[&"phonograph"]
+			var player_phono = SoundManager.play_sfx_with_pool(sfx_phono)
+			if player_phono:
+				player_phono.volume_db = 18.0
+			await get_tree().create_timer(sfx_phono.get_length()).timeout
 	item.queue_free()

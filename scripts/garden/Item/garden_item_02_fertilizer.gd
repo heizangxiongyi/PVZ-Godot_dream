@@ -6,4 +6,4 @@ func play_plant_need_item_sfx():
 	var sfx = SoundManager.SFXOtherMap[sfx_string_name]
 	var player = SoundManager.play_sfx_with_pool(sfx)
 	if player:
-		player.volume_db = 12.0
+		player.volume_db = 25.0

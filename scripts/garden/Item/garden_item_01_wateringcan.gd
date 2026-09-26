@@ -18,7 +18,6 @@ func use_it():
 
 	deactivate_it(false)
 	clone.visible = true
-	clone.anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
 	clone.anim_lib.play("ALL_ANIMS")
 
 	await get_tree().create_timer(0.2).timeout
@@ -27,7 +26,7 @@ func use_it():
 	if player:
 		player.volume_db = 25.0
 
-	await get_tree().create_timer(1.4).timeout
+	await clone.anim_lib.animation_finished
 	if player:
 		player.stop()
 
