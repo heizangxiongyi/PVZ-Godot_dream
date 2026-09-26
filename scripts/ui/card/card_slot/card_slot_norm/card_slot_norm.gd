@@ -276,9 +276,6 @@ func _refresh_candidate_card_state():
 	var has_coffee: bool = _is_plant_choosed(Global.PlantType.P036CoffeeBean)
 	var has_water_basin: bool = _is_plant_choosed(Global.PlantType.P063WaterBasin)
 	var level_has_water: bool = _level_has_water()
-	print("[DEBUG] _refresh: has_coffee=", has_coffee, " has_water_basin=", has_water_basin, " curr_cards_size=", card_slot_battle.curr_cards.size())
-	for _c in card_slot_battle.curr_cards:
-		print("  [DEBUG] curr_card: plant_type=", _c.card_plant_type, " is_imitater=", _c.is_imitater)
 
 	for card_id in card_slot_candidate.all_card_candidate_containers_plant:
 		var container: CardCandidateContainer = card_slot_candidate.all_card_candidate_containers_plant[card_id]
