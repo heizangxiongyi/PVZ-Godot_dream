@@ -15,6 +15,7 @@ var _attack_disabled_by_grap: bool = false
 @onready var grap_component: GrapComponent = $GrapComponent
 @onready var detect_component: DetectComponent = $DetectComponent
 @onready var animation_tree: AnimationTree = $AnimationTree
+@onready var rocks: Node2D = $GrapComponent/Rocks
 
 
 func init_plant(plant_init_para: Dictionary) -> void:
@@ -60,6 +61,7 @@ func _return_grap_component():
 
 ## 重置抓僵尸状态（恢复动画、清理引用）
 func _reset_grap_state():
+	rocks.visible = false
 	_grabbed_zombie = null
 	_is_grap_hold_mode = false
 	animation_tree.active = true
@@ -141,6 +143,8 @@ func grap_in_pool(target_zombie:Zombie000Base):
 		_grabbed_zombie = target_zombie
 		_is_grap_hold_mode = true
 		animation_tree.active = false
+		# 攻击动画带上根部小石子
+		rocks.visible = true
 		# 监听僵尸死亡，僵尸死后水草恢复
 		_grabbed_zombie.hp_component.signal_hp_component_death.connect(_on_grabbed_zombie_death)
 		return
