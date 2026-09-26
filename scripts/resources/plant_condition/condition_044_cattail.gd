@@ -20,6 +20,12 @@ func judge_purple_card_can_plant(all_plant_cells, curr_plant_type: Global.PlantT
 				return true
 	return false
 
+## 猫尾草种在水盆上时保留水盆；种莲叶上时取代莲叶（原版行为）
+func should_replace_pre_plant(pre_plant: Plant000Base) -> bool:
+	if pre_plant != null and is_instance_valid(pre_plant) and pre_plant.plant_type == Global.PlantType.P063WaterBasin:
+		return false
+	return true
+
 func get_all_preplant_purple(all_plant_cells, curr_plant_type: Global.PlantType):
 	var all_preplant_purple: Array[Plant000Base]
 	for plant_cells_row in all_plant_cells:

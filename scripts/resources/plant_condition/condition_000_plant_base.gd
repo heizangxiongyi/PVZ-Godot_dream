@@ -91,6 +91,10 @@ func get_all_preplant_purple(all_plant_cells, curr_plant_type:Global.PlantType):
 
 	return all_preplant_purple
 
+## 紫卡种植时是否取代（删除）前置植物，默认取代（原版行为）
+func should_replace_pre_plant(_pre_plant: Plant000Base) -> bool:
+	return true
+
 ## 一般特殊植物(不能有同一位置植物)种植函数判断是否可以种植
 func judge_special_plants_condition(plant_cell:PlantCell) -> bool:
 	if is_instance_valid(plant_cell.plant_in_cell[place_plant_in_cell]):

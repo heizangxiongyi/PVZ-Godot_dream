@@ -187,9 +187,11 @@ func create_plant(plant_type:Global.PlantType, is_imitater:=false, is_plant_star
 			var condition_pre_plant :ResourcePlantCondition = Global.get_plant_info(Global.AllPrePlantPurple[plant_type], Global.PlantInfoAttribute.PlantConditionResource)
 			if is_instance_valid(plant_in_cell[condition_pre_plant.place_plant_in_cell]):
 				var pre_plant = plant_in_cell[condition_pre_plant.place_plant_in_cell]
-				purple_pre_plant_was_sleeping = pre_plant.is_sleeping
-				purple_pre_plant_was_being_woken_up = pre_plant.is_being_woken_up
-				pre_plant.character_death_disappear()
+				## 由植物条件决定是否取代前置（猫尾草种水盆上时保留水盆）
+				if plant_condition.should_replace_pre_plant(pre_plant):
+					purple_pre_plant_was_sleeping = pre_plant.is_sleeping
+					purple_pre_plant_was_being_woken_up = pre_plant.is_being_woken_up
+					pre_plant.character_death_disappear()
 				#await get_tree().process_frame
 		else:
 			## 非紫卡 如果该位置已经存在植物,返回
