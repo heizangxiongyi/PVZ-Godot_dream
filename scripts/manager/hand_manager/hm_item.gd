@@ -28,6 +28,8 @@ enum E_HmItemStatus{
 }
 var curr_hm_item_status := E_HmItemStatus.Null
 
+## 正在施肥大招中的植物（防止重复施肥）
+var _ultimate_plants := {}
 ## 当前鼠标所在格子
 var curr_plant_cell :PlantCell
 
@@ -377,6 +379,9 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 				plant = real_phonograph.get_first_highlighted_plant()
 	if plant == null or not is_instance_valid(plant):
 		return true
+	## 大招期间肥料放不上去，相当于空地自动弹回
+	if curr_hm_item_status == E_HmItemStatus.Fertilizer and _ultimate_plants.has(plant):
+		return true
 	_play_decor_anim(plant)
 	return true
 
@@ -436,8 +441,13 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 				player_water.stop()
 		E_HmItemStatus.Fertilizer:
 			## 花园原版：动画不循环，0.2秒后播放施肥声(12dB)，等动画结束
-			anim_lib.play("ALL_ANIMS")
+
 			## 肥料放上去的那一刻立即触发粒子
+			## 大招期间禁止再次施肥
+			if _ultimate_plants.has(plant):
+				return
+			_ultimate_plants[plant] = true
+			anim_lib.play("ALL_ANIMS")
 			var particles = _spawn_fertilizer_particles(plant)
 			## 肥料按下去那一刻同时进入高能高亮
 			_apply_high_energy(plant)
@@ -534,6 +544,7 @@ func _fertilizer_ultimate(plant:Plant000Base, particles:GPUParticles2D) -> void:
 		if anim_tree != null:
 			anim_tree.set(attack_comp.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 		await get_tree().create_timer(attack_comp.attack_cd / 20.0).timeout
+	_ultimate_plants.erase(plant)
 	## 大招结束：恢复原速、停止粒子、恢复高亮
 	if anim_tree != null and is_instance_valid(plant):
 		anim_tree.set("parameters/TimeScale/scale", original_speed)
@@ -558,6 +569,7 @@ func _fertilizer_ultimate_sunflower(plant:Plant000Base, particles:GPUParticles2D
 	tween.tween_method(func(val): body.set_other_color(BodyCharacter.E_ChangeColors.CreateSunColor, val), Color(2, 2, 2), Color(1, 1, 1), 0.5)
 	## 等待产出动画结束
 	await get_tree().create_timer(1.0).timeout
+	_ultimate_plants.erase(plant)
 	## 大招结束：清理粒子和高亮
 	if is_instance_valid(particles):
 		particles.emitting = false
