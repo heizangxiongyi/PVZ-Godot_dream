@@ -164,5 +164,7 @@ func grap_in_pool(target_zombie:Zombie000Base):
 
 ## 水草死亡时释放僵尸
 func character_death():
-	_release_grabbed_zombie()
+	## 只在水盆定住模式下释放僵尸；普通拖下水模式让 GrapComponent 留在僵尸身上完成秒杀
+	if _is_grap_hold_mode:
+		_release_grabbed_zombie()
 	super()
