@@ -117,7 +117,11 @@ func mouse_enter(plant_cell:PlantCell):
 				## 猫尾草特判：被南瓜罩着时，只能先看到南瓜
 				if _is_cattail_plant(plant_be_shovel_look) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
 					plant_be_shovel_look = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
-				plant_be_shovel_look.be_shovel_look()
+				## 大招期间不高亮、不能铲除
+				if _ultimate_plants.has(plant_be_shovel_look):
+					plant_be_shovel_look = null
+				else:
+					plant_be_shovel_look.be_shovel_look()
 		E_HmItemStatus.Glove:
 			## 还没拿起植物时，悬停预览可以搬的植物
 			if glove_plant == null:
@@ -126,19 +130,19 @@ func mouse_enter(plant_cell:PlantCell):
 					## 猫尾草特判：被南瓜罩着时，悬停预览只能显示南瓜
 					if _is_cattail_plant(curr_plant) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
 						curr_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
-					glove_look_plant = curr_plant
-					glove_look_plant.be_shovel_look()
+					## 大招期间不高亮、不能拿起
+					if not _ultimate_plants.has(curr_plant):
+						glove_look_plant = curr_plant
+						glove_look_plant.be_shovel_look()
 			else:
 				_glove_update_cell_shadow(plant_cell)
 		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
 			var _decor_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 			if is_instance_valid(_decor_plant):
-				decor_look_plant = _decor_plant
-				decor_look_plant.be_shovel_look()
-
-
-## 鼠标移出cell
-@warning_ignore("unused_parameter")
+				## 大招期间不高亮、不能使用
+				if not _ultimate_plants.has(_decor_plant):
+					decor_look_plant = _decor_plant
+					decor_look_plant.be_shovel_look()
 func mouse_exit(plant_cell:PlantCell):
 	curr_plant_cell = null
 
@@ -162,29 +166,42 @@ func mouse_exit(plant_cell:PlantCell):
 
 
 
+## 判断植物是否正在施肥大招中
+func _is_plant_in_ultimate(plant:Plant000Base) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+	return _ultimate_plants.has(plant)
+
 ## 点击铲掉植物
 @warning_ignore("unused_parameter")
 func click_cell(plant_cell:PlantCell) -> bool:
 	match curr_hm_item_status:
 		E_HmItemStatus.Shovel:
-			## 如果有被铲子关注的植物
+			## 大招期间不能铲除
+			if plant_be_shovel_look and _ultimate_plants.has(plant_be_shovel_look):
+				return true
 			if plant_be_shovel_look:
 				SoundManager.play_other_SFX("plant2")
 				plant_be_shovel_look.be_shovel_kill()
 				return true
 			return true
 		E_HmItemStatus.Glove:
-			## 第一次点击拿起植物，第二次点击放下植物
 			if glove_plant == null:
+				## 大招期间不能拿起
+				var pick_plant = plant_cell.return_plant_be_shovel_look()
+				if _is_plant_in_ultimate(pick_plant):
+					return true
 				_glove_pick_up(plant_cell)
 				return false
 			else:
 				return _glove_click_target_cell(plant_cell)
 		E_HmItemStatus.WateringCan, E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+			## 大招期间不能使用装饰道具
+			var decor_plant = plant_cell.return_plant_be_shovel_look()
+			if _is_plant_in_ultimate(decor_plant):
+				return true
 			return _decor_item_click_cell(plant_cell)
 	return false
-
-
 ## 退出当前状态
 func exit_status():
 	curr_hm_item_status = E_HmItemStatus.Null
@@ -382,6 +399,11 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 	## 大招期间肥料放不上去，相当于空地自动弹回
 	if curr_hm_item_status == E_HmItemStatus.Fertilizer and _ultimate_plants.has(plant):
 		return true
+	## 缠绕水草在水中且正在攻击时（同归于尽中），不能喂肥料
+	if curr_hm_item_status == E_HmItemStatus.Fertilizer and plant.plant_type == Global.PlantType.P020TangleKelp:
+		var kelp = plant as Plant020Tanglekelp
+		if kelp != null and not kelp._is_in_water_basin() and kelp._attack_disabled_by_grap:
+			return true
 	_play_decor_anim(plant)
 	return true
 
@@ -455,6 +477,7 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			match plant.plant_type:
 				Global.PlantType.P001PeaShooterSingle: _fertilizer_ultimate(plant, particles)
 				Global.PlantType.P002SunFlower: _fertilizer_ultimate_sunflower(plant, particles)
+				Global.PlantType.P020TangleKelp: _fertilizer_ultimate_tangle_kelp(plant, particles)
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
 			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
@@ -486,7 +509,7 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 	if not is_instance_valid(plant):
 		return null
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower:
+	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower and plant.plant_type != Global.PlantType.P020TangleKelp:
 		return null
 	var particles := GPUParticles2D.new()
 	particles.amount = 38
@@ -505,7 +528,10 @@ func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 	material.gravity = Vector3(0, 0, 0)
 	particles.process_material = material
 	plant.get_parent().add_child(particles)
-	particles.global_position = plant.global_position + Vector2(0, -35)
+	var particle_y_offset := -35.0
+	if plant.plant_type == Global.PlantType.P020TangleKelp:
+		particle_y_offset = -25.0
+	particles.global_position = plant.global_position + Vector2(0, particle_y_offset)
 	particles.emitting = true
 	return particles
 
@@ -513,7 +539,7 @@ func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 func _apply_high_energy(plant:Plant000Base) -> void:
 	if not is_instance_valid(plant):
 		return
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower:
+	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower and plant.plant_type != Global.PlantType.P020TangleKelp:
 		return
 	plant.modulate = Color(1.5, 1.5, 1.5, 1)
 
@@ -593,3 +619,15 @@ func _spawn_big_sun(marker:Marker2D) -> void:
 	new_sun.spawn_sun_tween.tween_subtween(tween)
 	new_sun.spawn_sun_tween.tween_property(new_sun, "position:x", randf_range(-30, 30), 0.9).as_relative()
 	new_sun.spawn_sun_tween.finished.connect(new_sun.on_sun_tween_finished)
+
+## 缠绕水草施肥大招：只有粒子+高亮，持续5秒后结束（水盆里可重复触发）
+func _fertilizer_ultimate_tangle_kelp(plant:Plant000Base, particles:GPUParticles2D) -> void:
+	if not is_instance_valid(plant):
+		return
+	## 持续5秒后清理粒子和高亮
+	await get_tree().create_timer(5.0).timeout
+	_ultimate_plants.erase(plant)
+	if is_instance_valid(particles):
+		particles.emitting = false
+		particles.queue_free()
+	_restore_high_energy(plant)
