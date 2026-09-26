@@ -9,9 +9,33 @@ class_name CardSlotNorm
 ## 出战卡槽节点
 @onready var card_slot_battle: CardSlotBattle = $CardSlotBattle
 
+## 关卡数据引用
+var game_para: ResourceLevelData
+
+## 蘑菇类植物（白天需咖啡豆唤醒）
+const MUSHROOM_TYPES:Array[Global.PlantType] = [
+	Global.PlantType.P009PuffShroom,
+	Global.PlantType.P010SunShroom,
+	Global.PlantType.P011FumeShroom,
+	Global.PlantType.P013HypnoShroom,
+	Global.PlantType.P014ScaredyShroom,
+	Global.PlantType.P015IceShroom,
+	Global.PlantType.P016DoomShroom,
+	Global.PlantType.P025SeaShroom,
+	Global.PlantType.P032MagnetShroom,
+	Global.PlantType.P043GloomShroom,
+]
+## 需要水盆才能种的水生植物
+const WATER_BASIN_REQUIRED_TYPES:Array[Global.PlantType] = [
+	Global.PlantType.P020TangleKelp,
+	Global.PlantType.P025SeaShroom,
+	Global.PlantType.P044Cattail,
+]
+
 
 ## 初始化出战卡槽，管理器调用
 func init_card_slot_norm(game_para:ResourceLevelData):
+	self.game_para = game_para
 	## 调试：夜晚/迷雾/屋顶关卡开局阳光改为 5000，方便测试
 	var start_sun := game_para.start_sun
 	if not game_para.is_day or game_para.game_sences == Global.MainScenes.MainGameRoof:
@@ -31,6 +55,8 @@ func init_card_slot_norm(game_para:ResourceLevelData):
 	## 初始化预选卡
 	if game_para.pre_choosed_card_list_plant or game_para.pre_choosed_card_list_zombie:
 		init_pre_choosed_card(game_para.pre_choosed_card_list_plant, game_para.pre_choosed_card_list_zombie)
+	## 初始化选卡灰化状态
+	_refresh_candidate_card_state()
 
 # 重选上次卡片
 func _on_re_card_button_pressed() -> void:
@@ -111,6 +137,13 @@ func _on_card_click(card:Card):
 	if Global.main_game.main_game_progress != MainGameManager.E_MainGameProgress.CHOOSE_CARD\
 		and Global.main_game.main_game_progress != MainGameManager.E_MainGameProgress.RE_CHOOSE_CARD:
 		return
+	## 被灰化禁用的卡片不可选（buzzer音量放大2倍）
+	if card.has_meta("choosing_disabled"):
+		var _sfx_buzzer = SoundManager.SFXOtherMap[&"buzzer"]
+		var _player_buzzer = SoundManager.play_sfx_with_pool(_sfx_buzzer)
+		if _player_buzzer:
+			_player_buzzer.volume_db = 6.0
+		return
 	SoundManager.play_other_SFX("tap")
 	# 如果card被选择，取消选取，后面的card向前移动
 	if card.is_choosed_pre_card:
@@ -120,6 +153,7 @@ func _on_card_click(card:Card):
 		for i in range(card_idx, card_slot_battle.curr_cards.size()):
 			move_card_to(card_slot_battle.curr_cards[i], card_slot_battle.cards_placeholder[i])
 		move_card_to(card, card.card_candidate_container)
+		_refresh_candidate_card_state()
 
 	## 如果没被选取，放在最后一位
 	else:
@@ -130,6 +164,7 @@ func _on_card_click(card:Card):
 			card.is_choosed_pre_card = true
 			card_slot_battle.curr_cards.append(card)
 			move_card_to(card, card_slot_battle.cards_placeholder[card_slot_battle.curr_cards.size()-1])
+			_refresh_candidate_card_state()
 
 ## 游戏选卡阶段时，模仿者卡片被点击
 func _on_imitater_card_click(card:Card):
@@ -214,6 +249,51 @@ func move_card_slot_candidate(is_appeal:bool):
 		tween.tween_property(card_slot_candidate, "position",Vector2(0, 615.0), 0.2) # 时间可以改短点
 
 	await tween.finished
+
+## 判断某植物是否已被选中
+func _is_plant_choosed(plant_type:Global.PlantType) -> bool:
+	for card in card_slot_battle.curr_cards:
+		if card.card_plant_type == plant_type:
+			return true
+	return false
+
+## 判断当前关卡是否有水（泳池/迷雾）
+func _level_has_water() -> bool:
+	return game_para.game_BG == ResourceLevelData.GameBg.Pool \
+		or game_para.game_BG == ResourceLevelData.GameBg.Fog
+
+## 刷新所有候选卡片的灰化状态
+func _refresh_candidate_card_state():
+	var has_coffee: bool = _is_plant_choosed(Global.PlantType.P036CoffeeBean)
+	var has_water_basin: bool = _is_plant_choosed(Global.PlantType.P063WaterBasin)
+	var level_has_water: bool = _level_has_water()
+
+	for card_id in card_slot_candidate.all_card_candidate_containers_plant:
+		var container: CardCandidateContainer = card_slot_candidate.all_card_candidate_containers_plant[card_id]
+		var card: Card = container.card
+		## 已选中的卡片不灰化
+		if card.is_choosed_pre_card:
+			card.modulate = Color.WHITE
+			card.remove_meta("choosing_disabled")
+			continue
+		var plant_type: Global.PlantType = card.card_plant_type
+		var disabled := false
+		## 规则1：白天关卡未选咖啡豆 → 蘑菇灰化
+		if game_para.is_day and not has_coffee and MUSHROOM_TYPES.has(plant_type):
+			disabled = true
+		## 规则2：无水关卡 → 荷叶灰化
+		if not level_has_water and plant_type == Global.PlantType.P017LilyPad:
+			disabled = true
+		## 规则3：无水关卡且未选水盆 → 水生植物灰化（有水关卡可直接种水里，不需水盆）
+		if not level_has_water and not has_water_basin and WATER_BASIN_REQUIRED_TYPES.has(plant_type):
+			disabled = true
+
+		if disabled:
+			card.modulate = Color(0.4, 0.4, 0.4)
+			card.set_meta("choosing_disabled", true)
+		else:
+			card.modulate = Color.WHITE
+			card.remove_meta("choosing_disabled")
 
 ## 移动待选卡槽（出现或隐藏）
 func move_card_slot_battle(is_appeal:bool, appeal_time:= 0.2):

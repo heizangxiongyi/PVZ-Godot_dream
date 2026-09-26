@@ -60,23 +60,31 @@ func click_glove():
 
 func click_watering_can():
 	curr_hm_item_status = E_HmItemStatus.WateringCan
-	real_watering_can.change_is_using(true)
-	ui_watering_can.hide_icon()
+	if is_instance_valid(real_watering_can):
+		real_watering_can.change_is_using(true)
+	if is_instance_valid(ui_watering_can):
+		ui_watering_can.hide_icon()
 
 func click_fertilizer():
 	curr_hm_item_status = E_HmItemStatus.Fertilizer
-	real_fertilizer.change_is_using(true)
-	ui_fertilizer.hide_icon()
+	if is_instance_valid(real_fertilizer):
+		real_fertilizer.change_is_using(true)
+	if is_instance_valid(ui_fertilizer):
+		ui_fertilizer.hide_icon()
 
 func click_bug_spray():
 	curr_hm_item_status = E_HmItemStatus.BugSpray
-	real_bug_spray.change_is_using(true)
-	ui_bug_spray.hide_icon()
+	if is_instance_valid(real_bug_spray):
+		real_bug_spray.change_is_using(true)
+	if is_instance_valid(ui_bug_spray):
+		ui_bug_spray.hide_icon()
 
 func click_phonograph():
 	curr_hm_item_status = E_HmItemStatus.Phonograph
-	real_phonograph.change_is_using(true)
-	ui_phonograph.hide_icon()
+	if is_instance_valid(real_phonograph):
+		real_phonograph.change_is_using(true)
+	if is_instance_valid(ui_phonograph):
+		ui_phonograph.hide_icon()
 
 func item_process() -> void:
 	## 手套拿起植物后由 real_glove 跟随鼠标显示
@@ -195,14 +203,22 @@ func exit_status():
 	_glove_cancel()
 	real_glove.change_is_using(false)
 	ui_glove.ui_glove_appear()
-	real_watering_can.change_is_using(false)
-	real_fertilizer.change_is_using(false)
-	real_bug_spray.change_is_using(false)
-	real_phonograph.change_is_using(false)
-	ui_watering_can.show_icon()
-	ui_fertilizer.show_icon()
-	ui_bug_spray.show_icon()
-	ui_phonograph.show_icon()
+	if is_instance_valid(real_watering_can):
+		real_watering_can.change_is_using(false)
+	if is_instance_valid(real_fertilizer):
+		real_fertilizer.change_is_using(false)
+	if is_instance_valid(real_bug_spray):
+		real_bug_spray.change_is_using(false)
+	if is_instance_valid(real_phonograph):
+		real_phonograph.change_is_using(false)
+	if is_instance_valid(ui_watering_can):
+		ui_watering_can.show_icon()
+	if is_instance_valid(ui_fertilizer):
+		ui_fertilizer.show_icon()
+	if is_instance_valid(ui_bug_spray):
+		ui_bug_spray.show_icon()
+	if is_instance_valid(ui_phonograph):
+		ui_phonograph.show_icon()
 
 #region 手套搬移植物
 
