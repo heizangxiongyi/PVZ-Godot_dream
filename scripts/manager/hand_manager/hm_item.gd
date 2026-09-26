@@ -439,6 +439,8 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			anim_lib.play("ALL_ANIMS")
 			## 肥料放上去的那一刻立即触发粒子
 			_spawn_fertilizer_particles(plant)
+			## 肥料按下去那一刻同时进入高能高亮
+			_apply_high_energy(plant)
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
 			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
@@ -446,8 +448,6 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 				player_fert.volume_db = 25.0
 			## 用独立定时器在动画结束后触发粒子，避免async被exit_status中断
 			await anim_lib.animation_finished
-			## 动画结束后进入高能高亮（原色×1.1，持续20秒）
-			_apply_high_energy(plant)
 		E_HmItemStatus.BugSpray:
 			## 花园原版：动画循环，立即播放杀虫声(18dB)，等声音结束
 			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
