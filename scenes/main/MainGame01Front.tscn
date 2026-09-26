@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://c1w2cmehilec8"]
+[gd_scene load_steps=11 format=3 uid="uid://c1w2cmehilec8"]
 
 [ext_resource type="PackedScene" uid="uid://b2soejmoqi7wd" path="res://scenes/main/MainGame00Base.tscn" id="1_aymxe"]
 [ext_resource type="PackedScene" uid="uid://brnfbv2sxv2qh" path="res://scenes/ui/plant_cell.tscn" id="2_awllt"]
@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_bottle.png" id="32_bug"]
 [ext_resource type="Texture2D" path="res://assets/image/garden/Phonograph.png" id="33_phono"]
 [ext_resource type="Texture2D" uid="uid://47ixd5hsddft5" path="res://assets/image/ui/ui_card/ShovelBank.png" id="34_bank"]
+[ext_resource type="Texture2D" uid="uid://ce3i1wwcjdw7q" path="res://assets/reanim/ZenGarden_bugspray_trigger.png" id="35_trigger"]
 
 [node name="MainGame" instance=ExtResource("1_aymxe")]
 game_para = ExtResource("2_mevug")
@@ -1068,7 +1069,7 @@ position = Vector2(-5, -4)
 texture = ExtResource("30_water")
 
 [node name="FertilizerBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
-position = Vector2(15, 210)
+position = Vector2(15, 192)
 texture = ExtResource("34_bank")
 
 [node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/FertilizerBtn"]
@@ -1076,15 +1077,19 @@ position = Vector2(-5, -4)
 texture = ExtResource("31_fert")
 
 [node name="BugSprayBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
-position = Vector2(15, 300)
+position = Vector2(15, 264)
 texture = ExtResource("34_bank")
 
-[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/BugSprayBtn"]
+[node name="Trigger" type="TextureRect" parent="GardenToolsUI/ToolsContainer/BugSprayBtn"]
+position = Vector2(8, 7)
+texture = ExtResource("35_trigger")
+
+[node name="Bottle" type="TextureRect" parent="GardenToolsUI/ToolsContainer/BugSprayBtn"]
 position = Vector2(14, 1)
 texture = ExtResource("32_bug")
 
 [node name="PhonographBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
-position = Vector2(15, 390)
+position = Vector2(15, 336)
 texture = ExtResource("34_bank")
 
 [node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/PhonographBtn"]
