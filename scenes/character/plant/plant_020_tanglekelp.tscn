@@ -83,7 +83,7 @@ _data = {
 }
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ytogi"]
-size = Vector2(240, 5)
+size = Vector2(150, 5)
 
 [node name="Plant020Tanglekelp" node_paths=PackedStringArray("node2d_detect_in_slope") instance=ExtResource("1_jhhqw")]
 script = ExtResource("2_emppc")

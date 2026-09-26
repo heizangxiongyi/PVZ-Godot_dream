@@ -20,6 +20,12 @@ var _attack_disabled_by_grap: bool = false
 @onready var detect_component: DetectComponent = $DetectComponent
 @onready var animation_tree: AnimationTree = $AnimationTree
 @onready var rocks: Node2D = $GrapComponent/Rocks
+@onready var detect_collision: CollisionShape2D = $DetectComponent/Area2D/CollisionShape2D
+
+func _ready():
+	super()
+	# 确保节点准备好后再更新一次检测范围（init_plant 在 _ready 前执行，此时 onready 变量还是 null）
+	_update_detect_range()
 
 
 func init_plant(plant_init_para: Dictionary) -> void:
@@ -49,6 +55,19 @@ func _apply_water_basin_offset():
 	elif not should_offset and _is_offset_applied:
 		position -= WATER_BASIN_OFFSET
 		_is_offset_applied = false
+	# 水盆里攻击范围左右各120，水里左右各75
+	_update_detect_range()
+
+## 动态切换普通攻击检测范围
+func _update_detect_range():
+	if detect_collision == null:
+		return
+	var new_shape = RectangleShape2D.new()
+	if _is_in_water_basin():
+		new_shape.size = Vector2(240, 5)
+	else:
+		new_shape.size = Vector2(150, 5)
+	detect_collision.shape = new_shape
 
 ## 检测是否种在水盆上
 func _is_in_water_basin() -> bool:
