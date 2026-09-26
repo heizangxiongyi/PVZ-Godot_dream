@@ -631,8 +631,8 @@ func _fertilizer_ultimate_tangle_kelp(plant:Plant000Base, particles:GPUParticles
 		## 大招时长1秒（后续可调）
 		await get_tree().create_timer(1.0).timeout
 	else:
-		## 水中模式：只有粒子+高亮，持续5秒
-		await get_tree().create_timer(5.0).timeout
+		## 水中模式：随机拉5个水中僵尸下水，自身不死
+		await kelp.water_fertilizer_ultimate()
 	## 统一清理粒子和高亮
 	_ultimate_plants.erase(plant)
 	if is_instance_valid(particles):

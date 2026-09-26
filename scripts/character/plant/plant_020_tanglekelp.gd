@@ -13,6 +13,8 @@ var _grabbed_zombies: Array[Zombie000Base] = []
 var _grap_components: Array[GrapComponent] = []
 ## 是否处于水盆定住模式（抓住僵尸后不拖下水）
 var _is_grap_hold_mode: bool = false
+## 是否处于水中大招期间（禁止普通攻击）
+var _is_water_ultimate_active: bool = false
 ## 攻击组件是否因抓住僵尸而被禁用
 var _attack_disabled_by_grap: bool = false
 
@@ -154,6 +156,9 @@ func ready_norm_signal_connect():
 func start_grap_zombie():
 	if _is_grap_hold_mode:
 		return
+	# 水中大招期间禁止普通攻击
+	if _is_water_ultimate_active:
+		return
 	## 水盆模式下已有束缚僵尸时不主动攻击
 	if _is_in_water_basin() and _grabbed_zombies.size() >= 1:
 		return
@@ -234,6 +239,31 @@ func fertilizer_ultimate() -> bool:
 	for zombie in targets:
 		_grab_zombie_in_basin(zombie)
 	return true
+
+## 水中施肥大招：从所有水中僵尸里随机抽5个拉下水，自身不死
+func water_fertilizer_ultimate() -> void:
+	_is_water_ultimate_active = true
+	# 收集所有脚下地形是水的僵尸
+	var water_zombies: Array[Zombie000Base] = []
+	var zombie_manager = Global.main_game.zombie_manager
+	for row in zombie_manager.all_zombies_2d:
+		for zombie in row:
+			if is_instance_valid(zombie) and zombie.curr_zombie_row_type == Global.ZombieRowType.Pool:
+				water_zombies.append(zombie)
+	# 随机打乱，取前5个
+	water_zombies.shuffle()
+	var count: int = min(5, water_zombies.size())
+	for i in range(count):
+		var zombie = water_zombies[i]
+		if not is_instance_valid(zombie):
+			continue
+		# 每个僵尸复制一个 GrapComponent 负责拉下水（drag_to_pool=true）
+		var new_grap: GrapComponent = grap_component.duplicate()
+		add_child(new_grap)
+		new_grap.activate_it_to_grap_zombie(zombie, true)
+	# 等待拉下水动画完成后结束大招锁
+	await get_tree().create_timer(1.5).timeout
+	_is_water_ultimate_active = false
 
 ## 水草死亡时释放僵尸
 func character_death():
