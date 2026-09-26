@@ -469,6 +469,7 @@ script = ExtResource("63_glove")
 unique_name_in_owner = true
 visible = false
 script = ExtResource("70_decor_script")
+use_multi_highlight = true
 
 [node name="Reticle" type="Sprite2D" parent="CanvasLayerTemp/RealWateringCan"]
 position = Vector2(0, 12)

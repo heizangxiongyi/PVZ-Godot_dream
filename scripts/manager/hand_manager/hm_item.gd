@@ -46,6 +46,8 @@ var glove_plant_cell:PlantCell
 var glove_carried_visual:Node2D
 ## 目标格子上的半透明虚影
 var glove_cell_shadow:Node2D
+## 当前装饰道具（肥料/杀虫剂/音乐盒）悬停预览的植物
+var decor_look_plant:Plant000Base
 
 
 func click_shovel():
@@ -118,6 +120,11 @@ func mouse_enter(plant_cell:PlantCell):
 					glove_look_plant.be_shovel_look()
 			else:
 				_glove_update_cell_shadow(plant_cell)
+		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+			var _decor_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
+			if is_instance_valid(_decor_plant):
+				decor_look_plant = _decor_plant
+				decor_look_plant.be_shovel_look()
 
 
 ## 鼠标移出cell
@@ -138,6 +145,10 @@ func mouse_exit(plant_cell:PlantCell):
 			if is_instance_valid(glove_look_plant):
 				glove_look_plant.be_shovel_look_end()
 				glove_look_plant = null
+		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+			if is_instance_valid(decor_look_plant):
+				decor_look_plant.be_shovel_look_end()
+				decor_look_plant = null
 
 
 
@@ -177,6 +188,9 @@ func exit_status():
 	if is_instance_valid(glove_look_plant):
 		glove_look_plant.be_shovel_look_end()
 	glove_look_plant = null
+	if is_instance_valid(decor_look_plant):
+		decor_look_plant.be_shovel_look_end()
+	decor_look_plant = null
 
 	_glove_cancel()
 	real_glove.change_is_using(false)
@@ -318,6 +332,17 @@ func _glove_clear_carried():
 func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 	var plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 	if plant == null or not is_instance_valid(plant):
+		## 当前格子没植物，从装饰道具碰撞圈的高亮列表里取第一个
+		match curr_hm_item_status:
+			E_HmItemStatus.WateringCan:
+				plant = real_watering_can.get_first_highlighted_plant()
+			E_HmItemStatus.Fertilizer:
+				plant = real_fertilizer.get_first_highlighted_plant()
+			E_HmItemStatus.BugSpray:
+				plant = real_bug_spray.get_first_highlighted_plant()
+			E_HmItemStatus.Phonograph:
+				plant = real_phonograph.get_first_highlighted_plant()
+	if plant == null or not is_instance_valid(plant):
 		return true
 	_play_decor_anim(plant)
 	return true
@@ -338,7 +363,20 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 	var item: Node2D = item_scene.instantiate()
 	item.set_script(null)
 	plant.get_parent().add_child(item)
-	item.global_position = plant.global_position
+	## 位置对齐花园原版：肥料/杀虫剂/音乐盒用植物格子+固定偏移，浇水壶在当前水壶位置原地播放
+	match curr_hm_item_status:
+		E_HmItemStatus.Fertilizer:
+			if is_instance_valid(plant.plant_cell):
+				item.global_position = plant.plant_cell.global_position + Vector2(40, 10)
+		E_HmItemStatus.BugSpray:
+			if is_instance_valid(plant.plant_cell):
+				item.global_position = plant.plant_cell.global_position + Vector2(70, 20)
+		E_HmItemStatus.Phonograph:
+			if is_instance_valid(plant.plant_cell):
+				item.global_position = plant.plant_cell.global_position + Vector2(66, 70)
+		E_HmItemStatus.WateringCan:
+			## 多高亮时原地播放，位置取点击前水壶所在位置
+			item.global_position = real_watering_can.global_position
 	item.visible = true
 	if item.has_node("Body"):
 		item.get_node("Body").visible = true
