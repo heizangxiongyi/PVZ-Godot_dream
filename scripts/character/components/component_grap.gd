@@ -40,7 +40,6 @@ func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
 
 		var tween:Tween = create_tween()
 		tween.tween_property(zombie.body, "position", zombie.body.position + Vector2(0, 100), 1)
-		tween.tween_property(zombie.body, "position", zombie.body.position + Vector2(0, 100), 0.5)
 		await tween.finished
 
 		zombie.queue_free()
