@@ -190,6 +190,7 @@ func _on_imitater_card_click(card:Card):
 		await move_card_to(card, card_slot_candidate.card_imitater)
 		card.reparent(card.card_candidate_container, false)
 		card_slot_candidate.imitater_be_choosed_cancel()
+		_refresh_candidate_card_state()
 
 	## 如果没被选取，放在最后一位
 	else:
@@ -203,6 +204,7 @@ func _on_imitater_card_click(card:Card):
 			card.reparent(card_slot_candidate.card_imitater, false)
 			move_card_to(card, card_slot_battle.cards_placeholder[card_slot_battle.curr_cards.size()-1])
 			card_slot_candidate.imitater_be_choosed()
+			_refresh_candidate_card_state()
 
 
 ## 移动card到目标点位置
@@ -274,6 +276,9 @@ func _refresh_candidate_card_state():
 	var has_coffee: bool = _is_plant_choosed(Global.PlantType.P036CoffeeBean)
 	var has_water_basin: bool = _is_plant_choosed(Global.PlantType.P063WaterBasin)
 	var level_has_water: bool = _level_has_water()
+	print("[DEBUG] _refresh: has_coffee=", has_coffee, " has_water_basin=", has_water_basin, " curr_cards_size=", card_slot_battle.curr_cards.size())
+	for _c in card_slot_battle.curr_cards:
+		print("  [DEBUG] curr_card: plant_type=", _c.card_plant_type, " is_imitater=", _c.is_imitater)
 
 	for card_id in card_slot_candidate.all_card_candidate_containers_plant:
 		var container: CardCandidateContainer = card_slot_candidate.all_card_candidate_containers_plant[card_id]
