@@ -329,6 +329,23 @@ func _glove_clear_carried():
 #endregion
 
 ## 装饰道具点击格子：有植物播放动画（连续使用），无植物收回
+## 点击空白处（格子缝隙/草坪外）时，尝试从高亮列表取植物执行装饰动作
+func try_click_empty() -> bool:
+	var plant: Plant000Base = null
+	match curr_hm_item_status:
+		E_HmItemStatus.WateringCan:
+			plant = real_watering_can.get_first_highlighted_plant()
+		E_HmItemStatus.Fertilizer:
+			plant = real_fertilizer.get_first_highlighted_plant()
+		E_HmItemStatus.BugSpray:
+			plant = real_bug_spray.get_first_highlighted_plant()
+		E_HmItemStatus.Phonograph:
+			plant = real_phonograph.get_first_highlighted_plant()
+	if plant == null or not is_instance_valid(plant):
+		return false
+	_play_decor_anim(plant)
+	return true
+
 func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 	var plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 	if plant == null or not is_instance_valid(plant):

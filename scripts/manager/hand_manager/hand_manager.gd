@@ -183,5 +183,10 @@ func _input(event):
 		## 右键点击 或左鍵点击空白
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed or\
 		event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not curr_plant_cell:
+			## 装饰道具点击空白时，若有高亮植物则执行动作并收回，而非取消
+			if curr_hm_status == E_HandManagerStatus.Item and event.button_index == MOUSE_BUTTON_LEFT:
+				if hm_item.try_click_empty():
+					curr_hm_status = E_HandManagerStatus.Null
+					return
 			SoundManager.play_other_SFX("tap2")
 			curr_hm_status = E_HandManagerStatus.Null
