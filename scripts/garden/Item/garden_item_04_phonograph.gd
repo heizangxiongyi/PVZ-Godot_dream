@@ -25,7 +25,7 @@ func use_it():
 	var sfx = SoundManager.SFXOtherMap[&"phonograph"]
 	Phonograph.current_player = SoundManager.play_sfx_with_pool(sfx)
 	if Phonograph.current_player:
-		Phonograph.current_player.volume_db = 0.0
+		Phonograph.current_player.volume_db = 6.0
 
 	var music_length = sfx.get_length()
 	await get_tree().create_timer(music_length).timeout

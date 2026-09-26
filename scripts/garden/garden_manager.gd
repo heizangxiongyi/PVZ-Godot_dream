@@ -89,6 +89,7 @@ var curr_bg := []
 func _ready() -> void:
 	## bgm
 	SoundManager.play_bgm(bgm)
+	SoundManager.bgm_play.volume_db = -1.0
 	SoundManager.bgm_play.finished.connect(_on_garden_bgm_finished)
 	Global.coin_value_label = coin_bank_bank
 

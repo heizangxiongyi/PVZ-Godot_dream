@@ -14,6 +14,7 @@ func _ready() -> void:
 
 	SoundManager.setup_ui_start_menu_sound(self)
 	SoundManager.play_bgm(bgm)
+	SoundManager.bgm_play.volume_db = 12.0
 
 	Global.time_scale = 1.0
 	Engine.time_scale = Global.time_scale
