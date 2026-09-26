@@ -441,6 +441,8 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			_spawn_fertilizer_particles(plant)
 			## 肥料按下去那一刻同时进入高能高亮
 			_apply_high_energy(plant)
+			## 肥料大招：连续发射30颗豆子
+			_fertilizer_ultimate(plant)
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
 			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
@@ -514,3 +516,29 @@ func _apply_high_energy(plant:Plant000Base) -> void:
 func _restore_high_energy(plant:Plant000Base) -> void:
 	if is_instance_valid(plant):
 		plant.modulate = Color(1, 1, 1, 1)
+
+## 肥料大招：豌豆射手连续发射30颗豆子（每隔0.05秒一颗）
+func _fertilizer_ultimate(plant:Plant000Base) -> void:
+	if not is_instance_valid(plant):
+		return
+	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
+		return
+	var attack_comp = plant.get_node_or_null("AttackComponent")
+	if attack_comp == null:
+		return
+	var anim_tree = attack_comp.animation_tree
+	## 保存原速，大招期间整体2倍速
+	var original_speed := 1.0
+	if anim_tree != null:
+		original_speed = anim_tree.get("parameters/TimeScale/scale")
+		anim_tree.set("parameters/TimeScale/scale", original_speed * 20.0)
+	## 播放10次攻击动画，间隔也缩短一半
+	for i in range(30):
+		if not is_instance_valid(plant) or not is_instance_valid(attack_comp):
+			return
+		if anim_tree != null:
+			anim_tree.set(attack_comp.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+		await get_tree().create_timer(attack_comp.attack_cd / 20.0).timeout
+	## 大招结束恢复原速
+	if anim_tree != null and is_instance_valid(plant):
+		anim_tree.set("parameters/TimeScale/scale", original_speed)
