@@ -442,7 +442,9 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			## 肥料按下去那一刻同时进入高能高亮
 			_apply_high_energy(plant)
 			## 肥料大招：连续发射30颗豆子
-			_fertilizer_ultimate(plant, particles)
+			match plant.plant_type:
+				Global.PlantType.P001PeaShooterSingle: _fertilizer_ultimate(plant, particles)
+				Global.PlantType.P002SunFlower: _fertilizer_ultimate_sunflower(plant, particles)
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
 			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
@@ -474,7 +476,7 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 	if not is_instance_valid(plant):
 		return null
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
+	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower:
 		return null
 	var particles := GPUParticles2D.new()
 	particles.amount = 38
@@ -501,7 +503,7 @@ func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 func _apply_high_energy(plant:Plant000Base) -> void:
 	if not is_instance_valid(plant):
 		return
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
+	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower:
 		return
 	plant.modulate = Color(1.5, 1.5, 1.5, 1)
 
@@ -539,3 +541,43 @@ func _fertilizer_ultimate(plant:Plant000Base, particles:GPUParticles2D) -> void:
 		particles.emitting = false
 		particles.queue_free()
 	_restore_high_energy(plant)
+
+## 向日葵施肥大招：产出一枚二倍大、面额300的阳光，动画结束后清理粒子和高亮
+func _fertilizer_ultimate_sunflower(plant:Plant000Base, particles:GPUParticles2D) -> void:
+	if not is_instance_valid(plant):
+		return
+	var create_sun_comp = plant.get_node_or_null("CreateSunComponent")
+	if create_sun_comp == null:
+		return
+	var body = plant.body
+	var marker = create_sun_comp.marker_2d_create_sun
+	## 发光动画（0.5s）→ 产出大阳光 → 恢复（0.5s）
+	var tween = plant.create_tween()
+	tween.tween_method(func(val): body.set_other_color(BodyCharacter.E_ChangeColors.CreateSunColor, val), Color(1, 1, 1), Color(2, 2, 2), 0.5)
+	tween.tween_callback(func(): _spawn_big_sun(marker))
+	tween.tween_method(func(val): body.set_other_color(BodyCharacter.E_ChangeColors.CreateSunColor, val), Color(2, 2, 2), Color(1, 1, 1), 0.5)
+	## 等待产出动画结束
+	await get_tree().create_timer(1.0).timeout
+	## 大招结束：清理粒子和高亮
+	if is_instance_valid(particles):
+		particles.emitting = false
+		particles.queue_free()
+	_restore_high_energy(plant)
+
+## 产出一枚二倍大、面额300的阳光
+func _spawn_big_sun(marker:Marker2D) -> void:
+	SoundManager.play_character_SFX(&"Throw1")
+	var new_sun:Sun = SceneRegistry.SUN.instantiate()
+	new_sun.init_sun(300, Global.main_game.suns.to_local(marker.global_position))
+	Global.main_game.suns.add_child(new_sun)
+	## _ready里会按面额自动算scale(300/25=12倍)，延后覆盖为1.1倍
+	new_sun.call_deferred("set", "scale", Vector2(2, 2))
+	## 下落动画（照搬原版）
+	var tween = new_sun.create_tween()
+	tween.tween_property(new_sun, "position:y", -15, 0.3).as_relative().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(new_sun, "position:y", 45, 0.6).as_relative().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	new_sun.spawn_sun_tween = get_tree().create_tween()
+	new_sun.spawn_sun_tween.set_parallel()
+	new_sun.spawn_sun_tween.tween_subtween(tween)
+	new_sun.spawn_sun_tween.tween_property(new_sun, "position:x", randf_range(-30, 30), 0.9).as_relative()
+	new_sun.spawn_sun_tween.finished.connect(new_sun.on_sun_tween_finished)
