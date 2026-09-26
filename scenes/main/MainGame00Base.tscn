@@ -1,4 +1,4 @@
-[gd_scene load_steps=73 format=3 uid="uid://b2soejmoqi7wd"]
+[gd_scene load_steps=79 format=3 uid="uid://b2soejmoqi7wd"]
 
 [ext_resource type="Script" uid="uid://c7dr2016dfdoo" path="res://scripts/manager/main_game_manager.gd" id="1_7dde3"]
 [ext_resource type="Script" uid="uid://b2rst408m72au" path="res://scripts/manager/hand_manager/hand_manager.gd" id="3_acpf0"]
@@ -59,6 +59,12 @@
 [ext_resource type="Script" path="res://scripts/ui/card/glove_in_ui.gd" id="62_glove"]
 [ext_resource type="Script" path="res://scripts/main_game_item/real_glove.gd" id="63_glove"]
 [ext_resource type="Texture2D" uid="uid://d4lqo87x72hwx" path="res://assets/image/garden/Zen_GardenGlove.png" id="64_glove"]
+[ext_resource type="Script" path="res://scripts/main_game_item/real_decor_item.gd" id="70_decor_script"]
+[ext_resource type="Texture2D" path="res://assets/image/garden/WateringCanGold.png" id="71_water"]
+[ext_resource type="Texture2D" path="res://assets/image/garden/Fertilizer.png" id="72_fert"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_bottle.png" id="73_bottle"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_trigger.png" id="74_trigger"]
+[ext_resource type="Texture2D" path="res://assets/image/garden/Phonograph.png" id="75_phono"]
 [ext_resource type="Script" uid="uid://bkaiiq5qsbt5j" path="res://scripts/main_game_item/level_info.gd" id="46_y1sge"]
 [ext_resource type="FontFile" uid="uid://dqb8lum530s2f" path="res://assets/fonts/方正少儿_GBK.ttf" id="48_27j16"]
 [ext_resource type="Script" uid="uid://5unqafehbil7" path="res://scripts/fx/other_effect/canvas_layer_effect.gd" id="51_qfhda"]
@@ -458,6 +464,41 @@ texture = ExtResource("64_glove")
 centered = false
 offset = Vector2(-30, -45)
 script = ExtResource("63_glove")
+[node name="RealWateringCan" type="Node2D" parent="CanvasLayerTemp"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("70_decor_script")
+
+[node name="Sprite" type="Sprite2D" parent="CanvasLayerTemp/RealWateringCan"]
+texture = ExtResource("71_water")
+
+[node name="RealFertilizer" type="Node2D" parent="CanvasLayerTemp"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("70_decor_script")
+
+[node name="Sprite" type="Sprite2D" parent="CanvasLayerTemp/RealFertilizer"]
+texture = ExtResource("72_fert")
+
+[node name="RealBugSpray" type="Node2D" parent="CanvasLayerTemp"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("70_decor_script")
+
+[node name="Bottle" type="Sprite2D" parent="CanvasLayerTemp/RealBugSpray"]
+texture = ExtResource("73_bottle")
+
+[node name="Trigger" type="Sprite2D" parent="CanvasLayerTemp/RealBugSpray"]
+position = Vector2(-6, 6)
+texture = ExtResource("74_trigger")
+
+[node name="RealPhonograph" type="Node2D" parent="CanvasLayerTemp"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("70_decor_script")
+
+[node name="Sprite" type="Sprite2D" parent="CanvasLayerTemp/RealPhonograph"]
+texture = ExtResource("75_phono")
 
 [node name="CanvasLayerEffect" type="CanvasLayer" parent="."]
 layer = 30

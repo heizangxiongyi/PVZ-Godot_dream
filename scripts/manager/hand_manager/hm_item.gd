@@ -6,13 +6,25 @@ class_name HM_Item
 @onready var real_shovel: RealShovel = %RealShovel
 @onready var ui_glove: UIGlove = %UIGlove
 @onready var real_glove: RealGlove = %RealGlove
+@onready var real_watering_can: RealDecorItem = %RealWateringCan
+@onready var real_fertilizer: RealDecorItem = %RealFertilizer
+@onready var real_bug_spray: RealDecorItem = %RealBugSpray
+@onready var real_phonograph: RealDecorItem = %RealPhonograph
+@onready var ui_watering_can: GardenDecorButton = %WateringCanBtn
+@onready var ui_fertilizer: GardenDecorButton = %FertilizerBtn
+@onready var ui_bug_spray: GardenDecorButton = %BugSprayBtn
+@onready var ui_phonograph: GardenDecorButton = %PhonographBtn
 @onready var temporary_character: Node2D = %TemporaryCharacter
 
 ## 手持道具状态
 enum E_HmItemStatus{
 	Null,
 	Shovel,
-	Glove
+	Glove,
+	WateringCan,
+	Fertilizer,
+	BugSpray,
+	Phonograph
 }
 var curr_hm_item_status := E_HmItemStatus.Null
 
@@ -43,6 +55,26 @@ func click_shovel():
 func click_glove():
 	curr_hm_item_status = E_HmItemStatus.Glove
 	real_glove.change_is_using(true)
+
+func click_watering_can():
+	curr_hm_item_status = E_HmItemStatus.WateringCan
+	real_watering_can.change_is_using(true)
+	ui_watering_can.hide_icon()
+
+func click_fertilizer():
+	curr_hm_item_status = E_HmItemStatus.Fertilizer
+	real_fertilizer.change_is_using(true)
+	ui_fertilizer.hide_icon()
+
+func click_bug_spray():
+	curr_hm_item_status = E_HmItemStatus.BugSpray
+	real_bug_spray.change_is_using(true)
+	ui_bug_spray.hide_icon()
+
+func click_phonograph():
+	curr_hm_item_status = E_HmItemStatus.Phonograph
+	real_phonograph.change_is_using(true)
+	ui_phonograph.hide_icon()
 
 func item_process() -> void:
 	## 手套拿起植物后由 real_glove 跟随鼠标显示
@@ -125,6 +157,8 @@ func click_cell(plant_cell:PlantCell) -> bool:
 				return false
 			else:
 				return _glove_click_target_cell(plant_cell)
+		E_HmItemStatus.WateringCan, E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+			return _decor_item_click_cell(plant_cell)
 	return false
 
 
@@ -144,6 +178,14 @@ func exit_status():
 	_glove_cancel()
 	real_glove.change_is_using(false)
 	ui_glove.ui_glove_appear()
+	real_watering_can.change_is_using(false)
+	real_fertilizer.change_is_using(false)
+	real_bug_spray.change_is_using(false)
+	real_phonograph.change_is_using(false)
+	ui_watering_can.show_icon()
+	ui_fertilizer.show_icon()
+	ui_bug_spray.show_icon()
+	ui_phonograph.show_icon()
 
 #region 手套搬移植物
 
@@ -269,3 +311,36 @@ func _glove_clear_carried():
 
 #endregion
 
+## 装饰道具点击格子：有植物播放动画（连续使用），无植物收回
+func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
+	var plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
+	if plant == null or not is_instance_valid(plant):
+		return true
+	_play_decor_anim(plant)
+	return true
+
+## 在植物位置播放花园道具的使用动画（纯装饰，无增益）
+func _play_decor_anim(plant:Plant000Base) -> void:
+	var scene_path := ""
+	match curr_hm_item_status:
+		E_HmItemStatus.WateringCan: scene_path = "res://scenes/garden/01_wateringcan.tscn"
+		E_HmItemStatus.Fertilizer: scene_path = "res://scenes/garden/02_fertilizer.tscn"
+		E_HmItemStatus.BugSpray: scene_path = "res://scenes/garden/03_bugspray.tscn"
+		E_HmItemStatus.Phonograph: scene_path = "res://scenes/garden/04_phonograph.tscn"
+	if scene_path == "":
+		return
+	var item_scene = load(scene_path)
+	if item_scene == null:
+		return
+	var item: Node2D = item_scene.instantiate()
+	item.set_script(null)
+	plant.get_parent().add_child(item)
+	item.global_position = plant.global_position
+	item.visible = true
+	if item.has_node("Body"):
+		item.get_node("Body").visible = true
+	var anim_lib: AnimationPlayer = item.get_node_or_null("AnimLib") as AnimationPlayer
+	if anim_lib:
+		anim_lib.play("ALL_ANIMS")
+		await anim_lib.animation_finished
+	item.queue_free()

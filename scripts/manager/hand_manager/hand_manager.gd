@@ -26,6 +26,10 @@ func _ready() -> void:
 	EventBus.subscribe("main_game_click_card", _click_card)
 	EventBus.subscribe("main_game_click_shovel", _click_shovel)
 	EventBus.subscribe("main_game_click_glove", _click_glove)
+	EventBus.subscribe("main_game_click_watering_can", _click_watering_can)
+	EventBus.subscribe("main_game_click_fertilizer", _click_fertilizer)
+	EventBus.subscribe("main_game_click_bug_spray", _click_bug_spray)
+	EventBus.subscribe("main_game_click_phonograph", _click_phonograph)
 
 func _process(_delta: float) -> void:
 	match curr_hm_status:
@@ -89,6 +93,49 @@ func _click_glove() -> void:
 	curr_hm_status = E_HandManagerStatus.Item
 	hm_item.click_glove()
 	## 如果当前在植物格子中
+	if curr_plant_cell:
+		_on_cell_mouse_enter(curr_plant_cell)
+func _click_watering_can() -> void:
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.WateringCan:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
+	SoundManager.play_other_SFX("tap2")
+	curr_hm_status = E_HandManagerStatus.Item
+	hm_item.click_watering_can()
+	if curr_plant_cell:
+		_on_cell_mouse_enter(curr_plant_cell)
+
+func _click_fertilizer() -> void:
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.Fertilizer:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
+	SoundManager.play_other_SFX("tap2")
+	curr_hm_status = E_HandManagerStatus.Item
+	hm_item.click_fertilizer()
+	if curr_plant_cell:
+		_on_cell_mouse_enter(curr_plant_cell)
+
+func _click_bug_spray() -> void:
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.BugSpray:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
+	SoundManager.play_other_SFX("tap2")
+	curr_hm_status = E_HandManagerStatus.Item
+	hm_item.click_bug_spray()
+	if curr_plant_cell:
+		_on_cell_mouse_enter(curr_plant_cell)
+
+func _click_phonograph() -> void:
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.Phonograph:
+		SoundManager.play_other_SFX("tap2")
+		curr_hm_status = E_HandManagerStatus.Null
+		return
+	SoundManager.play_other_SFX("tap2")
+	curr_hm_status = E_HandManagerStatus.Item
+	hm_item.click_phonograph()
 	if curr_plant_cell:
 		_on_cell_mouse_enter(curr_plant_cell)
 
