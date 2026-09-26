@@ -174,8 +174,8 @@ func _grab_zombie_in_basin(zombie: Zombie000Base):
 	_grabbed_zombies.append(zombie)
 	_is_grap_hold_mode = true
 	animation_tree.active = false
-	# 攻击动画带上根部小石子
-	rocks.visible = true
+	# 攻击动画带上小石子：复制体里的那份才是真正显示的（会跟着移到僵尸身上）
+	new_grap.get_node("Rocks").visible = true
 	## 束缚僵尸（定住不拖下水）
 	new_grap.activate_it_to_grap_zombie(zombie, false)
 	## 监听僵尸死亡
