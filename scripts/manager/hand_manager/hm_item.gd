@@ -339,6 +339,9 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 	item.visible = true
 	if item.has_node("Body"):
 		item.get_node("Body").visible = true
+	## 隐藏花园工具的金色准星圈（纯装饰动画不需要）
+	if item.has_node("ZenGoldToolReticleResult"):
+		item.get_node("ZenGoldToolReticleResult").visible = false
 	var anim_lib: AnimationPlayer = item.get_node_or_null("AnimLib") as AnimationPlayer
 	if anim_lib:
 		anim_lib.play("ALL_ANIMS")
