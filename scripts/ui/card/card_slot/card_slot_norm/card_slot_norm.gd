@@ -172,6 +172,13 @@ func _on_imitater_card_click(card:Card):
 	if Global.main_game.main_game_progress != MainGameManager.E_MainGameProgress.CHOOSE_CARD\
 		and Global.main_game.main_game_progress != MainGameManager.E_MainGameProgress.RE_CHOOSE_CARD:
 		return
+	## 被灰化禁用的模仿者卡片不可选
+	if card.has_meta("choosing_disabled"):
+		var _sfx_buzzer = SoundManager.SFXOtherMap[&"buzzer"]
+		var _player_buzzer = SoundManager.play_sfx_with_pool(_sfx_buzzer)
+		if _player_buzzer:
+			_player_buzzer.volume_db = 6.0
+		return
 	SoundManager.play_other_SFX("tap")
 	# 如果card被选择，取消选取，后面的card向前移动
 	if card.is_choosed_pre_card:
@@ -294,6 +301,29 @@ func _refresh_candidate_card_state():
 		else:
 			card.modulate = Color.WHITE
 			card.remove_meta("choosing_disabled")
+
+	## 模仿者候选卡同样遵守选卡灰化逻辑
+	for card_id in card_slot_candidate.all_card_candidate_containers_plant_imitater:
+		var container_im: CardCandidateContainer = card_slot_candidate.all_card_candidate_containers_plant_imitater[card_id]
+		var card_im: Card = container_im.card
+		if card_im.is_choosed_pre_card:
+			card_im.modulate = Color.WHITE
+			card_im.remove_meta("choosing_disabled")
+			continue
+		var plant_type_im: Global.PlantType = card_im.card_plant_type
+		var disabled_im := false
+		if game_para.is_day and not has_coffee and MUSHROOM_TYPES.has(plant_type_im):
+			disabled_im = true
+		if not level_has_water and plant_type_im == Global.PlantType.P017LilyPad:
+			disabled_im = true
+		if not level_has_water and not has_water_basin and WATER_BASIN_REQUIRED_TYPES.has(plant_type_im):
+			disabled_im = true
+		if disabled_im:
+			card_im.modulate = Color(0.4, 0.4, 0.4)
+			card_im.set_meta("choosing_disabled", true)
+		else:
+			card_im.modulate = Color.WHITE
+			card_im.remove_meta("choosing_disabled")
 
 ## 移动待选卡槽（出现或隐藏）
 func move_card_slot_battle(is_appeal:bool, appeal_time:= 0.2):
