@@ -145,6 +145,9 @@ func card_slot_update_main_game():
 	if is_shovel:
 		card_slot_root.ui_shovel.visible = true
 		card_slot_root.ui_glove.visible = true
+		var _curr_scene = get_tree().current_scene
+		if _curr_scene and _curr_scene.has_node("GardenToolsUI/ToolsContainer"):
+			_curr_scene.get_node("GardenToolsUI/ToolsContainer").visible = true
 
 ## 待选卡槽卡槽消失
 func card_slot_disappear_choose():

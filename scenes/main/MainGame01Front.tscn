@@ -1,9 +1,14 @@
-[gd_scene load_steps=5 format=3 uid="uid://c1w2cmehilec8"]
+[gd_scene load_steps=10 format=3 uid="uid://c1w2cmehilec8"]
 
 [ext_resource type="PackedScene" uid="uid://b2soejmoqi7wd" path="res://scenes/main/MainGame00Base.tscn" id="1_aymxe"]
 [ext_resource type="PackedScene" uid="uid://brnfbv2sxv2qh" path="res://scenes/ui/plant_cell.tscn" id="2_awllt"]
 [ext_resource type="Resource" uid="uid://n4ag8qfqegwh" path="res://resources/level_date_resource/mode_adventure/adventure_01_day_test.tres" id="2_mevug"]
 [ext_resource type="Script" uid="uid://bkeu6j2ek3su7" path="res://scripts/main_game_item/zombies_row.gd" id="4_mevug"]
+[ext_resource type="Texture2D" path="res://assets/image/garden/WateringCanGold.png" id="30_water"]
+[ext_resource type="Texture2D" path="res://assets/image/garden/Fertilizer.png" id="31_fert"]
+[ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_bottle.png" id="32_bug"]
+[ext_resource type="Texture2D" path="res://assets/image/garden/Phonograph.png" id="33_phono"]
+[ext_resource type="Texture2D" uid="uid://47ixd5hsddft5" path="res://assets/image/ui/ui_card/ShovelBank.png" id="34_bank"]
 
 [node name="MainGame" instance=ExtResource("1_aymxe")]
 game_para = ExtResource("2_mevug")
@@ -1047,3 +1052,41 @@ position = Vector2(950, 554)
 
 [node name="DetectComponentGlobal" parent="." index="16"]
 visible = false
+[node name="GardenToolsUI" type="CanvasLayer" parent="." index="17"]
+layer = 10
+
+[node name="ToolsContainer" type="Control" parent="GardenToolsUI"]
+visible = false
+groups = ["garden_tools_ui"]
+
+[node name="WateringCanBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
+position = Vector2(15, 120)
+texture = ExtResource("34_bank")
+
+[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/WateringCanBtn"]
+position = Vector2(-5, -4)
+texture = ExtResource("30_water")
+
+[node name="FertilizerBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
+position = Vector2(15, 210)
+texture = ExtResource("34_bank")
+
+[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/FertilizerBtn"]
+position = Vector2(-5, -4)
+texture = ExtResource("31_fert")
+
+[node name="BugSprayBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
+position = Vector2(15, 300)
+texture = ExtResource("34_bank")
+
+[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/BugSprayBtn"]
+position = Vector2(14, 1)
+texture = ExtResource("32_bug")
+
+[node name="PhonographBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
+position = Vector2(15, 390)
+texture = ExtResource("34_bank")
+
+[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/PhonographBtn"]
+position = Vector2(1, 2)
+texture = ExtResource("33_phono")
