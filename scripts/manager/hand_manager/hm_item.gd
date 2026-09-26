@@ -438,11 +438,11 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			## 花园原版：动画不循环，0.2秒后播放施肥声(12dB)，等动画结束
 			anim_lib.play("ALL_ANIMS")
 			## 肥料放上去的那一刻立即触发粒子
-			_spawn_fertilizer_particles(plant)
+			var particles = _spawn_fertilizer_particles(plant)
 			## 肥料按下去那一刻同时进入高能高亮
 			_apply_high_energy(plant)
 			## 肥料大招：连续发射30颗豆子
-			_fertilizer_ultimate(plant)
+			_fertilizer_ultimate(plant, particles)
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
 			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
@@ -470,20 +470,16 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			await get_tree().create_timer(sfx_phono.get_length()).timeout
 	item.queue_free()
 
-## 施肥后在植物位置创建花园同款粒子效果（仅豌豆射手）
-func _spawn_fertilizer_particles(plant:Plant000Base) -> void:
+## 施肥后创建粒子（仅豌豆射手），返回引用由大招结束时清理
+func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 	if not is_instance_valid(plant):
-		return
-	## 只给豌豆射手做
+		return null
 	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
-		return
-	## 动态创建GPUParticles2D，配置照搬花园花盆
+		return null
 	var particles := GPUParticles2D.new()
 	particles.amount = 38
 	particles.texture = load("res://assets/image/particles/Glow_particle2.png")
-	particles.position = Vector2(0, -101)
 	particles.z_index = -1
-	## 粒子材质
 	var material := ParticleProcessMaterial.new()
 	material.particle_flag_disable_z = true
 	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
@@ -496,29 +492,26 @@ func _spawn_fertilizer_particles(plant:Plant000Base) -> void:
 	material.radial_velocity_max = 30.0
 	material.gravity = Vector3(0, 0, 0)
 	particles.process_material = material
-	## 加到植物的父节点，位置对齐植物
 	plant.get_parent().add_child(particles)
 	particles.global_position = plant.global_position + Vector2(0, -35)
 	particles.emitting = true
-	## 3秒后自动释放
-	get_tree().create_timer(20.0).timeout.connect(particles.queue_free, CONNECT_ONE_SHOT)
+	return particles
 
-## 施肥后进入高能高亮状态（仅豌豆射手，原色×1.1，持续20秒）
+## 施肥后进入高能高亮（仅豌豆射手，原色×1.5），由大招结束时恢复
 func _apply_high_energy(plant:Plant000Base) -> void:
 	if not is_instance_valid(plant):
 		return
 	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
 		return
 	plant.modulate = Color(1.5, 1.5, 1.5, 1)
-	get_tree().create_timer(20.0).timeout.connect(_restore_high_energy.bind(plant), CONNECT_ONE_SHOT)
 
-## 20秒后恢复原色
+## 恢复原色
 func _restore_high_energy(plant:Plant000Base) -> void:
 	if is_instance_valid(plant):
 		plant.modulate = Color(1, 1, 1, 1)
 
-## 肥料大招：豌豆射手连续发射30颗豆子（每隔0.05秒一颗）
-func _fertilizer_ultimate(plant:Plant000Base) -> void:
+## 肥料大招：20倍速30次攻击，结束后统一清理粒子和高亮
+func _fertilizer_ultimate(plant:Plant000Base, particles:GPUParticles2D) -> void:
 	if not is_instance_valid(plant):
 		return
 	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
@@ -527,18 +520,22 @@ func _fertilizer_ultimate(plant:Plant000Base) -> void:
 	if attack_comp == null:
 		return
 	var anim_tree = attack_comp.animation_tree
-	## 保存原速，大招期间整体2倍速
 	var original_speed := 1.0
 	if anim_tree != null:
 		original_speed = anim_tree.get("parameters/TimeScale/scale")
 		anim_tree.set("parameters/TimeScale/scale", original_speed * 20.0)
-	## 播放10次攻击动画，间隔也缩短一半
 	for i in range(30):
 		if not is_instance_valid(plant) or not is_instance_valid(attack_comp):
+			if is_instance_valid(particles): particles.queue_free()
+			_restore_high_energy(plant)
 			return
 		if anim_tree != null:
 			anim_tree.set(attack_comp.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 		await get_tree().create_timer(attack_comp.attack_cd / 20.0).timeout
-	## 大招结束恢复原速
+	## 大招结束：恢复原速、停止粒子、恢复高亮
 	if anim_tree != null and is_instance_valid(plant):
 		anim_tree.set("parameters/TimeScale/scale", original_speed)
+	if is_instance_valid(particles):
+		particles.emitting = false
+		particles.queue_free()
+	_restore_high_energy(plant)
