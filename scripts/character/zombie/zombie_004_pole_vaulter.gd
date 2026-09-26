@@ -7,6 +7,8 @@ class_name Zombie004PoleVaulter
 @export var is_jumping := false
 var is_jump_stop := false
 var jump_stop_postion :Vector2
+## 是否已经跳过一次（杆子已用）
+var has_jumped := false
 
 ## 监测到脑子
 var is_detect_brain:=false
@@ -40,6 +42,7 @@ func jump_start():
 ## 僵尸跳跃结束,跳跃组件信号发射调用
 func jump_end():
 	is_jumping = false
+	has_jumped = true
 	jump_component.disable_component(ComponentNormBase.E_IsEnableFactor.Jump)
 
 ## 僵尸跳跃后摇结束
@@ -61,3 +64,13 @@ func _on_jump_detect_brain():
 ## 撑杆跳落地后需2帧让影子等节点归位，再被水草抓取
 func get_grap_delay_frames() -> int:
 	return 2
+
+## 从水草束缚中释放：已跳过的僵尸强制切换到跳完后慢走动画（杆子已用）
+func be_free_from_grap():
+	super()
+	if has_jumped and anim_component is AnimComponentNorm:
+		var at: AnimationTree = anim_component.animation_tree
+		at.active = true
+		var playback = at.get("parameters/StateMachine/playback")
+		if playback != null:
+			playback.travel("Zombie_polevaulter_walk")

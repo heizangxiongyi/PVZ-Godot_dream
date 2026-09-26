@@ -3,10 +3,14 @@ class_name Plant020Tanglekelp
 
 ## 种在水盆上时的位置偏移（往上5像素）
 const WATER_BASIN_OFFSET := Vector2(0, -5)
+## 3×3范围的x方向半宽（约1.5格，格子宽约80）
+const GRAB_RANGE_HALF_WIDTH := 120.0
 
 var _is_offset_applied: bool = false
-## 水盆模式下被定住的僵尸
-var _grabbed_zombie: Zombie000Base = null
+## 水盆模式下被定住的僵尸数组
+var _grabbed_zombies: Array[Zombie000Base] = []
+## 对应的 GrapComponent 副本数组
+var _grap_components: Array[GrapComponent] = []
 ## 是否处于水盆定住模式（抓住僵尸后不拖下水）
 var _is_grap_hold_mode: bool = false
 ## 攻击组件是否因抓住僵尸而被禁用
@@ -51,7 +55,7 @@ func _is_in_water_basin() -> bool:
 	var down_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Down]
 	return down_plant != null and down_plant.plant_type == Global.PlantType.P063WaterBasin
 
-## 把 GrapComponent 从僵尸身上移回水草
+## 把原始 GrapComponent 从僵尸身上移回水草
 func _return_grap_component():
 	if is_instance_valid(grap_component):
 		if grap_component.get_parent() != null:
@@ -62,7 +66,8 @@ func _return_grap_component():
 ## 重置抓僵尸状态（恢复动画、清理引用）
 func _reset_grap_state():
 	rocks.visible = false
-	_grabbed_zombie = null
+	_grabbed_zombies.clear()
+	_grap_components.clear()
 	_is_grap_hold_mode = false
 	animation_tree.active = true
 
@@ -72,26 +77,19 @@ func _resume_attack_if_needed():
 		blink_component.enable_component(ComponentNormBase.E_IsEnableFactor.Attack)
 		_attack_disabled_by_grap = false
 
-## 安全断开被定僵尸的死亡信号
-func _disconnect_zombie_death():
-	if _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
-		var sig = _grabbed_zombie.hp_component.signal_hp_component_death
-		if sig.is_connected(_on_grabbed_zombie_death):
-			sig.disconnect(_on_grabbed_zombie_death)
-
-## 主动释放被定住的僵尸（水草死亡/被拿起时调用）
+## 主动释放所有被定住的僵尸（水草死亡/被拿起时调用）
 func _release_grabbed_zombie():
 	if _is_grap_hold_mode:
-		var z = _grabbed_zombie
-		_disconnect_zombie_death()
-		if z != null and is_instance_valid(z):
-			## 让还活着的僵尸恢复自由
-			z.be_free_from_grap()
-		_return_grap_component()
+		for zombie in _grabbed_zombies:
+			if is_instance_valid(zombie):
+				zombie.be_free_from_grap()
+		for grap in _grap_components:
+			if is_instance_valid(grap):
+				grap.queue_free()
 		_reset_grap_state()
 		_resume_attack_if_needed()
 	else:
-		## 普通拖下水模式：GrapComponent 可能在僵尸身上，移回（水草即将销毁，无害）
+		## 普通拖下水模式：原始 GrapComponent 可能在僵尸身上，移回（水草即将销毁，无害）
 		_return_grap_component()
 
 ## 抓取在延迟阶段中止（目标提前消失），没有活僵尸要释放，直接复位
@@ -102,65 +100,120 @@ func _on_grap_aborted():
 func _abort_grap():
 	if not _is_grap_hold_mode:
 		return
-	_disconnect_zombie_death()
-	_return_grap_component()
+	for grap in _grap_components:
+		if is_instance_valid(grap):
+			grap.queue_free()
 	_reset_grap_state()
 	_resume_attack_if_needed()
 
-## 被定住的僵尸死亡时，水草恢复自由；僵尸走两步再倒下（不啃植物）
-func _on_grabbed_zombie_death():
+## 被定住的僵尸死亡时，从数组移除；所有僵尸死光后水草恢复自由
+func _on_grabbed_zombie_death(zombie: Zombie000Base):
 	if not _is_grap_hold_mode:
 		return
-	var z = _grabbed_zombie
-	_disconnect_zombie_death()
-	# 先把 GrapComponent 移回水草，避免僵尸死亡时被一起释放
-	_return_grap_component()
-	if z != null and is_instance_valid(z):
-		# 恢复行走，走两步后 is_death 自动触发倒下（detect 已禁用不会啃植物）
-		z.force_play_death_anim()
-	_reset_grap_state()
-	_resume_attack_if_needed()
+	var idx = _grabbed_zombies.find(zombie)
+	if idx < 0:
+		return
+	_grabbed_zombies.remove_at(idx)
+	var grap = _grap_components[idx]
+	_grap_components.remove_at(idx)
+	if is_instance_valid(grap):
+		grap.queue_free()
+	if is_instance_valid(zombie):
+		## 恢复行走，走两步后 is_death 自动触发倒下（detect 已禁用不会啃植物）
+		zombie.force_play_death_anim()
+	## 如果所有僵尸都死了，恢复攻击能力
+	if _grabbed_zombies.is_empty():
+		_reset_grap_state()
+		_resume_attack_if_needed()
 
 func ready_norm_signal_connect():
 	super()
 	detect_component.signal_can_attack.connect(start_grap_zombie)
 	grap_component.signal_grap_aborted.connect(_on_grap_aborted)
 
-## 开始攻击
+## 开始攻击（主动攻击）
 func start_grap_zombie():
 	if _is_grap_hold_mode:
+		return
+	## 水盆模式下已有束缚僵尸时不主动攻击
+	if _is_in_water_basin() and _grabbed_zombies.size() >= 1:
 		return
 	grap_in_pool(detect_component.enemy_can_be_attacked)
 	blink_component.disable_component(ComponentNormBase.E_IsEnableFactor.Attack)
 	_attack_disabled_by_grap = true
 
 ## 缠住僵尸
-func grap_in_pool(target_zombie:Zombie000Base):
+func grap_in_pool(target_zombie: Zombie000Base):
 	var in_basin := _is_in_water_basin()
 	## 水盆模式：只定住不拖下水
 	if in_basin:
-		grap_component.activate_it_to_grap_zombie(target_zombie, false)
-		_grabbed_zombie = target_zombie
-		_is_grap_hold_mode = true
-		animation_tree.active = false
-		# 攻击动画带上根部小石子
-		rocks.visible = true
-		# 监听僵尸死亡，僵尸死后水草恢复
-		_grabbed_zombie.hp_component.signal_hp_component_death.connect(_on_grabbed_zombie_death)
+		_grab_zombie_in_basin(target_zombie)
 		return
 	## 普通模式：拖下水
 	grap_component.activate_it_to_grap_zombie(target_zombie, true)
 	await get_tree().create_timer(0.3).timeout
 	# 水花
-	var splash:Splash = SceneRegistry.SPLASH.instantiate()
+	var splash: Splash = SceneRegistry.SPLASH.instantiate()
 	plant_cell.add_child(splash)
 	splash.global_position = global_position + Vector2(0, 10)
 
-	var tween:Tween = create_tween()
+	var tween: Tween = create_tween()
 	tween.tween_property(self, "position", position + Vector2(0, 10), 0.5)
 	await tween.finished
 
 	character_death()
+
+## 水盆模式束缚单个僵尸（复制 GrapComponent）
+func _grab_zombie_in_basin(zombie: Zombie000Base):
+	if zombie == null or not is_instance_valid(zombie):
+		return
+	## 复制 GrapComponent
+	var new_grap: GrapComponent = grap_component.duplicate()
+	add_child(new_grap)
+	_grap_components.append(new_grap)
+	_grabbed_zombies.append(zombie)
+	_is_grap_hold_mode = true
+	animation_tree.active = false
+	# 攻击动画带上根部小石子
+	rocks.visible = true
+	## 束缚僵尸（定住不拖下水）
+	new_grap.activate_it_to_grap_zombie(zombie, false)
+	## 监听僵尸死亡
+	zombie.hp_component.signal_hp_component_death.connect(_on_grabbed_zombie_death.bind(zombie))
+
+## 判断僵尸是否已被这株水草束缚
+func _is_zombie_already_grabbed(zombie: Zombie000Base) -> bool:
+	return _grabbed_zombies.has(zombie)
+
+## 获取3×3范围内未被束缚的僵尸
+func _get_zombies_in_3x3_not_grabbed() -> Array[Zombie000Base]:
+	var result: Array[Zombie000Base] = []
+	var kelp_row: int = plant_cell.row_col.x
+	var kelp_x: float = global_position.x
+	var zombie_manager = Global.main_game.zombie_manager
+	for row in range(kelp_row - 1, kelp_row + 2):
+		if row < 0 or row >= zombie_manager.all_zombies_2d.size():
+			continue
+		for zombie in zombie_manager.all_zombies_2d[row]:
+			if not is_instance_valid(zombie):
+				continue
+			## 3×3范围：x方向±120像素（约1.5格）
+			if abs(zombie.global_position.x - kelp_x) <= GRAB_RANGE_HALF_WIDTH:
+				if not _is_zombie_already_grabbed(zombie):
+					result.append(zombie)
+	return result
+
+## 施肥大招（仅水盆模式有效）：3×3范围束缚所有未被束缚的僵尸
+## 返回 true 表示真的束缚了僵尸，false 表示范围内没有可束缚的目标
+func fertilizer_ultimate() -> bool:
+	if not _is_in_water_basin():
+		return false
+	var targets = _get_zombies_in_3x3_not_grabbed()
+	if targets.is_empty():
+		return false
+	for zombie in targets:
+		_grab_zombie_in_basin(zombie)
+	return true
 
 ## 水草死亡时释放僵尸
 func character_death():

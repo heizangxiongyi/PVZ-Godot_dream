@@ -620,12 +620,20 @@ func _spawn_big_sun(marker:Marker2D) -> void:
 	new_sun.spawn_sun_tween.tween_property(new_sun, "position:x", randf_range(-30, 30), 0.9).as_relative()
 	new_sun.spawn_sun_tween.finished.connect(new_sun.on_sun_tween_finished)
 
-## 缠绕水草施肥大招：只有粒子+高亮，持续5秒后结束（水盆里可重复触发）
+## 缠绕水草施肥大招：水盆模式触发3×3束缚，水中模式只有粒子+高亮5秒
 func _fertilizer_ultimate_tangle_kelp(plant:Plant000Base, particles:GPUParticles2D) -> void:
 	if not is_instance_valid(plant):
 		return
-	## 持续5秒后清理粒子和高亮
-	await get_tree().create_timer(5.0).timeout
+	var kelp = plant as Plant020Tanglekelp
+	if kelp != null and kelp._is_in_water_basin():
+		## 水盆模式：触发3×3范围束缚大招
+		kelp.fertilizer_ultimate()
+		## 大招时长1秒（后续可调）
+		await get_tree().create_timer(1.0).timeout
+	else:
+		## 水中模式：只有粒子+高亮，持续5秒
+		await get_tree().create_timer(5.0).timeout
+	## 统一清理粒子和高亮
 	_ultimate_plants.erase(plant)
 	if is_instance_valid(particles):
 		particles.emitting = false
