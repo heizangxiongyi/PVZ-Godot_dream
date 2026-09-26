@@ -25,6 +25,7 @@ func _ready() -> void:
 	EventBus.subscribe("test_change_sun_value", func(value): sun_value = value)
 	EventBus.subscribe("add_sun_value", func(value): sun_value+=value)
 	EventBus.subscribe("update_card_purple_sun_cost", update_card_purple_sun_cost)
+	EventBus.subscribe("refresh_card_ready_state", refresh_all_cards_ready)
 
 
 ## 初始化出战卡槽，管理器调用
@@ -91,3 +92,8 @@ func update_card_purple_sun_cost():
 		if card.is_purple_card and Global.main_game.plant_cell_manager.curr_plant_num.has(card.card_plant_type):
 			card.sun_cost = Global.get_plant_info(card.card_plant_type, Global.PlantInfoAttribute.SunCost) + 50 * Global.main_game.plant_cell_manager.curr_plant_num[card.card_plant_type]
 			card.judge_sun_enough(sun_value)
+
+## 无条件重新判定所有卡片可种植状态（植物种植/移除、模仿者变身后调用）
+func refresh_all_cards_ready():
+	for card:Card in curr_cards:
+		card.judge_card_ready()

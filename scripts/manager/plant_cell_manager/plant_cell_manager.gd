@@ -64,11 +64,13 @@ func signal_connect_plant_cell_with_hand_manager(hand_manager:HandManager):
 func update_plant_info_create(_plant_cell:PlantCell, plant_type:Global.PlantType):
 	curr_plant_num[plant_type] = curr_plant_num.get(plant_type, 0) + 1
 	EventBus.push_event("update_card_purple_sun_cost")
+	EventBus.push_event("refresh_card_ready_state")
 
 ## 更新植物信息(植物死亡)
 func update_plant_info_free(_plant_cell:PlantCell, plant_type:Global.PlantType):
 	curr_plant_num[plant_type] -= 1
 	EventBus.push_event("update_card_purple_sun_cost")
+	EventBus.push_event("refresh_card_ready_state")
 	if curr_plant_num[plant_type] < 0:
 		printerr(plant_type, ":该植物类型数量小于0")
 #endregion
