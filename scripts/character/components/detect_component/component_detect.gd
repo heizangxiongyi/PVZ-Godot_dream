@@ -90,6 +90,8 @@ func disable_component(is_enable_factor:E_IsEnableFactor):
 ## 敌人进入当前区域，若为同一行，当前帧进行判断是否可以攻击
 func _on_area_2d_area_entered(area: Area2D) -> void:
 	var enemy = area.owner
+	if enemy == null:
+		return
 	if is_lane and owner.lane != enemy.lane:
 		return
 	if enemy is Plant000Base:

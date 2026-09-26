@@ -18,6 +18,8 @@ signal signal_cell_delete_tombstone(plant_cell:PlantCell, tombstone:TombStone)
 @onready var button: Button = $Button
 ## 植物碰撞器位置节点
 @onready var plant_area_2d_position: Control = $PlantArea2dPosition
+## 装饰道具（浇水壶等）碰撞检测用的 Area2D
+var _decor_collision_area: Area2D
 
 ## 植物格子类型
 enum PlantCellType{
@@ -105,6 +107,22 @@ func _ready() -> void:
 
 	## 根据格子类型初始化植物种植地形条件
 	init_condition()
+	## 创建装饰道具碰撞检测 Area2D
+	_create_decor_collision_area()
+
+## 创建装饰道具碰撞检测 Area2D（方形，覆盖整个格子，层6=32）
+func _create_decor_collision_area():
+	_decor_collision_area = Area2D.new()
+	_decor_collision_area.collision_layer = 16384
+	_decor_collision_area.collision_mask = 0
+	_decor_collision_area.monitoring = false
+	add_child(_decor_collision_area)
+	var shape_owner = CollisionShape2D.new()
+	var rect = RectangleShape2D.new()
+	rect.size = Vector2(76, 95)
+	shape_owner.shape = rect
+	shape_owner.position = Vector2(38, 47.5)
+	_decor_collision_area.add_child(shape_owner)
 
 ## 根据当前格子类型初始化当前格子状态
 func init_condition():
@@ -581,6 +599,15 @@ func _on_button_mouse_exited() -> void:
 
 func is_mouse_in_ui(control_node: Control) -> bool:
 	return control_node.get_rect().has_point(control_node.get_local_mouse_position())
+
+## 返回格子里最上层的植物（Norm>Shell>Float>Down），用于装饰道具碰撞高亮
+func return_top_plant() -> Plant000Base:
+	if get_curr_plant_num() == 0:
+		return null
+	for _place in [Global.PlacePlantInCell.Norm, Global.PlacePlantInCell.Shell, Global.PlacePlantInCell.Float, Global.PlacePlantInCell.Down]:
+		if is_instance_valid(plant_in_cell[_place]):
+			return plant_in_cell[_place]
+	return null
 
 ## 返回当前被铲子威胁的植物
 func return_plant_be_shovel_look():

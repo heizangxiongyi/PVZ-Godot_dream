@@ -38,8 +38,6 @@ var curr_shovel_look_plant_num:int = 0
 
 ## 当前手套悬停预览的植物
 var glove_look_plant:Plant000Base
-## 当前装饰道具悬停预览的植物
-var decor_look_plant:Plant000Base
 ## 当前手套拿起的植物
 var glove_plant:Plant000Base
 ## 手套拿起植物所在格子
@@ -120,11 +118,7 @@ func mouse_enter(plant_cell:PlantCell):
 					glove_look_plant.be_shovel_look()
 			else:
 				_glove_update_cell_shadow(plant_cell)
-		E_HmItemStatus.WateringCan, E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
-			var _decor_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
-			if is_instance_valid(_decor_plant):
-				decor_look_plant = _decor_plant
-				decor_look_plant.be_shovel_look()
+
 
 ## 鼠标移出cell
 @warning_ignore("unused_parameter")
@@ -144,10 +138,7 @@ func mouse_exit(plant_cell:PlantCell):
 			if is_instance_valid(glove_look_plant):
 				glove_look_plant.be_shovel_look_end()
 				glove_look_plant = null
-		E_HmItemStatus.WateringCan, E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
-			if is_instance_valid(decor_look_plant):
-				decor_look_plant.be_shovel_look_end()
-				decor_look_plant = null
+
 
 
 ## 点击铲掉植物
@@ -186,9 +177,7 @@ func exit_status():
 	if is_instance_valid(glove_look_plant):
 		glove_look_plant.be_shovel_look_end()
 	glove_look_plant = null
-	if is_instance_valid(decor_look_plant):
-		decor_look_plant.be_shovel_look_end()
-	decor_look_plant = null
+
 	_glove_cancel()
 	real_glove.change_is_using(false)
 	ui_glove.ui_glove_appear()
