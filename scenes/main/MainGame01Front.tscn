@@ -1077,6 +1077,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 flat = true
+focus_mode = 0
 mouse_default_cursor_shape = 2
 
 [node name="FertilizerBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
@@ -1095,6 +1096,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 flat = true
+focus_mode = 0
 mouse_default_cursor_shape = 2
 
 [node name="BugSprayBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
@@ -1117,6 +1119,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 flat = true
+focus_mode = 0
 mouse_default_cursor_shape = 2
 
 [node name="PhonographBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
@@ -1135,6 +1138,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 flat = true
+focus_mode = 0
 mouse_default_cursor_shape = 2
 
 [connection signal="pressed" from="GardenToolsUI/ToolsContainer/WateringCanBtn/Button" to="GardenToolsUI/ToolsContainer/WateringCanBtn" method="_on_button_pressed"]
