@@ -142,7 +142,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_1 and event.shift_pressed:
 			spawn_debug_zombies_last_columns()
 		if event.keycode == KEY_2 and event.shift_pressed:
-			spawn_debug_zombie_column(Global.ZombieType.Z004PoleVaulter)
+			spawn_debug_zombie_column(Global.ZombieType.Z024Gargantuar)
 		if event.keycode == KEY_3 and event.shift_pressed:
 			spawn_debug_bucket_column()
 		if event.keycode == KEY_4 and event.shift_pressed:

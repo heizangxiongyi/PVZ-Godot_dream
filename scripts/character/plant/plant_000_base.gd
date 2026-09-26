@@ -41,6 +41,8 @@ func on_take_out_plant_cell(_plant_cell: PlantCell):
 var is_being_woken_up:bool = false
 ## 是否被模仿者锁定（不可搬运/铲除）
 var is_locked_by_imitater := false
+## 施肥大招期间无敌（不掉血、不被秒杀）
+var is_ultimate_invincible := false
 ## 是否在花园水族馆
 @export var is_garden_aquarium := false
 
@@ -173,6 +175,8 @@ func be_bungi()->Node2D:
 ## attack_value:伤害
 ## attack_zombie:攻击的僵尸
 func be_zombie_eat(attack_value:int, _attack_zombie:Zombie000Base):
+	if is_ultimate_invincible:
+		return
 	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, true, false)
 
 ## 被僵尸啃食一次发光
@@ -185,8 +189,21 @@ func be_zombie_eat_once(attack_zombie:Zombie000Base):
 func _be_zombie_eat_once_special(_attack_zombie:Zombie000Base):
 	pass
 
+## 被压扁（巨人僵尸等）——大招期间无敌，不压扁也不死亡
+func be_flattened():
+	if is_ultimate_invincible:
+		return
+	super()
+
+func be_flattened_from_enemy(_character:Character000Base):
+	if is_ultimate_invincible:
+		return
+	super(_character)
+
 ## 植物死亡
 func character_death():
+	if is_ultimate_invincible:
+		return
 	## 发射死亡信号
 	super()
 	if is_instance_valid(hurt_box_component):
@@ -197,8 +214,16 @@ func character_death():
 
 ## 死亡不消失
 func character_death_not_disappear():
+	if is_ultimate_invincible:
+		return
 	is_death_free = false
 	hp_component.Hp_loss_death()
+
+## 死亡直接消失（巨人僵尸压扁等）
+func character_death_disappear():
+	if is_ultimate_invincible:
+		return
+	super()
 
 #endregion
 

@@ -536,17 +536,19 @@ func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
 	return particles
 
 ## 施肥后进入高能高亮（仅豌豆射手，原色×1.5），由大招结束时恢复
-func _apply_high_energy(plant:Plant000Base) -> void:
+func _apply_high_energy(plant) -> void:
 	if not is_instance_valid(plant):
 		return
 	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower and plant.plant_type != Global.PlantType.P020TangleKelp:
 		return
 	plant.modulate = Color(1.5, 1.5, 1.5, 1)
+	plant.is_ultimate_invincible = true
 
 ## 恢复原色
-func _restore_high_energy(plant:Plant000Base) -> void:
+func _restore_high_energy(plant) -> void:
 	if is_instance_valid(plant):
 		plant.modulate = Color(1, 1, 1, 1)
+		plant.is_ultimate_invincible = false
 
 ## 肥料大招：20倍速30次攻击，结束后统一清理粒子和高亮
 func _fertilizer_ultimate(plant:Plant000Base, particles:GPUParticles2D) -> void:
