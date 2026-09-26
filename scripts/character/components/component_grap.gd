@@ -1,12 +1,23 @@
 extends Node2D
 class_name GrapComponent
 
+## 抓取在延迟阶段中止（目标提前消失），通知水草复位
+signal signal_grap_aborted
+
 @onready var anim_tanglekelp_grab: AnimationPlayer = $Anim_Tanglekelp_grab
 
 func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
-	## 等待2帧，让目标落地动画（影子等节点）完全归位，避免定住时冻结在偏移位置
-	await get_tree().process_frame
-	await get_tree().process_frame
+	## 由僵尸自己决定抓取前需要等待稳定的帧数（落地/掉落动画归位）
+	var delay_frames:int = zombie.get_grap_delay_frames()
+	for i in range(delay_frames):
+		await get_tree().process_frame
+	var delay_time:float = zombie.get_grap_delay_time()
+	if delay_time > 0.0:
+		await get_tree().create_timer(delay_time).timeout
+	## 延迟期间目标已消失，中止抓取（保持附着在水草身上）
+	if not is_instance_valid(zombie):
+		signal_grap_aborted.emit()
+		return
 	get_parent().remove_child(self)
 	zombie.body.add_child(self)
 	visible = true

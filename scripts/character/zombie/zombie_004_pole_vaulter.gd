@@ -57,3 +57,7 @@ func jump_be_stop(plant:Plant000Base):
 func _on_jump_detect_brain():
 	is_detect_brain=true
 	detect_component.enable_component(ComponentNormBase.E_IsEnableFactor.Jump)
+
+## 撑杆跳落地后需2帧让影子等节点归位，再被水草抓取
+func get_grap_delay_frames() -> int:
+	return 2

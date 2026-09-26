@@ -448,6 +448,14 @@ func force_play_death_anim():
 			# is_death=true 会自动触发 Walk→Death 过渡倒下
 			playback.travel("Walk")
 
+## 被水草抓取前需要等待稳定的帧数（落地/掉落动画归位），普通僵尸无需等待
+func get_grap_delay_frames() -> int:
+	return 0
+
+## 被水草抓取前需要额外等待的时间（秒），默认无
+func get_grap_delay_time() -> float:
+	return 0.0
+
 ## 被炸弹炸
 ## 灰烬动画从角色本体摘出来,本体节点free,灰烬动画播放玩后删除
 ## is_cherry_bomb:bool = false ：是否灰烬炸弹(非土豆雷)

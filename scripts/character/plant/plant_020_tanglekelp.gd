@@ -70,30 +70,59 @@ func _resume_attack_if_needed():
 		blink_component.enable_component(ComponentNormBase.E_IsEnableFactor.Attack)
 		_attack_disabled_by_grap = false
 
+## 安全断开被定僵尸的死亡信号
+func _disconnect_zombie_death():
+	if _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
+		var sig = _grabbed_zombie.hp_component.signal_hp_component_death
+		if sig.is_connected(_on_grabbed_zombie_death):
+			sig.disconnect(_on_grabbed_zombie_death)
+
 ## 主动释放被定住的僵尸（水草死亡/被拿起时调用）
 func _release_grabbed_zombie():
-	if _is_grap_hold_mode and _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
-		# 断开死亡信号
-		_grabbed_zombie.hp_component.signal_hp_component_death.disconnect(_on_grabbed_zombie_death)
-		_grabbed_zombie.be_free_from_grap()
+	if _is_grap_hold_mode:
+		var z = _grabbed_zombie
+		_disconnect_zombie_death()
+		if z != null and is_instance_valid(z):
+			## 让还活着的僵尸恢复自由
+			z.be_free_from_grap()
+		_return_grap_component()
+		_reset_grap_state()
+		_resume_attack_if_needed()
+	else:
+		## 普通拖下水模式：GrapComponent 可能在僵尸身上，移回（水草即将销毁，无害）
+		_return_grap_component()
+
+## 抓取在延迟阶段中止（目标提前消失），没有活僵尸要释放，直接复位
+func _on_grap_aborted():
+	_abort_grap()
+
+## 复位水草到可攻击状态（幂等，靠 hold 标志守卫）
+func _abort_grap():
+	if not _is_grap_hold_mode:
+		return
+	_disconnect_zombie_death()
 	_return_grap_component()
 	_reset_grap_state()
+	_resume_attack_if_needed()
 
-## 被定住的僵尸死亡时，水草恢复自由，僵尸直接播放死亡动画（跳过行走和啃食）
+## 被定住的僵尸死亡时，水草恢复自由；僵尸走两步再倒下（不啃植物）
 func _on_grabbed_zombie_death():
-	if _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
-		_grabbed_zombie.hp_component.signal_hp_component_death.disconnect(_on_grabbed_zombie_death)
+	if not _is_grap_hold_mode:
+		return
+	var z = _grabbed_zombie
+	_disconnect_zombie_death()
 	# 先把 GrapComponent 移回水草，避免僵尸死亡时被一起释放
 	_return_grap_component()
-	if _grabbed_zombie != null and is_instance_valid(_grabbed_zombie):
-		# 直接 travel 到 Death 状态，不经过 Walk/eat，避免僵尸走动和啃植物
-		_grabbed_zombie.force_play_death_anim()
+	if z != null and is_instance_valid(z):
+		# 恢复行走，走两步后 is_death 自动触发倒下（detect 已禁用不会啃植物）
+		z.force_play_death_anim()
 	_reset_grap_state()
 	_resume_attack_if_needed()
 
 func ready_norm_signal_connect():
 	super()
 	detect_component.signal_can_attack.connect(start_grap_zombie)
+	grap_component.signal_grap_aborted.connect(_on_grap_aborted)
 
 ## 开始攻击
 func start_grap_zombie():

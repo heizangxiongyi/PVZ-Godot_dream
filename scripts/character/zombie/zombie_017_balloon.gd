@@ -64,3 +64,7 @@ func be_blow_away():
 ## 被冰冻控制
 func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
 	be_ice_decelerate(time + new_time_ice_end_decelerate)
+
+## 气球破后等待1.5秒完全稳定，再被水草抓取
+func get_grap_delay_time() -> float:
+	return 1.5
