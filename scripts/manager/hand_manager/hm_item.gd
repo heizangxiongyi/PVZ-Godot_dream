@@ -377,6 +377,8 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 		E_HmItemStatus.WateringCan:
 			## 多高亮时原地播放，位置取点击前水壶所在位置
 			item.global_position = real_watering_can.global_position
+	## 强制置于最上层，避免被水盆等底部植物遮挡
+	item.z_index = 1000
 	item.visible = true
 	if item.has_node("Body"):
 		item.get_node("Body").visible = true
