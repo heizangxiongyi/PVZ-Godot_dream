@@ -459,16 +459,9 @@ func _water_basin_change_condition():
 #region 蹦极僵尸偷植物
 ## 被蹦极僵尸偷植物,返回被偷的植物body复制体
 func be_bungi()->Node2D:
-	for place in [
-		Global.PlacePlantInCell.Norm,
-		Global.PlacePlantInCell.Shell,
-		Global.PlacePlantInCell.Down,
-		Global.PlacePlantInCell.Float
-	]:
+	for place in [Global.PlacePlantInCell.Norm, Global.PlacePlantInCell.Shell, Global.PlacePlantInCell.Down, Global.PlacePlantInCell.Float]:
 		if is_instance_valid(plant_in_cell[place]):
-			var plant = plant_in_cell[place]
-			one_plant_free(plant)
-			return plant.be_bungi()
+			return plant_in_cell[place].be_bungi()
 	return null
 #endregion
 

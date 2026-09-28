@@ -68,11 +68,11 @@ func update_plant_info_create(_plant_cell:PlantCell, plant_type:Global.PlantType
 
 ## 更新植物信息(植物死亡)
 func update_plant_info_free(_plant_cell:PlantCell, plant_type:Global.PlantType):
-	curr_plant_num[plant_type] -= 1
+	## 模仿者变身等情况可能没有对应计数记录，只减已存在的
+	if curr_plant_num.has(plant_type):
+		curr_plant_num[plant_type] -= 1
 	EventBus.push_event("update_card_purple_sun_cost")
 	EventBus.push_event("refresh_card_ready_state")
-	if curr_plant_num[plant_type] < 0:
-		printerr(plant_type, ":该植物类型数量小于0")
 #endregion
 
 func init_plant_cell_manager(game_para:ResourceLevelData):

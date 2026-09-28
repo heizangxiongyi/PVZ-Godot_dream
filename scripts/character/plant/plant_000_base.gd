@@ -167,8 +167,9 @@ func be_bungi()->Node2D:
 	var body_copy:Node2D = body.duplicate()
 	plant_cell.add_child(body_copy)
 	body_copy.global_position = body.global_position
-	## 死亡直接消失,复制一个body给蹦极
-	character_death_disappear()
+	## 走正常死亡流程，发射死亡信号，让one_plant_free自动清理格子
+	is_death_free = true
+	character_death()
 	return body_copy
 
 ## 被僵尸啃食
