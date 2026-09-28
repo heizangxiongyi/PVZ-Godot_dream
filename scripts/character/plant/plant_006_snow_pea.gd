@@ -24,18 +24,19 @@ func _on_fertilizer_ultimate() -> void:
 	tex_rect.expand_mode = 1
 	tex_rect.stretch_mode = 1
 	tex_rect.offset_top = -37.0
-	tex_rect.offset_right = 0.0
+	tex_rect.offset_left = 170.0
+	tex_rect.offset_right = 170.0
 	tex_rect.offset_bottom = 35.0
 	tex_rect.mouse_filter = 2
 	ice_road_node.add_child(tex_rect)
-	ice_road_node.position = global_position + Vector2(170, 0)
+	ice_road_node.position = global_position
 	Global.main_game.background_manager.background.add_child(ice_road_node)
 	## 冰道延伸动画：0.5秒内延伸到屏幕右边缘
 	var extend_tween := create_tween()
-	extend_tween.tween_property(tex_rect, "size:x", 2000.0, 5.0)
+	extend_tween.tween_property(tex_rect, "size:x", 2000.0, 10.0)
 	## 启动冰道减速检测协程（并行运行，不阻塞大招主循环）
-	var ice_start_x: float = global_position.x + 170
-	_ice_road_slow_detect(ice_road_node, lane, ice_start_x)
+	var ice_start_x: float = global_position.x
+	_ice_road_slow_detect(ice_road_node, tex_rect, lane, ice_start_x)
 
 	var bullet_interval: float = 0.075
 	var anim_interval: float = 0.15
@@ -70,11 +71,12 @@ func _on_fertilizer_ultimate() -> void:
 
 	_end_ultimate()
 
-## 冰道减速检测协程：每0.25秒扫一次，范围内的地面僵尸减速3秒，每个僵尸只减速一次
-func _ice_road_slow_detect(ice_road_node: Node2D, ice_lane: int, start_x: float) -> void:
+## 冰道减速检测协程：每帧检测，铺到哪里减速到哪里，每个僵尸只减速一次
+func _ice_road_slow_detect(ice_road_node: Node2D, tex_rect: TextureRect, ice_lane: int, start_x: float) -> void:
 	var slowed_zombies: Array = []
-	var ice_end_x: float = start_x + 2000.0
-	while is_instance_valid(ice_road_node):
+	while is_instance_valid(ice_road_node) and is_instance_valid(tex_rect):
+		## 冰道当前铺到的位置（动态范围，铺到哪里减速到哪里），右边缘往左偏移170像素匹配视觉
+		var ice_end_x: float = start_x + tex_rect.size.x
 		## 遍历当前行所有僵尸
 		for zombie in Global.main_game.zombie_manager.all_zombies_2d[ice_lane]:
 			if not is_instance_valid(zombie):
@@ -85,7 +87,7 @@ func _ice_road_slow_detect(ice_road_node: Node2D, ice_lane: int, start_x: float)
 			## 跳过空中僵尸（气球僵尸）
 			if zombie is Zombie017Balloon:
 				continue
-			## 判断僵尸是否在冰道x范围内
+			## 判断僵尸是否在当前冰道范围内
 			var zombie_x: float = zombie.global_position.x
 			if zombie_x >= start_x and zombie_x <= ice_end_x:
 				zombie.be_ice_decelerate(3.0, false)
