@@ -33,7 +33,7 @@ func _on_fertilizer_ultimate() -> void:
 	Global.main_game.background_manager.background.add_child(ice_road_node)
 	## 冰道延伸动画：0.5秒内延伸到屏幕右边缘
 	var extend_tween := create_tween()
-	extend_tween.tween_property(tex_rect, "size:x", 2000.0, 10.0)
+	extend_tween.tween_property(tex_rect, "size:x", 1000.0, 1.0)
 	## 启动冰道减速检测协程（并行运行，不阻塞大招主循环）
 	var ice_start_x: float = global_position.x
 	_ice_road_slow_detect(ice_road_node, tex_rect, lane, ice_start_x)
