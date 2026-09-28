@@ -36,5 +36,8 @@ func _up_bullet(curr_bullet:Bullet000Base):
 		var bullet_up :Bullet000Base = new_bullet_up_scenes.instantiate()
 		bullet_up.init_bullet(curr_bullet.get_bullet_paras())
 		curr_bullet_up.append(bullet_up)
-		bullets.call_deferred("add_child", bullet_up)
+		bullets.add_child(bullet_up)
+		## 继承原子弹的大小和伤害（大豆过火炬变大火球）
+		bullet_up.body.scale = curr_bullet.body.scale
+		bullet_up.attack_value = curr_bullet.attack_value * 2
 		curr_bullet.queue_free()
