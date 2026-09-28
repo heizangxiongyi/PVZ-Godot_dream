@@ -15,6 +15,8 @@ func _on_fertilizer_ultimate() -> void:
 	var anim_tree = attack_comp.animation_tree
 	## 从根源禁用普攻
 	attack_comp.disable_component(ComponentNormBase.E_IsEnableFactor.Attack)
+	## 大招期间禁用眨眼，避免动画频繁打断导致贴图错位
+	blink_component.change_is_enabling(false, ComponentNormBase.E_IsEnableFactor.Attack)
 	var bullet_interval: float = 0.075
 	var anim_interval: float = 0.15
 	var total_time: float = 10.0
@@ -32,7 +34,8 @@ func _on_fertilizer_ultimate() -> void:
 				anim_tree.set(attack_comp.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 			anim_timer = 0.0
 		await get_tree().create_timer(bullet_interval).timeout
-	## 恢复普攻
+	## 恢复普攻和眨眼
 	if is_instance_valid(attack_comp):
 		attack_comp.enable_component(ComponentNormBase.E_IsEnableFactor.Attack)
+	blink_component.change_is_enabling(true, ComponentNormBase.E_IsEnableFactor.Attack)
 	_end_ultimate()
