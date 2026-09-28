@@ -371,7 +371,7 @@ func one_plant_free(plant:Plant000Base):
 		if curr_plant_condition.place_plant_in_cell in [Global.PlacePlantInCell.Down, Global.PlacePlantInCell.Norm, Global.PlacePlantInCell.Shell]:
 			ladder.ladder_death()
 
-	plant_in_cell[curr_plant_condition.place_plant_in_cell] = null
+	#plant_in_cell[curr_plant_condition.place_plant_in_cell] = null
 	## 如果是down位置植物，下降中间植物和壳的位置，修改节点结构
 	if curr_plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
 		## 中间植物的节点修改回来
@@ -467,10 +467,7 @@ func be_bungi()->Node2D:
 	]:
 		if is_instance_valid(plant_in_cell[place]):
 			var plant = plant_in_cell[place]
-			_disconnect_plant_death_signal(plant)
-			plant_container_node[place].remove_child(plant)
-			plant_in_cell[place] = null
-			EventBus.push_event("refresh_card_ready_state")
+			one_plant_free(plant)
 			return plant.be_bungi()
 	return null
 #endregion

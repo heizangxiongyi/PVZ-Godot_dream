@@ -69,7 +69,7 @@ func get_preplant_purple(plant_cell:PlantCell, curr_plant_type:Global.PlantType)
 	## 当前格子存在前置种植植物
 	var condition_precondition_plant :ResourcePlantCondition = Global.get_plant_info(precondition_plant, Global.PlantInfoAttribute.PlantConditionResource)
 	var place_precondition_plant:Global.PlacePlantInCell = condition_precondition_plant.place_plant_in_cell
-	if is_instance_valid(plant_cell.plant_in_cell[place_precondition_plant]) and\
+	if is_instance_valid(plant_cell.plant_in_cell[place_precondition_plant]) and not plant_cell.plant_in_cell[place_precondition_plant].is_death and\
 	plant_cell.plant_in_cell[place_precondition_plant].plant_type == precondition_plant:
 		## 如果种植位置不相同,并且当前植物格子已有紫卡植物位置的植物
 		if place_precondition_plant != place_plant_in_cell and is_instance_valid(plant_cell.plant_in_cell[place_plant_in_cell]):
