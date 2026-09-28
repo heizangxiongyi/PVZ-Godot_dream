@@ -283,7 +283,6 @@ func take_out_plant(plant: Plant000Base) -> bool:
 		_restore_down_plant_containers(plant)
 		down_plant_change_condition(plant)
 	_disconnect_plant_death_signal(plant)
-	signal_plant_free.emit(self, plant.plant_type)
 	plant_container_node[plant_condition.place_plant_in_cell].remove_child(plant)
 	plant_in_cell[plant_condition.place_plant_in_cell] = null
 	plant.on_take_out_plant_cell(self)
@@ -310,7 +309,6 @@ func put_in_plant(plant: Plant000Base, check_condition := true) -> bool:
 		down_plant_change_condition(plant)
 		_setup_down_plant_containers(plant)
 	GlobalUtils.update_plant_cell_slope_y_array(self, plant.node2d_detect_in_slope)
-	signal_plant_create.emit(self, plant.plant_type)
 	return true
 
 ## 获取搬移植物对应的种植条件（模仿者使用被模仿的植物类型）
@@ -373,7 +371,7 @@ func one_plant_free(plant:Plant000Base):
 		if curr_plant_condition.place_plant_in_cell in [Global.PlacePlantInCell.Down, Global.PlacePlantInCell.Norm, Global.PlacePlantInCell.Shell]:
 			ladder.ladder_death()
 
-	#plant_in_cell[curr_plant_condition.place_plant_in_cell] = null
+	plant_in_cell[curr_plant_condition.place_plant_in_cell] = null
 	## 如果是down位置植物，下降中间植物和壳的位置，修改节点结构
 	if curr_plant_condition.place_plant_in_cell == Global.PlacePlantInCell.Down:
 		## 中间植物的节点修改回来
@@ -468,8 +466,12 @@ func be_bungi()->Node2D:
 		Global.PlacePlantInCell.Float
 	]:
 		if is_instance_valid(plant_in_cell[place]):
-			#plant_in_cell[place].be_bungi()
-			return plant_in_cell[place].be_bungi()
+			var plant = plant_in_cell[place]
+			_disconnect_plant_death_signal(plant)
+			plant_container_node[place].remove_child(plant)
+			plant_in_cell[place] = null
+			EventBus.push_event("refresh_card_ready_state")
+			return plant.be_bungi()
 	return null
 #endregion
 
