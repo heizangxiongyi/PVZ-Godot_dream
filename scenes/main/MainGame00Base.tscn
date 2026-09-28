@@ -491,19 +491,25 @@ unique_name_in_owner = true
 visible = false
 script = ExtResource("70_decor_script")
 
-[node name="Bottle" type="Sprite2D" parent="CanvasLayerTemp/RealBugSpray"]
-texture = ExtResource("73_bottle")
+[node name="Body" type="Node2D" parent="CanvasLayerTemp/RealBugSpray"]
+position = Vector2(-43, -45)
 
-[node name="Trigger" type="Sprite2D" parent="CanvasLayerTemp/RealBugSpray"]
-position = Vector2(-6, 6)
+[node name="Trigger" type="Sprite2D" parent="CanvasLayerTemp/RealBugSpray/Body"]
+position = Vector2(17.2, 9.9)
 texture = ExtResource("74_trigger")
+centered = false
+
+[node name="Bottle" type="Sprite2D" parent="CanvasLayerTemp/RealBugSpray/Body"]
+position = Vector2(23.1, 4.4)
+texture = ExtResource("73_bottle")
+centered = false
 
 [node name="RealPhonograph" type="Node2D" parent="CanvasLayerTemp"]
 unique_name_in_owner = true
 visible = false
 script = ExtResource("70_decor_script")
-
 [node name="Sprite" type="Sprite2D" parent="CanvasLayerTemp/RealPhonograph"]
+
 texture = ExtResource("75_phono")
 
 [node name="CanvasLayerEffect" type="CanvasLayer" parent="."]
