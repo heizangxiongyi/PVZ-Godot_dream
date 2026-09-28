@@ -8,7 +8,7 @@ func ready_norm_signal_connect():
 	super()
 	signal_update_speed.connect(attack_component.owner_update_speed)
 
-## 施肥大招：禁用普攻+手动发射冰豌豆，子弹0.075秒一颗，动画0.15秒一次，持续10秒
+## 施肥大招：禁用普攻+手动发射冰豌豆+生成冰道，子弹0.075秒一颗，动画0.15秒一次，持续10秒
 func _on_fertilizer_ultimate() -> void:
 	var attack_comp = attack_component
 	var anim_tree = attack_comp.animation_tree
@@ -16,6 +16,24 @@ func _on_fertilizer_ultimate() -> void:
 	attack_comp.disable_component(ComponentNormBase.E_IsEnableFactor.Attack)
 	## 大招期间禁用眨眼，避免动画频繁打断导致贴图错位
 	blink_component.change_is_enabling(false, ComponentNormBase.E_IsEnableFactor.Attack)
+
+	## 创建反向冰道（从豌豆脚下向右延伸，纯视觉，不接入游戏逻辑）
+	var ice_road_node := Node2D.new()
+	var tex_rect := TextureRect.new()
+	tex_rect.texture = preload("res://assets/image/main_game_item/ice.png")
+	tex_rect.expand_mode = 1
+	tex_rect.stretch_mode = 1
+	tex_rect.offset_top = -37.0
+	tex_rect.offset_right = 0.0
+	tex_rect.offset_bottom = 35.0
+	tex_rect.mouse_filter = 2
+	ice_road_node.add_child(tex_rect)
+	ice_road_node.position = global_position + Vector2(170, 0)
+	Global.main_game.background_manager.background.add_child(ice_road_node)
+	## 冰道延伸动画：0.5秒内延伸到屏幕右边缘
+	var extend_tween := create_tween()
+	extend_tween.tween_property(tex_rect, "size:x", 2000.0, 0.5)
+
 	var bullet_interval: float = 0.075
 	var anim_interval: float = 0.15
 	var total_time: float = 10.0
@@ -23,6 +41,9 @@ func _on_fertilizer_ultimate() -> void:
 	var anim_timer: float = 0.0
 	for i in range(shots):
 		if not is_instance_valid(self) or not is_instance_valid(attack_comp):
+			## 植物被销毁时清理冰道
+			if is_instance_valid(ice_road_node):
+				ice_road_node.queue_free()
 			return
 		## 直接发射冰豌豆（想多快就多快，和动画无关）
 		attack_comp._shoot_bullet()
@@ -37,4 +58,11 @@ func _on_fertilizer_ultimate() -> void:
 	if is_instance_valid(attack_comp):
 		attack_comp.enable_component(ComponentNormBase.E_IsEnableFactor.Attack)
 	blink_component.change_is_enabling(true, ComponentNormBase.E_IsEnableFactor.Attack)
+
+	## 冰道渐变消失：1秒透明度归零后销毁
+	if is_instance_valid(ice_road_node) and is_instance_valid(tex_rect):
+		var fade_tween := create_tween()
+		fade_tween.tween_property(tex_rect, "modulate:a", 0.0, 1.0)
+		fade_tween.tween_callback(ice_road_node.queue_free)
+
 	_end_ultimate()
