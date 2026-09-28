@@ -8,6 +8,15 @@ var imitater_plant_type :Global.PlantType = Global.PlantType.Null
 var locked_pre_plant: Plant000Base = null
 
 
+func _ready():
+	await get_tree().process_frame
+	if plant_cell and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Down]):
+		var down_type = plant_cell.plant_in_cell[Global.PlacePlantInCell.Down].plant_type
+		if down_type == Global.PlantType.P063WaterBasin:
+			position.y -= 12
+		elif down_type == Global.PlantType.P034FlowerPot:
+			position.y -= 6
+
 func _exit_tree():
 	if is_instance_valid(locked_pre_plant):
 		locked_pre_plant.is_locked_by_imitater = false
