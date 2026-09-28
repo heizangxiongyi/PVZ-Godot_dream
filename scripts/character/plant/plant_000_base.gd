@@ -300,3 +300,66 @@ func gat_save_game_data_plant()->Dictionary:
 func load_game_data_plant(save_game_data_plant:Dictionary):
 	hp_component.curr_hp = save_game_data_plant["curr_hp"]
 	hp_component.signal_hp_loss.emit(hp_component.curr_hp, true)
+
+#region 施肥大招系统
+## 是否在施肥大招中
+var _is_in_ultimate := false
+## 大招粒子引用
+var _ultimate_particles: GPUParticles2D
+## 大招粒子Y偏移（子类可在场景或脚本中覆盖）
+@export var ultimate_particle_y_offset: float = -35.0
+
+## 是否在大招中（供外部查询）
+func is_in_ultimate() -> bool:
+	return _is_in_ultimate
+
+## 施肥大招入口（通用逻辑：锁、无敌、高亮、粒子、音效），然后调用子类的 _on_fertilizer_ultimate
+func start_fertilizer_ultimate() -> void:
+	if _is_in_ultimate:
+		return
+	_is_in_ultimate = true
+	is_ultimate_invincible = true
+	modulate = Color(1.5, 1.5, 1.5, 1)
+	SoundManager.play_sfx_with_pool(SoundManager.SFXOtherMap[&"wakeup"], 10.0)
+	_spawn_ultimate_particles()
+	_on_fertilizer_ultimate()
+
+## 子类重写：实现具体的大招效果，结束时调用 _end_ultimate()
+func _on_fertilizer_ultimate() -> void:
+	# 默认：1秒后结束（没有特殊效果的植物只有粒子+高亮）
+	await get_tree().create_timer(1.0).timeout
+	_end_ultimate()
+
+## 结束大招（清理粒子、恢复高亮、解除无敌、解锁）
+func _end_ultimate() -> void:
+	if is_instance_valid(_ultimate_particles):
+		_ultimate_particles.emitting = false
+		_ultimate_particles.queue_free()
+		_ultimate_particles = null
+	modulate = Color(1, 1, 1, 1)
+	is_ultimate_invincible = false
+	_is_in_ultimate = false
+
+## 创建大招粒子
+func _spawn_ultimate_particles() -> void:
+	var particles := GPUParticles2D.new()
+	particles.amount = 38
+	particles.texture = load("res://assets/image/particles/Glow_particle2.png")
+	particles.z_index = -1
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	material.emission_ring_axis = Vector3(0, 0, 1)
+	material.emission_ring_height = 0.0
+	material.emission_ring_radius = 50.0
+	material.emission_ring_inner_radius = 40.0
+	material.emission_ring_cone_angle = 90.0
+	material.radial_velocity_min = 20.0
+	material.radial_velocity_max = 30.0
+	material.gravity = Vector3(0, 0, 0)
+	particles.process_material = material
+	get_parent().add_child(particles)
+	particles.global_position = global_position + Vector2(0, ultimate_particle_y_offset)
+	particles.emitting = true
+	_ultimate_particles = particles
+#endregion

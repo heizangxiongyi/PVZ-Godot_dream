@@ -26,6 +26,8 @@ var _attack_disabled_by_grap: bool = false
 
 func _ready():
 	super()
+	# 水草粒子偏移比豌豆高一些
+	ultimate_particle_y_offset = -25.0
 	# 确保节点准备好后再更新一次检测范围（init_plant 在 _ready 前执行，此时 onready 变量还是 null）
 	_update_detect_range()
 
@@ -271,3 +273,12 @@ func character_death():
 	if _is_grap_hold_mode:
 		_release_grabbed_zombie()
 	super()
+
+## 施肥大招：水盆模式3×3束缚，水中模式随机拉5个下水
+func _on_fertilizer_ultimate() -> void:
+	if _is_in_water_basin():
+		fertilizer_ultimate()
+		await get_tree().create_timer(1.0).timeout
+	else:
+		await water_fertilizer_ultimate()
+	_end_ultimate()

@@ -29,7 +29,6 @@ enum E_HmItemStatus{
 var curr_hm_item_status := E_HmItemStatus.Null
 
 ## 正在施肥大招中的植物（防止重复施肥）
-var _ultimate_plants := {}
 ## 当前鼠标所在格子
 var curr_plant_cell :PlantCell
 
@@ -118,7 +117,7 @@ func mouse_enter(plant_cell:PlantCell):
 				if _is_cattail_plant(plant_be_shovel_look) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
 					plant_be_shovel_look = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
 				## 大招期间不高亮、不能铲除
-				if _ultimate_plants.has(plant_be_shovel_look):
+				if plant_be_shovel_look.is_in_ultimate():
 					plant_be_shovel_look = null
 				else:
 					plant_be_shovel_look.be_shovel_look()
@@ -131,7 +130,7 @@ func mouse_enter(plant_cell:PlantCell):
 					if _is_cattail_plant(curr_plant) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
 						curr_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
 					## 大招期间不高亮、不能拿起
-					if not _ultimate_plants.has(curr_plant):
+					if not curr_plant.is_in_ultimate():
 						glove_look_plant = curr_plant
 						glove_look_plant.be_shovel_look()
 			else:
@@ -140,7 +139,7 @@ func mouse_enter(plant_cell:PlantCell):
 			var _decor_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 			if is_instance_valid(_decor_plant):
 				## 大招期间不高亮、不能使用
-				if not _ultimate_plants.has(_decor_plant):
+				if not _decor_plant.is_in_ultimate():
 					decor_look_plant = _decor_plant
 					decor_look_plant.be_shovel_look()
 func mouse_exit(plant_cell:PlantCell):
@@ -170,7 +169,7 @@ func mouse_exit(plant_cell:PlantCell):
 func _is_plant_in_ultimate(plant:Plant000Base) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return false
-	return _ultimate_plants.has(plant)
+	return plant.is_in_ultimate()
 
 ## 点击铲掉植物
 @warning_ignore("unused_parameter")
@@ -178,7 +177,7 @@ func click_cell(plant_cell:PlantCell) -> bool:
 	match curr_hm_item_status:
 		E_HmItemStatus.Shovel:
 			## 大招期间不能铲除
-			if plant_be_shovel_look and _ultimate_plants.has(plant_be_shovel_look):
+			if plant_be_shovel_look and plant_be_shovel_look.is_in_ultimate():
 				return true
 			if plant_be_shovel_look:
 				SoundManager.play_other_SFX("plant2")
@@ -397,7 +396,7 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return true
 	## 大招期间肥料放不上去，相当于空地自动弹回
-	if curr_hm_item_status == E_HmItemStatus.Fertilizer and _ultimate_plants.has(plant):
+	if curr_hm_item_status == E_HmItemStatus.Fertilizer and plant.is_in_ultimate():
 		return true
 	## 缠绕水草在水中且正在攻击时（同归于尽中），不能喂肥料
 	if curr_hm_item_status == E_HmItemStatus.Fertilizer and plant.plant_type == Global.PlantType.P020TangleKelp:
@@ -462,29 +461,20 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			if player_water:
 				player_water.stop()
 		E_HmItemStatus.Fertilizer:
-			## 花园原版：动画不循环，0.2秒后播放施肥声(12dB)，等动画结束
-
-			## 肥料放上去的那一刻立即触发粒子
+			## 花园原版：动画不循环，0.2秒后播放施肥声(25dB)，等动画结束
 			## 大招期间禁止再次施肥
-			if _ultimate_plants.has(plant):
+			if plant.is_in_ultimate():
 				return
-			_ultimate_plants[plant] = true
+			## 调用植物自身的大招入口（锁、无敌、高亮、粒子、具体效果都在植物脚本里）
+			plant.start_fertilizer_ultimate()
 			anim_lib.play("ALL_ANIMS")
-			var particles = _spawn_fertilizer_particles(plant)
-			## 肥料按下去那一刻同时进入高能高亮
-			_apply_high_energy(plant)
-			## 肥料大招：连续发射30颗豆子
-			match plant.plant_type:
-				Global.PlantType.P001PeaShooterSingle: _fertilizer_ultimate(plant, particles)
-				Global.PlantType.P002SunFlower: _fertilizer_ultimate_sunflower(plant, particles)
-				Global.PlantType.P020TangleKelp: _fertilizer_ultimate_tangle_kelp(plant, particles)
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]
 			var player_fert = SoundManager.play_sfx_with_pool(sfx_fert)
 			if player_fert:
 				player_fert.volume_db = 25.0
-			## 用独立定时器在动画结束后触发粒子，避免async被exit_status中断
 			await anim_lib.animation_finished
+
 		E_HmItemStatus.BugSpray:
 			## 花园原版：动画循环，立即播放杀虫声(18dB)，等声音结束
 			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
@@ -504,140 +494,3 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 				player_phono.volume_db = 18.0
 			await get_tree().create_timer(sfx_phono.get_length()).timeout
 	item.queue_free()
-
-## 施肥后创建粒子（仅豌豆射手），返回引用由大招结束时清理
-func _spawn_fertilizer_particles(plant:Plant000Base) -> GPUParticles2D:
-	if not is_instance_valid(plant):
-		return null
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower and plant.plant_type != Global.PlantType.P020TangleKelp:
-		return null
-	var particles := GPUParticles2D.new()
-	particles.amount = 38
-	particles.texture = load("res://assets/image/particles/Glow_particle2.png")
-	particles.z_index = -1
-	var material := ParticleProcessMaterial.new()
-	material.particle_flag_disable_z = true
-	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	material.emission_ring_axis = Vector3(0, 0, 1)
-	material.emission_ring_height = 0.0
-	material.emission_ring_radius = 50.0
-	material.emission_ring_inner_radius = 40.0
-	material.emission_ring_cone_angle = 90.0
-	material.radial_velocity_min = 20.0
-	material.radial_velocity_max = 30.0
-	material.gravity = Vector3(0, 0, 0)
-	particles.process_material = material
-	plant.get_parent().add_child(particles)
-	var particle_y_offset := -35.0
-	if plant.plant_type == Global.PlantType.P020TangleKelp:
-		particle_y_offset = -25.0
-	particles.global_position = plant.global_position + Vector2(0, particle_y_offset)
-	particles.emitting = true
-	return particles
-
-## 施肥后进入高能高亮（仅豌豆射手，原色×1.5），由大招结束时恢复
-func _apply_high_energy(plant) -> void:
-	if not is_instance_valid(plant):
-		return
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle and plant.plant_type != Global.PlantType.P002SunFlower and plant.plant_type != Global.PlantType.P020TangleKelp:
-		return
-	plant.modulate = Color(1.5, 1.5, 1.5, 1)
-	plant.is_ultimate_invincible = true
-
-## 恢复原色
-func _restore_high_energy(plant) -> void:
-	if is_instance_valid(plant):
-		plant.modulate = Color(1, 1, 1, 1)
-		plant.is_ultimate_invincible = false
-
-## 肥料大招：20倍速30次攻击，结束后统一清理粒子和高亮
-func _fertilizer_ultimate(plant:Plant000Base, particles:GPUParticles2D) -> void:
-	if not is_instance_valid(plant):
-		return
-	if plant.plant_type != Global.PlantType.P001PeaShooterSingle:
-		return
-	var attack_comp = plant.get_node_or_null("AttackComponent")
-	if attack_comp == null:
-		return
-	var anim_tree = attack_comp.animation_tree
-	var original_speed := 1.0
-	if anim_tree != null:
-		original_speed = anim_tree.get("parameters/TimeScale/scale")
-		anim_tree.set("parameters/TimeScale/scale", original_speed * 20.0)
-	for i in range(30):
-		if not is_instance_valid(plant) or not is_instance_valid(attack_comp):
-			if is_instance_valid(particles): particles.queue_free()
-			_restore_high_energy(plant)
-			return
-		if anim_tree != null:
-			anim_tree.set(attack_comp.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-		await get_tree().create_timer(attack_comp.attack_cd / 20.0).timeout
-	_ultimate_plants.erase(plant)
-	## 大招结束：恢复原速、停止粒子、恢复高亮
-	if anim_tree != null and is_instance_valid(plant):
-		anim_tree.set("parameters/TimeScale/scale", original_speed)
-	if is_instance_valid(particles):
-		particles.emitting = false
-		particles.queue_free()
-	_restore_high_energy(plant)
-
-## 向日葵施肥大招：产出一枚二倍大、面额300的阳光，动画结束后清理粒子和高亮
-func _fertilizer_ultimate_sunflower(plant:Plant000Base, particles:GPUParticles2D) -> void:
-	if not is_instance_valid(plant):
-		return
-	var create_sun_comp = plant.get_node_or_null("CreateSunComponent")
-	if create_sun_comp == null:
-		return
-	var body = plant.body
-	var marker = create_sun_comp.marker_2d_create_sun
-	## 发光动画（0.5s）→ 产出大阳光 → 恢复（0.5s）
-	var tween = plant.create_tween()
-	tween.tween_method(func(val): body.set_other_color(BodyCharacter.E_ChangeColors.CreateSunColor, val), Color(1, 1, 1), Color(2, 2, 2), 0.5)
-	tween.tween_callback(func(): _spawn_big_sun(marker))
-	tween.tween_method(func(val): body.set_other_color(BodyCharacter.E_ChangeColors.CreateSunColor, val), Color(2, 2, 2), Color(1, 1, 1), 0.5)
-	## 等待产出动画结束
-	await get_tree().create_timer(1.0).timeout
-	_ultimate_plants.erase(plant)
-	## 大招结束：清理粒子和高亮
-	if is_instance_valid(particles):
-		particles.emitting = false
-		particles.queue_free()
-	_restore_high_energy(plant)
-
-## 产出一枚二倍大、面额300的阳光
-func _spawn_big_sun(marker:Marker2D) -> void:
-	SoundManager.play_character_SFX(&"Throw1")
-	var new_sun:Sun = SceneRegistry.SUN.instantiate()
-	new_sun.init_sun(300, Global.main_game.suns.to_local(marker.global_position))
-	Global.main_game.suns.add_child(new_sun)
-	## _ready里会按面额自动算scale(300/25=12倍)，延后覆盖为1.1倍
-	new_sun.call_deferred("set", "scale", Vector2(2, 2))
-	## 下落动画（照搬原版）
-	var tween = new_sun.create_tween()
-	tween.tween_property(new_sun, "position:y", -15, 0.3).as_relative().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(new_sun, "position:y", 45, 0.6).as_relative().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	new_sun.spawn_sun_tween = get_tree().create_tween()
-	new_sun.spawn_sun_tween.set_parallel()
-	new_sun.spawn_sun_tween.tween_subtween(tween)
-	new_sun.spawn_sun_tween.tween_property(new_sun, "position:x", randf_range(-30, 30), 0.9).as_relative()
-	new_sun.spawn_sun_tween.finished.connect(new_sun.on_sun_tween_finished)
-
-## 缠绕水草施肥大招：水盆模式触发3×3束缚，水中模式只有粒子+高亮5秒
-func _fertilizer_ultimate_tangle_kelp(plant:Plant000Base, particles:GPUParticles2D) -> void:
-	if not is_instance_valid(plant):
-		return
-	var kelp = plant as Plant020Tanglekelp
-	if kelp != null and kelp._is_in_water_basin():
-		## 水盆模式：触发3×3范围束缚大招
-		kelp.fertilizer_ultimate()
-		## 大招时长1秒（后续可调）
-		await get_tree().create_timer(1.0).timeout
-	else:
-		## 水中模式：随机拉5个水中僵尸下水，自身不死
-		await kelp.water_fertilizer_ultimate()
-	## 统一清理粒子和高亮
-	_ultimate_plants.erase(plant)
-	if is_instance_valid(particles):
-		particles.emitting = false
-		particles.queue_free()
-	_restore_high_energy(plant)
