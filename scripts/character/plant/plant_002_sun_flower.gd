@@ -27,6 +27,9 @@ func character_death():
 	super()
 
 ## 施肥大招：发光动画→产出大阳光→恢复，共1秒
+func has_ultimate() -> bool:
+	return true
+
 func _on_fertilizer_ultimate() -> void:
 	var create_sun_comp = create_sun_component
 	var body_ref = body

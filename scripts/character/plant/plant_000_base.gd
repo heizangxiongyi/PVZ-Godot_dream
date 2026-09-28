@@ -314,6 +314,10 @@ var _ultimate_particles: GPUParticles2D
 func is_in_ultimate() -> bool:
 	return _is_in_ultimate
 
+## 子类重写：返回 true 表示该植物有大招，施肥后才会触发通用效果
+func has_ultimate() -> bool:
+	return false
+
 ## 施肥大招入口（通用逻辑：锁、无敌、高亮、粒子、音效），然后调用子类的 _on_fertilizer_ultimate
 func start_fertilizer_ultimate() -> void:
 	if _is_in_ultimate:

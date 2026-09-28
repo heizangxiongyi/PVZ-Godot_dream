@@ -466,7 +466,8 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			if plant.is_in_ultimate():
 				return
 			## 调用植物自身的大招入口（锁、无敌、高亮、粒子、具体效果都在植物脚本里）
-			plant.start_fertilizer_ultimate()
+			if plant.has_ultimate():
+				plant.start_fertilizer_ultimate()
 			anim_lib.play("ALL_ANIMS")
 			await get_tree().create_timer(0.2).timeout
 			var sfx_fert = SoundManager.SFXOtherMap[&"fertilizer"]

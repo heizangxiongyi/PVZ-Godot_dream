@@ -9,6 +9,9 @@ func ready_norm_signal_connect():
 	signal_update_speed.connect(attack_component.owner_update_speed)
 
 ## 施肥大招：禁用普攻+手动发射冰豌豆+生成冰道，子弹0.075秒一颗，动画0.15秒一次，持续10秒
+func has_ultimate() -> bool:
+	return true
+
 func _on_fertilizer_ultimate() -> void:
 	var attack_comp = attack_component
 	var anim_tree = attack_comp.animation_tree

@@ -275,6 +275,9 @@ func character_death():
 	super()
 
 ## 施肥大招：水盆模式3×3束缚，水中模式随机拉5个下水
+func has_ultimate() -> bool:
+	return true
+
 func _on_fertilizer_ultimate() -> void:
 	if _is_in_water_basin():
 		fertilizer_ultimate()
