@@ -41,4 +41,33 @@ func _on_fertilizer_ultimate() -> void:
 	if is_instance_valid(attack_comp):
 		attack_comp.enable_component(ComponentNormBase.E_IsEnableFactor.Attack)
 	blink_component.change_is_enabling(true, ComponentNormBase.E_IsEnableFactor.Attack)
+	## 大招结束后直接手动创建一颗大豆
+	_spawn_big_bullet()
 	_end_ultimate()
+
+## 手动创建一颗大豆子弹，不经过攻击组件
+func _spawn_big_bullet() -> void:
+	if not is_instance_valid(attack_component):
+		return
+	var bullets_node = attack_component.bullets
+	if bullets_node == null:
+		return
+	## 从攻击组件获取子弹类型和发射点
+	var bullet_type = attack_component.attack_bullet_type
+	var marker_pos = attack_component.markers_2d_bullet[0].global_position
+	var direction = attack_component.detect_component.ray_area_direction[0]
+	## 实例化子弹
+	var bullet = Global.get_bullet_scenes(bullet_type).instantiate()
+	var bullet_paras = {
+		Bullet000Base.E_InitParasAttr.IsActivateLane: attack_component.is_lane,
+		Bullet000Base.E_InitParasAttr.BulletLane: lane,
+		Bullet000Base.E_InitParasAttr.Position: bullets_node.to_local(marker_pos),
+		Bullet000Base.E_InitParasAttr.Direction: direction,
+		Bullet000Base.E_InitParasAttr.CanAttackPlantState: attack_component.can_attack_plant_status,
+		Bullet000Base.E_InitParasAttr.CanAttackZombieState: attack_component.can_attack_zombie_status,
+	}
+	bullet.init_bullet(bullet_paras)
+	bullets_node.add_child(bullet)
+	## 大豆：2倍大小，10倍伤害
+	bullet.body.scale = Vector2(2, 2)
+	bullet.attack_value = bullet.attack_value * 10
