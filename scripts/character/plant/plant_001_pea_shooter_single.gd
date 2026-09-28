@@ -19,7 +19,7 @@ func _on_fertilizer_ultimate() -> void:
 	blink_component.change_is_enabling(false, ComponentNormBase.E_IsEnableFactor.Attack)
 	var bullet_interval: float = 0.075
 	var anim_interval: float = 0.15
-	var total_time: float = 10.0
+	var total_time: float = 3.0
 	var shots: int = int(total_time / bullet_interval)
 	var anim_timer: float = 0.0
 	for i in range(shots):

@@ -32,14 +32,14 @@ func _on_fertilizer_ultimate() -> void:
 	Global.main_game.background_manager.background.add_child(ice_road_node)
 	## 冰道延伸动画：0.5秒内延伸到屏幕右边缘
 	var extend_tween := create_tween()
-	extend_tween.tween_property(tex_rect, "size:x", 2000.0, 0.5)
+	extend_tween.tween_property(tex_rect, "size:x", 2000.0, 5.0)
 	## 启动冰道减速检测协程（并行运行，不阻塞大招主循环）
 	var ice_start_x: float = global_position.x + 170
 	_ice_road_slow_detect(ice_road_node, lane, ice_start_x)
 
 	var bullet_interval: float = 0.075
 	var anim_interval: float = 0.15
-	var total_time: float = 10.0
+	var total_time: float = 3.0
 	var shots: int = int(total_time / bullet_interval)
 	var anim_timer: float = 0.0
 	for i in range(shots):
@@ -90,4 +90,4 @@ func _ice_road_slow_detect(ice_road_node: Node2D, ice_lane: int, start_x: float)
 			if zombie_x >= start_x and zombie_x <= ice_end_x:
 				zombie.be_ice_decelerate(3.0, false)
 				slowed_zombies.append(zombie)
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().process_frame
