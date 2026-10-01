@@ -182,6 +182,7 @@ func toggle_day_night() -> void:
 		## 白天 -> 黑夜：黑夜贴图淡入
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
+		_show_day_night_countdown(10.0, "白天 -> 黑夜")
 		await tween.finished
 		## 天彻底黑了，再切换游戏逻辑
 		_is_night = true
@@ -193,6 +194,7 @@ func toggle_day_night() -> void:
 		## 黑夜 -> 白天：黑夜贴图淡出
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
+		_show_day_night_countdown(10.0, "黑夜 -> 白天")
 		await tween.finished
 		## 天彻底亮了，再切换游戏逻辑
 		_is_night = false
@@ -207,9 +209,34 @@ func _refresh_all_mushroom_sleep() -> void:
 			for place in cell.plant_in_cell:
 				var plant = cell.plant_in_cell[place]
 				if is_instance_valid(plant) and plant is Plant000Base:
-					## 只对蘑菇类植物刷新睡眠状态
 					if plant.plant_type in CardSlotNorm.MUSHROOM_TYPES:
+						## 爆炸类蘑菇（寒冰菇、毁灭菇）如果已经醒着，保持醒着，不跟着昼夜切换
+						if plant.plant_type in [Global.PlantType.P015IceShroom, Global.PlantType.P016DoomShroom]:
+							if not plant.is_sleeping:
+								continue
 						plant.sleep_component.judge_is_sleeping()
+
+## 调试用：昼夜切换倒计时显示
+var _countdown_label: Label = null
+func _show_day_night_countdown(duration: float, text: String) -> void:
+	if _countdown_label != null:
+		_countdown_label.queue_free()
+	_countdown_label = Label.new()
+	_countdown_label.text = text + " 剩余: " + str(snapped(duration, 0.1)) + "s"
+	_countdown_label.add_theme_color_override("font_color", Color(0.3, 0.6, 1.0))
+	_countdown_label.add_theme_font_size_override("font_size", 32)
+	_countdown_label.position = Vector2(get_viewport_rect().size.x / 2 - 150, 100)
+	add_child(_countdown_label)
+	var elapsed = 0.0
+	while elapsed < duration and _countdown_label != null and is_instance_valid(_countdown_label):
+		await get_tree().process_frame
+		elapsed += get_process_delta_time()
+		if _countdown_label != null and is_instance_valid(_countdown_label):
+			_countdown_label.text = text + " 剩余: " + str(snapped(duration - elapsed, 0.1)) + "s"
+	if _countdown_label != null and is_instance_valid(_countdown_label):
+		_countdown_label.queue_free()
+		_countdown_label = null
+
 
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
