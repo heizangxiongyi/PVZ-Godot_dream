@@ -142,7 +142,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_1 and event.shift_pressed:
 			spawn_debug_zombies_last_columns()
 		if event.keycode == KEY_2 and event.shift_pressed:
-			spawn_debug_zombie_column(Global.ZombieType.Z024Gargantuar)
+			spawn_debug_zombie_column(Global.ZombieType.Z004PoleVaulter)
 		if event.keycode == KEY_3 and event.shift_pressed:
 			spawn_debug_bucket_column()
 		if event.keycode == KEY_4 and event.shift_pressed:
@@ -154,7 +154,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_7 and event.shift_pressed:
 			spawn_debug_zombie_column(Global.ZombieType.Z021Bungi, true)
 		if event.keycode == KEY_8 and event.shift_pressed:
-			spawn_debug_zombie_column(Global.ZombieType.Z019Pogo, true)
+			spawn_debug_zombie_column(Global.ZombieType.Z004PoleVaulter)
 		if event.keycode == KEY_9 and event.shift_pressed:
 			spawn_debug_zombie_column(Global.ZombieType.Z017Balloon, true)
 		if event.keycode == KEY_0 and event.shift_pressed:
@@ -242,7 +242,7 @@ func spawn_debug_zombies_last_columns() -> void:
 
 
 func spawn_debug_giants_column() -> void:
-	spawn_debug_zombie_column(Global.ZombieType.Z024Gargantuar)
+	spawn_debug_zombie_column(Global.ZombieType.Z004PoleVaulter)
 
 func spawn_debug_bucket_column() -> void:
 	spawn_debug_zombie_column(Global.ZombieType.Z005Bucket)
