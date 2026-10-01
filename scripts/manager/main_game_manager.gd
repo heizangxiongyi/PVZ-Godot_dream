@@ -160,6 +160,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_0 and event.shift_pressed:
 			spawn_debug_zombie_column(Global.ZombieType.Z007ScreenDoor)
 
+		## Ctrl+1 昼夜切换
+		if event.keycode == KEY_F1:
+			toggle_day_night()
+
+## 昼夜切换（Crossfade 交叉淡入淡出）
+var _is_night: bool = false
+var _night_sprite: Sprite2D = null
+func toggle_day_night() -> void:
+	var bg = background_manager.background
+	## 第一次切换时创建黑夜贴图 Sprite2D
+	if _night_sprite == null:
+		_night_sprite = Sprite2D.new()
+		_night_sprite.texture = load("res://assets/image/background/background2.jpg")
+		_night_sprite.centered = bg.centered
+		_night_sprite.position = bg.position
+		_night_sprite.modulate = Color(1, 1, 1, 0)
+		bg.add_child(_night_sprite)
+		_night_sprite.global_position = bg.global_position
+	if not _is_night:
+		## 白天 -> 黑夜：黑夜贴图淡入
+		var tween = create_tween()
+		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
+		_is_night = true
+		game_para.is_day = false
+		game_para.is_day_sun = false
+	else:
+		## 黑夜 -> 白天：黑夜贴图淡出
+		var tween = create_tween()
+		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
+		_is_night = false
+		game_para.is_day = true
+		game_para.is_day_sun = true
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
 	var cols: int = plant_cell_manager.row_col.y
