@@ -187,6 +187,8 @@ func toggle_day_night() -> void:
 		_is_night = true
 		game_para.is_day = false
 		game_para.is_day_sun = false
+		day_suns_manager.pause_day_sun()
+		_refresh_all_mushroom_sleep()
 	else:
 		## 黑夜 -> 白天：黑夜贴图淡出
 		var tween = create_tween()
@@ -196,6 +198,19 @@ func toggle_day_night() -> void:
 		_is_night = false
 		game_para.is_day = true
 		game_para.is_day_sun = true
+		day_suns_manager.start_day_sun()
+		_refresh_all_mushroom_sleep()
+## 刷新场上所有蘑菇的睡眠状态
+func _refresh_all_mushroom_sleep() -> void:
+	for row in plant_cell_manager.all_plant_cells:
+		for cell in row:
+			for place in cell.plant_in_cell:
+				var plant = cell.plant_in_cell[place]
+				if is_instance_valid(plant) and plant is Plant000Base:
+					## 只对蘑菇类植物刷新睡眠状态
+					if plant.plant_type in CardSlotNorm.MUSHROOM_TYPES:
+						plant.sleep_component.judge_is_sleeping()
+
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
 	var cols: int = plant_cell_manager.row_col.y
@@ -421,6 +436,7 @@ func start_next_round_game():
 	## 暂停天降阳光
 	if game_para.is_day_sun:
 		day_suns_manager.pause_day_sun()
+		_refresh_all_mushroom_sleep()
 	## 更新卡槽数据
 	card_manager.start_next_game_card_manager_update()
 	## 更新背景,浓雾回退
@@ -494,6 +510,7 @@ func main_game_start():
 	## 开始天降阳光
 	if game_para.is_day_sun:
 		day_suns_manager.start_day_sun()
+		_refresh_all_mushroom_sleep()
 	print("生成墓碑", game_para.init_tombstone_num)
 	## 生成墓碑
 	if game_para.init_tombstone_num > 0:
