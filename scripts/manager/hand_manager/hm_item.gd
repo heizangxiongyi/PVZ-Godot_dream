@@ -342,6 +342,9 @@ func _glove_clear_cell_shadow():
 func _glove_place(target_cell:PlantCell) -> bool:
 	if not target_cell.put_in_plant(glove_plant):
 		return false
+	## 放下后刷新植物睡眠状态（处理昼夜切换后拿起来再放下的情况）
+	if is_instance_valid(glove_plant) and glove_plant is Plant000Base:
+		Global.main_game.refresh_plant_sleep(glove_plant)
 	_glove_clear_carried()
 	return true
 

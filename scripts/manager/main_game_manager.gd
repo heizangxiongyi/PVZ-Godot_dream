@@ -202,19 +202,25 @@ func toggle_day_night() -> void:
 		game_para.is_day_sun = true
 		day_suns_manager.start_day_sun()
 		_refresh_all_mushroom_sleep()
+## 刷新单个植物的睡眠状态（处理爆炸蘑菇特殊逻辑）
+func refresh_plant_sleep(plant: Plant000Base) -> void:
+	if not is_instance_valid(plant):
+		return
+	if plant.plant_type in CardSlotNorm.MUSHROOM_TYPES:
+		## 爆炸类蘑菇（寒冰菇、毁灭菇）如果已经醒着，保持醒着
+		if plant.plant_type in [Global.PlantType.P015IceShroom, Global.PlantType.P016DoomShroom]:
+			if not plant.is_sleeping:
+				return
+		plant.sleep_component.judge_is_sleeping()
+
 ## 刷新场上所有蘑菇的睡眠状态
 func _refresh_all_mushroom_sleep() -> void:
 	for row in plant_cell_manager.all_plant_cells:
 		for cell in row:
 			for place in cell.plant_in_cell:
 				var plant = cell.plant_in_cell[place]
-				if is_instance_valid(plant) and plant is Plant000Base:
-					if plant.plant_type in CardSlotNorm.MUSHROOM_TYPES:
-						## 爆炸类蘑菇（寒冰菇、毁灭菇）如果已经醒着，保持醒着，不跟着昼夜切换
-						if plant.plant_type in [Global.PlantType.P015IceShroom, Global.PlantType.P016DoomShroom]:
-							if not plant.is_sleeping:
-								continue
-						plant.sleep_component.judge_is_sleeping()
+				if is_instance_valid(plant):
+					refresh_plant_sleep(plant)
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
