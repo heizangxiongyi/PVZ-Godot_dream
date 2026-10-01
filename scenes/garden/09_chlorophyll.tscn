@@ -1,0 +1,71 @@
+[gd_scene load_steps=22 format=3 uid="uid://c3pj64htp5mds"]
+
+[ext_resource type="Script" path="res://scripts/garden/Item/garden_item_09_chlorophyll.gd" id="1_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll.png" id="2_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll1.png" id="3_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll2.png" id="4_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll3.png" id="5_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll4.png" id="6_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll5.png" id="7_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll6.png" id="8_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll7.png" id="9_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll8.png" id="10_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll9.png" id="11_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll10.png" id="12_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll11.png" id="13_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll12.png" id="14_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll13.png" id="15_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll14.png" id="16_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll15.png" id="17_chloro"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll16.png" id="18_chloro"]
+
+[sub_resource type="Animation" id="Animation_chloro"]
+length = 1.36
+step = 0.08
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Body/Sprite:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.28),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [ExtResource("2_chloro"), ExtResource("3_chloro"), ExtResource("4_chloro"), ExtResource("5_chloro"), ExtResource("6_chloro"), ExtResource("7_chloro"), ExtResource("8_chloro"), ExtResource("9_chloro"), ExtResource("10_chloro"), ExtResource("11_chloro"), ExtResource("12_chloro"), ExtResource("13_chloro"), ExtResource("14_chloro"), ExtResource("15_chloro"), ExtResource("16_chloro"), ExtResource("17_chloro"), ExtResource("18_chloro")]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_chloro"]
+_data = {
+&"ALL_ANIMS": SubResource("Animation_chloro")
+}
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_chloro"]
+radius = 0.1
+
+[node name="Chlorophyll" type="Node2D"]
+script = ExtResource("1_chloro")
+plant_need_item = 9
+correct_position = Vector2(0, 0)
+sfx_string_name = &""
+
+[node name="Body" type="Node2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="Body"]
+texture = ExtResource("2_chloro")
+centered = false
+
+[node name="AnimLib" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_chloro")
+}
+
+[node name="Area2D" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
+shape = SubResource("CircleShape2D_chloro")
+
+[connection signal="area_entered" from="Area2D" to="." method="_on_area_2d_area_entered"]
+[connection signal="area_exited" from="Area2D" to="." method="_on_area_2d_area_exited"]

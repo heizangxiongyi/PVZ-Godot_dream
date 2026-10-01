@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/image/garden/WateringCanGold.png" id="30_water"]
 [ext_resource type="Texture2D" path="res://assets/image/garden/Fertilizer.png" id="31_fert"]
 [ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_bottle.png" id="32_bug"]
-[ext_resource type="Texture2D" path="res://assets/image/garden/Phonograph.png" id="33_phono"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll_icon.png" id="33_phono"]
 [ext_resource type="Texture2D" uid="uid://47ixd5hsddft5" path="res://assets/image/ui/ui_card/ShovelBank.png" id="34_bank"]
 [ext_resource type="Texture2D" uid="uid://ce3i1wwcjdw7q" path="res://assets/reanim/ZenGarden_bugspray_trigger.png" id="35_trigger"]
 [ext_resource type="Script" path="res://scripts/ui/card/garden_decor_button.gd" id="36_btn_script"]
@@ -950,18 +950,18 @@ flat = true
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="PhonographBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
+[node name="ChlorophyllBtn" type="TextureRect" parent="GardenToolsUI/ToolsContainer"]
 unique_name_in_owner = true
 position = Vector2(15, 336)
 texture = ExtResource("34_bank")
 script = ExtResource("36_btn_script")
-event_name = "main_game_click_phonograph"
+event_name = "main_game_click_chlorophyll"
 
-[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/PhonographBtn"]
+[node name="Icon" type="TextureRect" parent="GardenToolsUI/ToolsContainer/ChlorophyllBtn"]
 position = Vector2(1, 2)
 texture = ExtResource("33_phono")
 
-[node name="Button" type="Button" parent="GardenToolsUI/ToolsContainer/PhonographBtn"]
+[node name="Button" type="Button" parent="GardenToolsUI/ToolsContainer/ChlorophyllBtn"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -972,4 +972,4 @@ mouse_default_cursor_shape = 2
 [connection signal="pressed" from="GardenToolsUI/ToolsContainer/WateringCanBtn/Button" to="GardenToolsUI/ToolsContainer/WateringCanBtn" method="_on_button_pressed"]
 [connection signal="pressed" from="GardenToolsUI/ToolsContainer/FertilizerBtn/Button" to="GardenToolsUI/ToolsContainer/FertilizerBtn" method="_on_button_pressed"]
 [connection signal="pressed" from="GardenToolsUI/ToolsContainer/BugSprayBtn/Button" to="GardenToolsUI/ToolsContainer/BugSprayBtn" method="_on_button_pressed"]
-[connection signal="pressed" from="GardenToolsUI/ToolsContainer/PhonographBtn/Button" to="GardenToolsUI/ToolsContainer/PhonographBtn" method="_on_button_pressed"]
+[connection signal="pressed" from="GardenToolsUI/ToolsContainer/ChlorophyllBtn/Button" to="GardenToolsUI/ToolsContainer/ChlorophyllBtn" method="_on_button_pressed"]

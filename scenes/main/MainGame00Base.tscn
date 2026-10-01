@@ -64,7 +64,7 @@
 [ext_resource type="Texture2D" path="res://assets/image/garden/Fertilizer.png" id="72_fert"]
 [ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_bottle.png" id="73_bottle"]
 [ext_resource type="Texture2D" path="res://assets/reanim/ZenGarden_bugspray_trigger.png" id="74_trigger"]
-[ext_resource type="Texture2D" path="res://assets/image/garden/Phonograph.png" id="75_phono"]
+[ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll.png" id="75_phono"]
 [ext_resource type="Texture2D" path="res://assets/image/garden/Zen_GoldToolReticle_Result.png" id="76_reticle"]
 [ext_resource type="Script" uid="uid://bkaiiq5qsbt5j" path="res://scripts/main_game_item/level_info.gd" id="46_y1sge"]
 [ext_resource type="FontFile" uid="uid://dqb8lum530s2f" path="res://assets/fonts/方正少儿_GBK.ttf" id="48_27j16"]
@@ -504,11 +504,11 @@ position = Vector2(23.1, 4.4)
 texture = ExtResource("73_bottle")
 centered = false
 
-[node name="RealPhonograph" type="Node2D" parent="CanvasLayerTemp"]
+[node name="RealChlorophyll" type="Node2D" parent="CanvasLayerTemp"]
 unique_name_in_owner = true
 visible = false
 script = ExtResource("70_decor_script")
-[node name="Sprite" type="Sprite2D" parent="CanvasLayerTemp/RealPhonograph"]
+[node name="Sprite" type="Sprite2D" parent="CanvasLayerTemp/RealChlorophyll"]
 
 texture = ExtResource("75_phono")
 

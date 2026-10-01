@@ -29,7 +29,7 @@ func _ready() -> void:
 	EventBus.subscribe("main_game_click_watering_can", _click_watering_can)
 	EventBus.subscribe("main_game_click_fertilizer", _click_fertilizer)
 	EventBus.subscribe("main_game_click_bug_spray", _click_bug_spray)
-	EventBus.subscribe("main_game_click_phonograph", _click_phonograph)
+	EventBus.subscribe("main_game_click_chlorophyll", _click_chlorophyll)
 
 func _process(_delta: float) -> void:
 	match curr_hm_status:
@@ -128,14 +128,14 @@ func _click_bug_spray() -> void:
 	if curr_plant_cell:
 		_on_cell_mouse_enter(curr_plant_cell)
 
-func _click_phonograph() -> void:
-	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.Phonograph:
+func _click_chlorophyll() -> void:
+	if curr_hm_status == E_HandManagerStatus.Item and hm_item.curr_hm_item_status == HM_Item.E_HmItemStatus.Chlorophyll:
 		SoundManager.play_other_SFX("tap2")
 		curr_hm_status = E_HandManagerStatus.Null
 		return
 	SoundManager.play_other_SFX("tap2")
 	curr_hm_status = E_HandManagerStatus.Item
-	hm_item.click_phonograph()
+	hm_item.click_chlorophyll()
 	if curr_plant_cell:
 		_on_cell_mouse_enter(curr_plant_cell)
 

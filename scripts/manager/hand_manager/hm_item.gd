@@ -9,11 +9,11 @@ class_name HM_Item
 @onready var real_watering_can = %RealWateringCan
 @onready var real_fertilizer = %RealFertilizer
 @onready var real_bug_spray = %RealBugSpray
-@onready var real_phonograph = %RealPhonograph
+@onready var real_chlorophyll = %RealChlorophyll
 @onready var ui_watering_can = %WateringCanBtn
 @onready var ui_fertilizer = %FertilizerBtn
 @onready var ui_bug_spray = %BugSprayBtn
-@onready var ui_phonograph = %PhonographBtn
+@onready var ui_chlorophyll = %ChlorophyllBtn
 @onready var temporary_character: Node2D = %TemporaryCharacter
 
 ## 手持道具状态
@@ -24,7 +24,7 @@ enum E_HmItemStatus{
 	WateringCan,
 	Fertilizer,
 	BugSpray,
-	Phonograph
+	Chlorophyll
 }
 var curr_hm_item_status := E_HmItemStatus.Null
 
@@ -80,12 +80,12 @@ func click_bug_spray():
 	if is_instance_valid(ui_bug_spray):
 		ui_bug_spray.hide_icon()
 
-func click_phonograph():
-	curr_hm_item_status = E_HmItemStatus.Phonograph
-	if is_instance_valid(real_phonograph):
-		real_phonograph.change_is_using(true)
-	if is_instance_valid(ui_phonograph):
-		ui_phonograph.hide_icon()
+func click_chlorophyll():
+	curr_hm_item_status = E_HmItemStatus.Chlorophyll
+	if is_instance_valid(real_chlorophyll):
+		real_chlorophyll.change_is_using(true)
+	if is_instance_valid(ui_chlorophyll):
+		ui_chlorophyll.hide_icon()
 
 func item_process() -> void:
 	## 手套拿起植物后由 real_glove 跟随鼠标显示
@@ -135,7 +135,7 @@ func mouse_enter(plant_cell:PlantCell):
 						glove_look_plant.be_shovel_look()
 			else:
 				_glove_update_cell_shadow(plant_cell)
-		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Chlorophyll:
 			var _decor_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 			if is_instance_valid(_decor_plant):
 				## 大招期间不高亮、不能使用
@@ -158,7 +158,7 @@ func mouse_exit(plant_cell:PlantCell):
 			if is_instance_valid(glove_look_plant):
 				glove_look_plant.be_shovel_look_end()
 				glove_look_plant = null
-		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+		E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Chlorophyll:
 			if is_instance_valid(decor_look_plant):
 				decor_look_plant.be_shovel_look_end()
 				decor_look_plant = null
@@ -194,7 +194,7 @@ func click_cell(plant_cell:PlantCell) -> bool:
 				return false
 			else:
 				return _glove_click_target_cell(plant_cell)
-		E_HmItemStatus.WateringCan, E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Phonograph:
+		E_HmItemStatus.WateringCan, E_HmItemStatus.Fertilizer, E_HmItemStatus.BugSpray, E_HmItemStatus.Chlorophyll:
 			## 大招期间不能使用装饰道具
 			var decor_plant = plant_cell.return_plant_be_shovel_look()
 			if _is_plant_in_ultimate(decor_plant):
@@ -227,16 +227,16 @@ func exit_status():
 		real_fertilizer.change_is_using(false)
 	if is_instance_valid(real_bug_spray):
 		real_bug_spray.change_is_using(false)
-	if is_instance_valid(real_phonograph):
-		real_phonograph.change_is_using(false)
+	if is_instance_valid(real_chlorophyll):
+		real_chlorophyll.change_is_using(false)
 	if is_instance_valid(ui_watering_can):
 		ui_watering_can.show_icon()
 	if is_instance_valid(ui_fertilizer):
 		ui_fertilizer.show_icon()
 	if is_instance_valid(ui_bug_spray):
 		ui_bug_spray.show_icon()
-	if is_instance_valid(ui_phonograph):
-		ui_phonograph.show_icon()
+	if is_instance_valid(ui_chlorophyll):
+		ui_chlorophyll.show_icon()
 
 #region 手套搬移植物
 
@@ -376,8 +376,8 @@ func try_click_empty() -> bool:
 			plant = real_fertilizer.get_first_highlighted_plant()
 		E_HmItemStatus.BugSpray:
 			plant = real_bug_spray.get_first_highlighted_plant()
-		E_HmItemStatus.Phonograph:
-			plant = real_phonograph.get_first_highlighted_plant()
+		E_HmItemStatus.Chlorophyll:
+			plant = real_chlorophyll.get_first_highlighted_plant()
 	if plant == null or not is_instance_valid(plant):
 		return false
 	_play_decor_anim(plant)
@@ -394,8 +394,8 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 				plant = real_fertilizer.get_first_highlighted_plant()
 			E_HmItemStatus.BugSpray:
 				plant = real_bug_spray.get_first_highlighted_plant()
-			E_HmItemStatus.Phonograph:
-				plant = real_phonograph.get_first_highlighted_plant()
+			E_HmItemStatus.Chlorophyll:
+				plant = real_chlorophyll.get_first_highlighted_plant()
 	if plant == null or not is_instance_valid(plant):
 		return true
 	## 大招期间肥料放不上去，相当于空地自动弹回
@@ -416,7 +416,7 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 		E_HmItemStatus.WateringCan: scene_path = "res://scenes/garden/01_wateringcan.tscn"
 		E_HmItemStatus.Fertilizer: scene_path = "res://scenes/garden/02_fertilizer.tscn"
 		E_HmItemStatus.BugSpray: scene_path = "res://scenes/garden/03_bugspray.tscn"
-		E_HmItemStatus.Phonograph: scene_path = "res://scenes/garden/04_phonograph.tscn"
+		E_HmItemStatus.Chlorophyll: scene_path = "res://scenes/garden/09_chlorophyll.tscn"
 	if scene_path == "":
 		return
 	var item_scene = load(scene_path)
@@ -425,7 +425,7 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 	var item: Node2D = item_scene.instantiate()
 	item.set_script(null)
 	plant.get_parent().add_child(item)
-	## 位置对齐花园原版：肥料/杀虫剂/音乐盒用植物格子+固定偏移，浇水壶在当前水壶位置原地播放
+	## 位置对齐花园原版：肥料/杀虫剂/叶绿素用植物格子+固定偏移，浇水壶在当前水壶位置原地播放
 	match curr_hm_item_status:
 		E_HmItemStatus.Fertilizer:
 			if is_instance_valid(plant.plant_cell):
@@ -433,9 +433,9 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 		E_HmItemStatus.BugSpray:
 			if is_instance_valid(plant.plant_cell):
 				item.global_position = plant.plant_cell.global_position + Vector2(70, 20)
-		E_HmItemStatus.Phonograph:
+		E_HmItemStatus.Chlorophyll:
 			if is_instance_valid(plant.plant_cell):
-				item.global_position = plant.plant_cell.global_position + Vector2(66, 70)
+				item.global_position = plant.plant_cell.global_position + Vector2(0, 0)
 		E_HmItemStatus.WateringCan:
 			## 多高亮时原地播放，位置取点击前水壶所在位置
 			item.global_position = real_watering_can.global_position
@@ -488,13 +488,9 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			if player_bug:
 				player_bug.volume_db = 18.0
 			await get_tree().create_timer(sfx_bug.get_length()).timeout
-		E_HmItemStatus.Phonograph:
-			## 动画循环，播放音乐盒声(6dB)，与BGM叠加，等声音结束
-			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
+		E_HmItemStatus.Chlorophyll:
+			## 叶绿素：纯装饰，播放一次逐帧动画，无音效
+			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_NONE
 			anim_lib.play("ALL_ANIMS")
-			var sfx_phono = SoundManager.SFXOtherMap[&"phonograph"]
-			var player_phono = SoundManager.play_sfx_with_pool(sfx_phono)
-			if player_phono:
-				player_phono.volume_db = 18.0
-			await get_tree().create_timer(sfx_phono.get_length()).timeout
+			await anim_lib.animation_finished
 	item.queue_free()
