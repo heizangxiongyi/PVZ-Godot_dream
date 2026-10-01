@@ -182,6 +182,8 @@ func toggle_day_night() -> void:
 		## 白天 -> 黑夜：黑夜贴图淡入
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
+		await tween.finished
+		## 天彻底黑了，再切换游戏逻辑
 		_is_night = true
 		game_para.is_day = false
 		game_para.is_day_sun = false
@@ -189,6 +191,8 @@ func toggle_day_night() -> void:
 		## 黑夜 -> 白天：黑夜贴图淡出
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
+		await tween.finished
+		## 天彻底亮了，再切换游戏逻辑
 		_is_night = false
 		game_para.is_day = true
 		game_para.is_day_sun = true
