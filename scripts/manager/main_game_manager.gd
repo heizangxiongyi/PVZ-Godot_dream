@@ -182,35 +182,41 @@ func toggle_day_night() -> void:
 		bg.add_child(_night_sprite)
 		_night_sprite.global_position = bg.global_position
 	if not _is_night:
-		## 白天 -> 黑夜：黑夜贴图淡入
+		## 白天 -> 黑夜：黑夜贴图淡入（10秒）
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
+		## 如果正在下雨，背景调暗值同步用10秒渐变恢复，和昼夜切换完全同步
+		if _is_raining:
+			tween.parallel().tween_property(background_manager.background, "modulate", Color(1, 1, 1, 1), 10.0)
 		_show_day_night_countdown(10.0, "白天 -> 黑夜")
 		await tween.finished
+		## 如果中途重新开始/退出，节点已销毁，直接返回
+		if not is_inside_tree():
+			return
 		## 天彻底黑了，再切换游戏逻辑
 		_is_night = true
 		game_para.is_day = false
 		game_para.is_day_sun = false
 		day_suns_manager.pause_day_sun()
 		_refresh_all_mushroom_sleep()
-		## 晚上不调暗背景，如果正在下雨，背景恢复正常
-		if _is_raining:
-			background_manager.background.modulate = Color(1, 1, 1, 1)
 	else:
-		## 黑夜 -> 白天：黑夜贴图淡出
+		## 黑夜 -> 白天：黑夜贴图淡出（10秒）
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
+		## 如果正在下雨，背景同步用10秒渐变调暗，和昼夜切换完全同步
+		if _is_raining:
+			tween.parallel().tween_property(background_manager.background, "modulate", RAIN_DAY_MODULATE, 10.0)
 		_show_day_night_countdown(10.0, "黑夜 -> 白天")
 		await tween.finished
+		## 如果中途重新开始/退出，节点已销毁，直接返回
+		if not is_inside_tree():
+			return
 		## 天彻底亮了，再切换游戏逻辑
 		_is_night = false
 		game_para.is_day = true
 		game_para.is_day_sun = true
 		day_suns_manager.start_day_sun()
 		_refresh_all_mushroom_sleep()
-		## 白天如果正在下雨，背景调暗
-		if _is_raining:
-			background_manager.background.modulate = RAIN_DAY_MODULATE
 ## 刷新单个植物的睡眠状态（处理爆炸蘑菇特殊逻辑）
 func refresh_plant_sleep(plant: Plant000Base) -> void:
 	if not is_instance_valid(plant):
@@ -289,10 +295,14 @@ func _show_day_night_countdown(duration: float, text: String) -> void:
 	_countdown_label.position = Vector2(get_viewport_rect().size.x / 2 - 150, 100)
 	add_child(_countdown_label)
 	var elapsed = 0.0
-	while elapsed < duration and _countdown_label != null and is_instance_valid(_countdown_label):
+	while elapsed < duration and is_inside_tree() and is_instance_valid(_countdown_label):
+		if not is_inside_tree():
+			return
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 		elapsed += get_process_delta_time()
-		if _countdown_label != null and is_instance_valid(_countdown_label):
+		if is_inside_tree() and is_instance_valid(_countdown_label):
 			_countdown_label.text = text + " 剩余: " + str(snapped(duration - elapsed, 0.1)) + "s"
 	if _countdown_label != null and is_instance_valid(_countdown_label):
 		_countdown_label.queue_free()
