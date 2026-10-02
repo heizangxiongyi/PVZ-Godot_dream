@@ -174,6 +174,17 @@ var _night_sprite: Sprite2D = null
 var _overlay_active: bool = false
 var _base_factor: float = 1.0
 
+## 天气站输入框（关卡开始时显示在屏幕左上角）
+var _weather_editbox: Sprite2D = null
+func _ensure_weather_editbox() -> void:
+	if _weather_editbox != null:
+		return
+	_weather_editbox = Sprite2D.new()
+	_weather_editbox.texture = load("res://assets/image/Weather Station/editbox.png")
+	_weather_editbox.position = Vector2(45, 21)
+	_weather_editbox.visible = false
+	canvas_layer_ui.add_child(_weather_editbox)
+
 ## 根据当前关卡背景返回对立昼夜的背景贴图
 func _get_opposite_bg_texture() -> Texture2D:
 	match game_para.game_BG:
@@ -652,6 +663,9 @@ func main_game_start():
 	await get_tree().create_timer(1.0).timeout
 	await ui_remind_word.ready_set_plant()
 	card_manager.card_slot_update_main_game()
+	## 显示天气站输入框（屏幕左上角）
+	_ensure_weather_editbox()
+	_weather_editbox.visible = true
 	## 主游戏进程阶段
 	main_game_progress = E_MainGameProgress.MAIN_GAME
 
