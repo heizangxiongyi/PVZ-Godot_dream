@@ -181,7 +181,9 @@ func _ensure_weather_editbox() -> void:
 		return
 	_weather_editbox = Sprite2D.new()
 	_weather_editbox.texture = load("res://assets/image/Weather Station/editbox.png")
-	_weather_editbox.position = Vector2(45, 21)
+	_weather_editbox.centered = false
+	_weather_editbox.position = Vector2(0, 0)
+	_weather_editbox.scale = Vector2(5.0/3.0, 5.0/3.0)
 	_weather_editbox.visible = false
 	canvas_layer_ui.add_child(_weather_editbox)
 
