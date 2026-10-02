@@ -187,8 +187,8 @@ func _get_opposite_bg_texture() -> Texture2D:
 		ResourceLevelData.GameBg.Fog:
 			return load("res://assets/image/background/background3.jpg")
 		ResourceLevelData.GameBg.Roof:
-			## 原版无黑夜屋顶素材，暂用自身
-			return load("res://assets/image/background/background5.jpg")
+			## 屋顶黑夜版本（boss战夜景，有月亮星星）
+			return load("res://assets/image/background/background6boss.jpg")
 	return background_manager.background.texture
 
 func toggle_day_night() -> void:
