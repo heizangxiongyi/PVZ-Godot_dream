@@ -71,6 +71,7 @@
 [ext_resource type="Script" uid="uid://5unqafehbil7" path="res://scripts/fx/other_effect/canvas_layer_effect.gd" id="51_qfhda"]
 [ext_resource type="Script" uid="uid://pqbu71xw5ngn" path="res://scripts/character/components/detect_component/component_detect_global.gd" id="55_l4e4o"]
 [ext_resource type="Script" uid="uid://l5xf5880s78e" path="res://scripts/ui/main_game_ui/label_zombie_sum.gd" id="59_b2sx0"]
+[ext_resource type="PackedScene" path="res://scenes/main/WeatherStation.tscn" id="77_weather"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_yy6tc"]
 size = Vector2(150, 600)
@@ -1430,6 +1431,8 @@ theme = ExtResource("25_aop5g")
 theme_type_variation = &"Label3"
 text = "当前僵尸数量：0"
 script = ExtResource("59_b2sx0")
+
+[node name="WeatherStation" parent="CanvasLayerUI" instance=ExtResource("77_weather")]
 
 [node name="LawnMovers" type="Node2D" parent="."]
 unique_name_in_owner = true

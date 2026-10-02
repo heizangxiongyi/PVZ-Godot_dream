@@ -47,6 +47,7 @@ class_name MainGameManager
 #region 游戏主元素
 @onready var canvas_layer_temp: CanvasLayer = %CanvasLayerTemp
 @onready var canvas_layer_ui: CanvasLayer = %CanvasLayerUI
+@onready var weather_station: Node2D = $CanvasLayerUI/WeatherStation
 
 ## 阳光收集位置,出战卡槽时更新
 var marker_2d_sun_target: Marker2D
@@ -173,74 +174,6 @@ var _night_sprite: Sprite2D = null
 ## 覆盖层是否已激活；基础层昼夜系数（关卡初始状态）
 var _overlay_active: bool = false
 var _base_factor: float = 1.0
-
-## 天气站输入框（关卡开始时显示在屏幕左上角）
-var _weather_editbox: Sprite2D = null
-var _weather_sunny: Sprite2D = null
-var _weather_digits: Array[Label] = []
-var _weather_hour: int = 8
-var _weather_minute: int = 0
-var _weather_timer: float = 0.0
-func _ensure_weather_editbox() -> void:
-	if _weather_editbox != null:
-		return
-	_weather_editbox = Sprite2D.new()
-	_weather_editbox.texture = load("res://assets/image/Weather Station/editbox_large.png")
-	_weather_editbox.centered = false
-	_weather_editbox.position = Vector2(0, 0)
-	_weather_editbox.visible = false
-	canvas_layer_ui.add_child(_weather_editbox)
-	## 天气图标（晴天）
-	_weather_sunny = Sprite2D.new()
-	_weather_sunny.texture = load("res://assets/image/Weather Station/sunny_25.png")
-	_weather_sunny.centered = false
-	_weather_sunny.position = Vector2(8, 22)
-	_weather_sunny.visible = false
-	canvas_layer_ui.add_child(_weather_sunny)
-	## 电子表：5个等宽 Label（时十位、时个位、冒号、分十位、分个位），格式 HH:MM
-	var _digital_font := load("res://assets/fonts/DS-Digital-Bold.ttf")
-	var _digit_x := [70, 85, 100, 105, 120]
-	var _digit_w := [15, 15, 5, 15, 15]
-	for i in range(5):
-		var lbl := Label.new()
-		lbl.position = Vector2(_digit_x[i], 2)
-		lbl.size = Vector2(_digit_w[i], 50)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 28)
-		if _digital_font != null:
-			lbl.add_theme_font_override("font", _digital_font)
-		lbl.visible = false
-		canvas_layer_ui.add_child(lbl)
-		_weather_digits.append(lbl)
-	_update_weather_digits()
-
-## 更新电子表每个数字位
-func _update_weather_digits() -> void:
-	if _weather_digits.size() < 5:
-		return
-	var hh := "%02d" % _weather_hour
-	var mm := "%02d" % _weather_minute
-	_weather_digits[0].text = hh[0]
-	_weather_digits[1].text = hh[1]
-	_weather_digits[2].text = ":"
-	_weather_digits[3].text = mm[0]
-	_weather_digits[4].text = mm[1]
-
-## 电子表走时（1现实秒=1游戏分钟，从8:00开始）
-func _process(delta: float) -> void:
-	if _weather_editbox == null or not _weather_editbox.visible:
-		return
-	_weather_timer += delta
-	if _weather_timer >= 1.0:
-		_weather_timer -= 1.0
-		_weather_minute += 1
-		if _weather_minute >= 60:
-			_weather_minute = 0
-			_weather_hour += 1
-			if _weather_hour >= 24:
-				_weather_hour = 0
-		_update_weather_digits()
 
 ## 根据当前关卡背景返回对立昼夜的背景贴图
 func _get_opposite_bg_texture() -> Texture2D:
@@ -720,16 +653,8 @@ func main_game_start():
 	await get_tree().create_timer(1.0).timeout
 	await ui_remind_word.ready_set_plant()
 	card_manager.card_slot_update_main_game()
-	## 显示天气站输入框（屏幕左上角），重置电子表时间
-	_ensure_weather_editbox()
-	_weather_hour = 8
-	_weather_minute = 0
-	_weather_timer = 0.0
-	_update_weather_digits()
-	_weather_editbox.visible = true
-	_weather_sunny.visible = true
-	for _lbl in _weather_digits:
-		_lbl.visible = true
+	## 显示天气站电子表（屏幕左上角），重置时间并开始走时
+	weather_station.start()
 	## 主游戏进程阶段
 	main_game_progress = E_MainGameProgress.MAIN_GAME
 
