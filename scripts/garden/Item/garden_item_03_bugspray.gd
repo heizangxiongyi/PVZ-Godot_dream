@@ -9,7 +9,7 @@ func use_it():
 	deactivate_it(false)
 	clone.visible = true
 
-	clone.anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
+	clone.anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_NONE
 	clone.anim_lib.play("ALL_ANIMS")
 
 	var sfx = SoundManager.SFXOtherMap[&"bugspray"]

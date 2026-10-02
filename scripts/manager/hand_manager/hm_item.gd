@@ -480,8 +480,8 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			await anim_lib.animation_finished
 
 		E_HmItemStatus.BugSpray:
-			## 花园原版：动画循环，立即播放杀虫声(18dB)，等声音结束
-			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_LINEAR
+			## 动画不循环，立即播放杀虫声(18dB)，等声音结束
+			anim_lib.get_animation("ALL_ANIMS").loop_mode = Animation.LOOP_NONE
 			anim_lib.play("ALL_ANIMS")
 			var sfx_bug = SoundManager.SFXOtherMap[&"bugspray"]
 			var player_bug = SoundManager.play_sfx_with_pool(sfx_bug)
