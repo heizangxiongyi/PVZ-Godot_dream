@@ -3,6 +3,9 @@ class_name ResourcePlantConditionLilyPad
 
 ## 特殊植物种植函数判断是否可以种植，特殊植物重写,如墓碑吞噬者，咖啡豆等
 func _judge_special_plants_condition(plant_cell:PlantCell) -> bool:
+	## 弹坑等特殊状态不能种植
+	if not plant_cell.can_common_plant:
+		return false
 	## 睡莲要求当前格子主体位置未被种植
 	## 当前格子满足种植地形
 	if plant_condition & plant_cell.curr_condition:
