@@ -13,16 +13,24 @@ const POOL = preload("res://assets/image/background/pool.jpg")
 const POOL_BASE_NIGHT = preload("res://assets/image/background/pool_base_night.jpg")
 const POOL_NIGHT = preload("res://assets/image/background/pool_night.jpg")
 
+## 基础水面是否为白天版本（init_pool 时确定）
+var _base_is_day: bool = true
+## 对立昼夜水面（懒创建，放在下层不透明垫底）
+var _alt_base: Sprite2D = null
+var _alt_pool: Sprite2D = null
+var _alt_created: bool = false
+
 
 func init_pool(game_para:ResourceLevelData):
 	match game_para.game_BG:
 		ResourceLevelData.GameBg.Pool:
 			pool_base.texture = POOL_BASE
 			pool.texture = POOL
-
+			_base_is_day = true
 		ResourceLevelData.GameBg.Fog:
 			pool_base.texture = POOL_BASE_NIGHT
 			pool.texture = POOL_NIGHT
+			_base_is_day = false
 
 	if game_para.is_rain:
 		pool_drop.visible = true
@@ -34,3 +42,43 @@ func init_pool(game_para:ResourceLevelData):
 				mat.set("shader_parameter/drop_color", Color(0.0, 0.502, 0.773, 1.0))
 	else:
 		pool_drop.visible = false
+
+## 懒创建对立昼夜水面（通过节点顺序放在基础水面下层，始终不透明）
+func _ensure_alt_water() -> void:
+	if _alt_created:
+		return
+	_alt_created = true
+	var alt_base_tex: Texture2D = POOL_BASE_NIGHT if _base_is_day else POOL_BASE
+	var alt_pool_tex: Texture2D = POOL_NIGHT if _base_is_day else POOL
+	## 对立 PoolBase
+	_alt_base = Sprite2D.new()
+	_alt_base.texture = alt_base_tex
+	_alt_base.position = pool_base.position
+	add_child(_alt_base)
+	move_child(_alt_base, pool_base.get_index())
+	## 对立 Pool：复制独立 shader 材质，同步位置和缩放
+	_alt_pool = Sprite2D.new()
+	_alt_pool.texture = alt_pool_tex
+	if pool.material != null:
+		_alt_pool.material = pool.material.duplicate()
+	_alt_pool.position = pool.position
+	_alt_pool.scale = pool.scale
+	add_child(_alt_pool)
+	move_child(_alt_pool, pool.get_index())
+
+func _process(_delta:float) -> void:
+	if not is_instance_valid(Global.main_game):
+		return
+	_ensure_alt_water()
+	## 基础水面透明度：白天基础=昼夜系数，黑夜基础=1-昼夜系数
+	var f: float = Global.main_game._daynight_factor
+	var base_a: float = f if _base_is_day else (1.0 - f)
+	## PoolBase 是普通 Sprite，用 modulate.a
+	pool_base.modulate.a = base_a
+	## Pool 带 ShaderMaterial，modulate 被 shader 忽略，用 shader 自带的 alpha 参数
+	if pool.material != null:
+		pool.material.set("shader_parameter/alpha", base_a)
+	## 对立水面在下层，始终不透明
+	_alt_base.modulate.a = 1.0
+	if _alt_pool.material != null:
+		_alt_pool.material.set("shader_parameter/alpha", 1.0)

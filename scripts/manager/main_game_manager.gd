@@ -167,54 +167,71 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F2:
 			toggle_rain()
 
-## 昼夜切换（Crossfade 交叉淡入淡出）
+## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
 var _is_night: bool = false
 var _night_sprite: Sprite2D = null
+## 覆盖层是否已激活；基础层昼夜系数（关卡初始状态）
+var _overlay_active: bool = false
+var _base_factor: float = 1.0
+
+## 根据当前关卡背景返回对立昼夜的背景贴图
+func _get_opposite_bg_texture() -> Texture2D:
+	match game_para.game_BG:
+		ResourceLevelData.GameBg.FrontDay:
+			return load("res://assets/image/background/background2.jpg")
+		ResourceLevelData.GameBg.FrontNight:
+			return load("res://assets/image/background/background1.jpg")
+		ResourceLevelData.GameBg.Pool:
+			return load("res://assets/image/background/background4.jpg")
+		ResourceLevelData.GameBg.Fog:
+			return load("res://assets/image/background/background3.jpg")
+		ResourceLevelData.GameBg.Roof:
+			## 原版无黑夜屋顶素材，暂用自身
+			return load("res://assets/image/background/background5.jpg")
+	return background_manager.background.texture
+
 func toggle_day_night() -> void:
 	var bg = background_manager.background
-	## 第一次切换时创建黑夜贴图 Sprite2D
+	## 第一次切换时创建覆盖层 Sprite2D，贴图为对立昼夜背景
 	if _night_sprite == null:
 		_night_sprite = Sprite2D.new()
-		_night_sprite.texture = load("res://assets/image/background/background2.jpg")
+		_night_sprite.texture = _get_opposite_bg_texture()
 		_night_sprite.centered = bg.centered
 		_night_sprite.position = bg.position
 		_night_sprite.modulate = Color(1, 1, 1, 0)
 		bg.add_child(_night_sprite)
 		_night_sprite.global_position = bg.global_position
-	if not _is_night:
-		## 白天 -> 黑夜：黑夜贴图淡入（10秒）
-		var tween = create_tween()
+		## 泳池/迷雾关卡：让动态水面节点始终渲染在覆盖背景图之上，防止水面被盖住
+		if is_instance_valid(background_manager.pool):
+			background_manager.pool.z_index = 1
+	var dir_text: String = "黑夜 -> 白天" if _is_night else "白天 -> 黑夜"
+	var tween = create_tween()
+	if not _overlay_active:
+		## 切换到对立昼夜：覆盖层淡入，系数渐变到对立系数（10秒）
 		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
-		## 昼夜系数从当前值渐变到0（黑夜=0），10秒，和贴图淡入同步
-		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, 0.0, 10.0)
-		_show_day_night_countdown(10.0, "白天 -> 黑夜")
-		await tween.finished
-		## 如果中途重新开始/退出，节点已销毁，直接返回
-		if not is_inside_tree():
-			return
-		## 天彻底黑了，再切换游戏逻辑
-		_is_night = true
+		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, 1.0 - _base_factor, 10.0)
+	else:
+		## 切回原昼夜：覆盖层淡出，系数渐变回基础系数（10秒）
+		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
+		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, _base_factor, 10.0)
+	_show_day_night_countdown(10.0, dir_text)
+	await tween.finished
+	## 如果中途重新开始/退出，节点已销毁，直接返回
+	if not is_inside_tree():
+		return
+	## 翻转覆盖层状态和当前昼夜状态
+	_overlay_active = not _overlay_active
+	_is_night = not _is_night
+	## 根据新昼夜状态更新游戏逻辑（天降阳光、蘑菇睡眠）
+	if _is_night:
 		game_para.is_day = false
 		game_para.is_day_sun = false
 		day_suns_manager.pause_day_sun()
-		_refresh_all_mushroom_sleep()
 	else:
-		## 黑夜 -> 白天：黑夜贴图淡出（10秒）
-		var tween = create_tween()
-		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
-		## 昼夜系数从当前值渐变到1（白天=1），10秒，和贴图淡出同步
-		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, 1.0, 10.0)
-		_show_day_night_countdown(10.0, "黑夜 -> 白天")
-		await tween.finished
-		## 如果中途重新开始/退出，节点已销毁，直接返回
-		if not is_inside_tree():
-			return
-		## 天彻底亮了，再切换游戏逻辑
-		_is_night = false
 		game_para.is_day = true
 		game_para.is_day_sun = true
 		day_suns_manager.start_day_sun()
-		_refresh_all_mushroom_sleep()
+	_refresh_all_mushroom_sleep()
 ## 刷新单个植物的睡眠状态（处理爆炸蘑菇特殊逻辑）
 func refresh_plant_sleep(plant: Plant000Base) -> void:
 	if not is_instance_valid(plant):
@@ -495,8 +512,10 @@ func update_marker_2d_sun_target(new_marker_2d_sun_target:Marker2D):
 #region 游戏关卡初始化
 ## 初始化管理器
 func init_manager():
-	## 根据关卡初始昼夜设置昼夜系数（白天=1，黑夜=0）
+	## 根据关卡初始昼夜设置昼夜系数（白天=1，黑夜=0），并记录基础状态
 	_daynight_factor = 1.0 if game_para.is_day else 0.0
+	_base_factor = _daynight_factor
+	_is_night = not game_para.is_day
 	card_manager.init_card_manager(game_para)
 	plant_cell_manager.init_plant_cell_manager(game_para)
 	game_item_manager.init_game_item_manager(game_para)
