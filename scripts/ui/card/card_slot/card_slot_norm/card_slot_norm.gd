@@ -147,12 +147,15 @@ func _on_card_click(card:Card):
 	SoundManager.play_other_SFX("tap")
 	# 如果card被选择，取消选取，后面的card向前移动
 	if card.is_choosed_pre_card:
+		var removed_type: Global.PlantType = card.card_plant_type
 		card.is_choosed_pre_card = false
 		var card_idx = card_slot_battle.curr_cards.find(card)
 		card_slot_battle.curr_cards.erase(card)
 		for i in range(card_idx, card_slot_battle.curr_cards.size()):
 			move_card_to(card_slot_battle.curr_cards[i], card_slot_battle.cards_placeholder[i])
 		move_card_to(card, card.card_candidate_container)
+		## 退选前置卡牌后，自动退选依赖它的卡牌（咖啡豆→蘑菇，水盆→水生植物）
+		await _auto_remove_dependent_cards(removed_type)
 		_refresh_candidate_card_state()
 
 	## 如果没被选取，放在最后一位
@@ -182,11 +185,14 @@ func _on_imitater_card_click(card:Card):
 	SoundManager.play_other_SFX("tap")
 	# 如果card被选择，取消选取，后面的card向前移动
 	if card.is_choosed_pre_card:
+		var removed_type: Global.PlantType = card.card_plant_type
 		card.is_choosed_pre_card = false
 		var card_idx = card_slot_battle.curr_cards.find(card)
 		card_slot_battle.curr_cards.erase(card)
 		for i in range(card_idx, card_slot_battle.curr_cards.size()):
 			move_card_to(card_slot_battle.curr_cards[i], card_slot_battle.cards_placeholder[i])
+		## 先立即退选依赖卡牌（蘑菇/水生植物），不等模仿者自身的移动动画
+		await _auto_remove_dependent_cards(removed_type)
 		await move_card_to(card, card_slot_candidate.card_imitater)
 		card.reparent(card.card_candidate_container, false)
 		card_slot_candidate.imitater_be_choosed_cancel()
@@ -270,6 +276,40 @@ func _is_plant_choosed(plant_type:Global.PlantType) -> bool:
 func _level_has_water() -> bool:
 	return game_para.game_BG == ResourceLevelData.GameBg.Pool \
 		or game_para.game_BG == ResourceLevelData.GameBg.Fog
+
+## 退选前置卡牌后，自动退选依赖它的卡牌（咖啡豆→蘑菇，水盆→水生植物）
+func _auto_remove_dependent_cards(removed_type: Global.PlantType):
+	var dependent_types: Array[Global.PlantType] = []
+	## 咖啡豆退选后，白天关卡的蘑菇都要退选
+	if removed_type == Global.PlantType.P036CoffeeBean and game_para.is_day:
+		dependent_types = MUSHROOM_TYPES.duplicate()
+	## 水盆退选后，没有水的关卡，需要水盆的水生植物都要退选
+	elif removed_type == Global.PlantType.P063WaterBasin and not _level_has_water():
+		dependent_types = WATER_BASIN_REQUIRED_TYPES.duplicate()
+
+	if dependent_types.is_empty():
+		return
+
+	## 收集需要退选的卡牌
+	var to_remove: Array[Card] = []
+	for c in card_slot_battle.curr_cards:
+		if dependent_types.has(c.card_plant_type):
+			to_remove.append(c)
+
+	## 逐个退选（直接操作，不触发点击信号避免递归）
+	for c in to_remove:
+		c.is_choosed_pre_card = false
+		var idx = card_slot_battle.curr_cards.find(c)
+		card_slot_battle.curr_cards.erase(c)
+		for i in range(idx, card_slot_battle.curr_cards.size()):
+			move_card_to(card_slot_battle.curr_cards[i], card_slot_battle.cards_placeholder[i])
+		if c.is_imitater:
+			## 模仿者卡牌需要特殊处理：移回模仿者槽位→reparent→取消选中状态
+			await move_card_to(c, card_slot_candidate.card_imitater)
+			c.reparent(c.card_candidate_container, false)
+			card_slot_candidate.imitater_be_choosed_cancel()
+		else:
+			move_card_to(c, c.card_candidate_container)
 
 ## 刷新所有候选卡片的灰化状态
 func _refresh_candidate_card_state():
