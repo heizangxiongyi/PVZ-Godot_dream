@@ -26,7 +26,14 @@ func init_crater(cell_type:int, plant_cell:PlantCell=null):
 		4:
 			curr_crater = get_child(4)
 		5:
+			## 屋顶左边：动态创建黑夜版（复制白天版结构，贴图换为crater_roof_left_dark），放下层不透明
 			curr_crater = get_child(5)
+			_night_node = curr_crater.duplicate()
+			_night_node.get_child(0).texture = load("res://assets/image/main_game_item/crater_roof_left_dark.png")
+			_night_node.get_child(1).texture = load("res://assets/image/main_game_item/crater_roof_left_dark.png")
+			add_child(_night_node)
+			move_child(_night_node, curr_crater.get_index())
+			_day_node = curr_crater
 
 	if _day_node != null:
 		## 陆地/泳池：黑夜节点在下始终不透明垫底，白天节点在上通过透明度渐变
