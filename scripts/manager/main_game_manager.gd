@@ -185,9 +185,8 @@ func toggle_day_night() -> void:
 		## 白天 -> 黑夜：黑夜贴图淡入（10秒）
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
-		## 如果正在下雨，背景调暗值同步用10秒渐变恢复，和昼夜切换完全同步
-		if _is_raining:
-			tween.parallel().tween_property(background_manager.background, "modulate", Color(1, 1, 1, 1), 10.0)
+		## 昼夜系数从当前值渐变到0（黑夜=0），10秒，和贴图淡入同步
+		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, 0.0, 10.0)
 		_show_day_night_countdown(10.0, "白天 -> 黑夜")
 		await tween.finished
 		## 如果中途重新开始/退出，节点已销毁，直接返回
@@ -203,9 +202,8 @@ func toggle_day_night() -> void:
 		## 黑夜 -> 白天：黑夜贴图淡出（10秒）
 		var tween = create_tween()
 		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
-		## 如果正在下雨，背景同步用10秒渐变调暗，和昼夜切换完全同步
-		if _is_raining:
-			tween.parallel().tween_property(background_manager.background, "modulate", RAIN_DAY_MODULATE, 10.0)
+		## 昼夜系数从当前值渐变到1（白天=1），10秒，和贴图淡出同步
+		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, 1.0, 10.0)
 		_show_day_night_countdown(10.0, "黑夜 -> 白天")
 		await tween.finished
 		## 如果中途重新开始/退出，节点已销毁，直接返回
@@ -237,13 +235,33 @@ func _refresh_all_mushroom_sleep() -> void:
 				if is_instance_valid(plant):
 					refresh_plant_sleep(plant)
 
-## 晴雨切换（只取种子雨关卡的粒子效果，Fog等其他层不要，背景用自己的modulate调暗）
+## 晴雨切换（只取种子雨关卡的粒子效果，Fog等其他层不要，背景调暗用两个独立系数相乘）
 var _is_raining: bool = false
 var _rain_node: GPUParticles2D = null
 var _is_rain_toggling: bool = false
+## 昼夜系数：白天=1，黑夜=0（F1控制）；下雨系数：没雨=0，有雨=1（F2控制）
+## 最终背景调暗程度 = 昼夜系数 × 下雨系数，两个系数独立变化，自动叠加
+var _daynight_factor: float = 1.0
+var _rain_factor: float = 0.0
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
 ## 白天下雨时背景的调暗颜色（模拟阴天，让雨滴更清晰）
 const RAIN_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
+
+## 设置昼夜系数并刷新背景
+func _set_daynight_factor(v: float) -> void:
+	_daynight_factor = v
+	_apply_rain_modulate()
+
+## 设置下雨系数并刷新背景
+func _set_rain_factor(v: float) -> void:
+	_rain_factor = v
+	_apply_rain_modulate()
+
+## 根据两个系数的乘积应用背景调暗
+func _apply_rain_modulate() -> void:
+	var f = _daynight_factor * _rain_factor
+	background_manager.background.modulate = Color(1, 1, 1, 1).lerp(RAIN_DAY_MODULATE, f)
+
 func toggle_rain() -> void:
 	## 渐变过程中忽略重复按键，防止引用混乱导致卡退
 	if _is_rain_toggling:
@@ -261,21 +279,19 @@ func toggle_rain() -> void:
 		## 删除完整雨场景（Fog、Fog3、Rain shader 都不要了）
 		full_rain.queue_free()
 		_rain_node = particles
-		## 粒子淡入 + 白天背景调暗（并行，2秒）
+		## 粒子淡入 + 下雨系数从0渐变到1（并行，2秒）
 		particles.modulate = Color(1, 1, 1, 0)
 		var tween = create_tween()
 		tween.tween_property(particles, "modulate:a", 1.0, 2.0)
-		if game_para.is_day:
-			tween.parallel().tween_property(background_manager.background, "modulate", RAIN_DAY_MODULATE, 2.0)
+		tween.parallel().tween_method(_set_rain_factor, _rain_factor, 1.0, 2.0)
 		_is_raining = true
 		_is_rain_toggling = false
 	else:
-		## 下雨 -> 天晴：粒子淡出 + 背景恢复（并行，2秒）
+		## 下雨 -> 天晴：粒子淡出 + 下雨系数从1渐变到0（并行，2秒）
 		if is_instance_valid(_rain_node):
 			var tween = create_tween()
 			tween.tween_property(_rain_node, "modulate:a", 0.0, 2.0)
-			if game_para.is_day:
-				tween.parallel().tween_property(background_manager.background, "modulate", Color(1, 1, 1, 1), 2.0)
+			tween.parallel().tween_method(_set_rain_factor, _rain_factor, 0.0, 2.0)
 			await tween.finished
 			if is_instance_valid(_rain_node):
 				_rain_node.queue_free()
@@ -479,6 +495,8 @@ func update_marker_2d_sun_target(new_marker_2d_sun_target:Marker2D):
 #region 游戏关卡初始化
 ## 初始化管理器
 func init_manager():
+	## 根据关卡初始昼夜设置昼夜系数（白天=1，黑夜=0）
+	_daynight_factor = 1.0 if game_para.is_day else 0.0
 	card_manager.init_card_manager(game_para)
 	plant_cell_manager.init_plant_cell_manager(game_para)
 	game_item_manager.init_game_item_manager(game_para)
