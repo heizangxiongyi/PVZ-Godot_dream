@@ -510,8 +510,8 @@ func create_crater():
 	clear_data_plant_cell()
 	self.crater = SceneRegistry.DOOM_SHROOM_CRATER.instantiate()
 	add_child(crater)
-	## 按格子类型+昼夜选择弹坑样式：0/1 陆地白天/黑夜, 2/3 水面白天/黑夜, 5 屋顶左侧
-	var is_night := not Global.main_game.game_para.is_day
+	## 按格子类型+当前昼夜选择弹坑样式：0/1 陆地白天/黑夜, 2/3 水面白天/黑夜, 5 屋顶左侧
+	var is_night := Global.main_game._is_night
 	var crater_index := 0
 	match plant_cell_type:
 		PlantCellType.Grass:

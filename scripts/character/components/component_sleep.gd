@@ -18,7 +18,8 @@ func judge_is_sleeping() -> void:
 	var curr_root = get_tree().current_scene
 	## 如果是主游戏根节点
 	if curr_root is MainGameManager:
-		if curr_root.game_para.is_day:
+		## 用运行时昼夜状态_is_night判断，不读全局game_para.is_day（F1切换不修改关卡原始数据）
+		if not curr_root._is_night:
 			start_sleep()
 		else:
 			end_sleep()

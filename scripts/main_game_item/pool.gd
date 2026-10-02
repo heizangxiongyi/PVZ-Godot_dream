@@ -22,6 +22,18 @@ var _alt_created: bool = false
 
 
 func init_pool(game_para:ResourceLevelData):
+	## 重置昼夜水面状态（重新开始时清理旧的对立水面和透明度）
+	if is_instance_valid(_alt_base):
+		_alt_base.queue_free()
+	_alt_base = null
+	if is_instance_valid(_alt_pool):
+		_alt_pool.queue_free()
+	_alt_pool = null
+	_alt_created = false
+	## 重置基础水面透明度
+	pool_base.modulate.a = 1.0
+	if pool.material != null:
+		pool.material.set("shader_parameter/alpha", 1.0)
 	match game_para.game_BG:
 		ResourceLevelData.GameBg.Pool:
 			pool_base.texture = POOL_BASE

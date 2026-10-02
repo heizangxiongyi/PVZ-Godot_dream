@@ -182,7 +182,8 @@ func _get_opposite_bg_texture() -> Texture2D:
 		ResourceLevelData.GameBg.FrontNight:
 			return load("res://assets/image/background/background1.jpg")
 		ResourceLevelData.GameBg.Pool:
-			return load("res://assets/image/background/background4.jpg")
+			## 用带暖黄灯光的自定义副本，原始 background4.jpg 不动
+			return load("res://assets/image/background/background4warm.png")
 		ResourceLevelData.GameBg.Fog:
 			return load("res://assets/image/background/background3.jpg")
 		ResourceLevelData.GameBg.Roof:
@@ -222,14 +223,10 @@ func toggle_day_night() -> void:
 	## 翻转覆盖层状态和当前昼夜状态
 	_overlay_active = not _overlay_active
 	_is_night = not _is_night
-	## 根据新昼夜状态更新游戏逻辑（天降阳光、蘑菇睡眠）
+	## 根据新昼夜状态更新游戏逻辑（天降阳光、蘑菇睡眠），不修改全局game_para
 	if _is_night:
-		game_para.is_day = false
-		game_para.is_day_sun = false
 		day_suns_manager.pause_day_sun()
 	else:
-		game_para.is_day = true
-		game_para.is_day_sun = true
 		day_suns_manager.start_day_sun()
 	_refresh_all_mushroom_sleep()
 ## 刷新单个植物的睡眠状态（处理爆炸蘑菇特殊逻辑）
@@ -568,10 +565,10 @@ func start_next_round_game():
 		SoundManager.play_bgm(bgm_choose_card)
 	curr_game_round += 1
 	main_game_progress = E_MainGameProgress.RE_CHOOSE_CARD
-	## 暂停天降阳光
-	if game_para.is_day_sun:
+	## 暂停天降阳光（用运行时昼夜状态，F1切换后正确）
+	if not _is_night:
 		day_suns_manager.pause_day_sun()
-		_refresh_all_mushroom_sleep()
+	_refresh_all_mushroom_sleep()
 	## 更新卡槽数据
 	card_manager.start_next_game_card_manager_update()
 	## 更新背景,浓雾回退
@@ -642,10 +639,10 @@ func main_game_start():
 	if game_para.look_show_zombie:
 		zombie_manager.delete_prepare_show_zombies()
 
-	## 开始天降阳光
-	if game_para.is_day_sun:
+	## 开始天降阳光（用运行时昼夜状态，F1切换后正确）
+	if not _is_night:
 		day_suns_manager.start_day_sun()
-		_refresh_all_mushroom_sleep()
+	_refresh_all_mushroom_sleep()
 	print("生成墓碑", game_para.init_tombstone_num)
 	## 生成墓碑
 	if game_para.init_tombstone_num > 0:
