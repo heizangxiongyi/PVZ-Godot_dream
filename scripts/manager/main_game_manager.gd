@@ -163,6 +163,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		## Ctrl+1 昼夜切换
 		if event.keycode == KEY_F1:
 			toggle_day_night()
+		## F2 晴雨切换
+		if event.keycode == KEY_F2:
+			toggle_rain()
 
 ## 昼夜切换（Crossfade 交叉淡入淡出）
 var _is_night: bool = false
@@ -221,6 +224,29 @@ func _refresh_all_mushroom_sleep() -> void:
 				var plant = cell.plant_in_cell[place]
 				if is_instance_valid(plant):
 					refresh_plant_sleep(plant)
+
+## 晴雨切换（复用种子雨关卡的 rain.tscn）
+var _is_raining: bool = false
+var _rain_node: Node = null
+const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
+func toggle_rain() -> void:
+	if not _is_raining:
+		## 天晴 -> 下雨：实例化雨场景，淡入
+		_rain_node = RAIN_SCENE.instantiate()
+		background_manager.frontground.add_child(_rain_node)
+		_rain_node.modulate = Color(1, 1, 1, 0)
+		var tween = create_tween()
+		tween.tween_property(_rain_node, "modulate:a", 1.0, 2.0)
+		_is_raining = true
+	else:
+		## 下雨 -> 天晴：淡出后移除
+		if is_instance_valid(_rain_node):
+			var tween = create_tween()
+			tween.tween_property(_rain_node, "modulate:a", 0.0, 2.0)
+			await tween.finished
+			_rain_node.queue_free()
+			_rain_node = null
+		_is_raining = false
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
