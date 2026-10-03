@@ -164,9 +164,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		## Ctrl+1 昼夜切换
 		if event.keycode == KEY_F1:
 			toggle_day_night()
-		## F2 多云切换
+		## F2 多云/阴天循环切换
 		if event.keycode == KEY_F2:
-			toggle_cloudy()
+			toggle_cloudy_cycle()
 		## F3 晴雨切换
 		if event.keycode == KEY_F3:
 			toggle_rain()
@@ -275,7 +275,7 @@ func _refresh_all_mushroom_sleep() -> void:
 ## ===== 天气系统（昼夜 × 天气强度，天气之间直接过渡不经过原色） =====
 
 ## 天气类型
-enum WeatherType { NONE, CLOUDY, RAIN, SNOW }
+enum WeatherType { NONE, CLOUDY, OVERCAST, RAIN, SNOW }
 
 ## 昼夜系数：白天=1，黑夜=0（F1控制）
 var _daynight_factor: float = 1.0
@@ -291,15 +291,19 @@ var _weather_particle_node: GPUParticles2D = null
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
-const RAIN_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
+## 多云 x1：红绿-15%，蓝-10%
+const CLOUDY_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
+## 阴天/雨天 x2：变暗量再翻倍，红绿-30%，蓝-20%
+const OVERCAST_DAY_MODULATE: Color = Color(0.7, 0.7, 0.8, 1)
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
 const SNOW_DAY_MODULATE: Color = Color(0.9, 0.9, 1.15, 1)
 
 ## 获取天气标准颜色
 func _get_weather_standard_color(w: WeatherType) -> Color:
 	match w:
-		WeatherType.CLOUDY: return RAIN_DAY_MODULATE
-		WeatherType.RAIN: return RAIN_DAY_MODULATE
+		WeatherType.CLOUDY: return CLOUDY_DAY_MODULATE
+		WeatherType.OVERCAST: return OVERCAST_DAY_MODULATE
+		WeatherType.RAIN: return OVERCAST_DAY_MODULATE
 		WeatherType.SNOW: return SNOW_DAY_MODULATE
 		_: return Color(1, 1, 1, 1)
 
@@ -307,6 +311,7 @@ func _get_weather_standard_color(w: WeatherType) -> Color:
 func _get_weather_fade_time(w: WeatherType) -> float:
 	match w:
 		WeatherType.CLOUDY: return 2.0
+		WeatherType.OVERCAST: return 2.0
 		WeatherType.RAIN: return 2.0
 		WeatherType.SNOW: return 5.0
 		_: return 0.0
@@ -432,14 +437,11 @@ func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
 	await get_tree().create_timer(in_time, false).timeout
 	_current_weather = to_w
 
-## 统一天气切换入口
-func toggle_weather(target: WeatherType) -> void:
+## 执行天气变化（target 为明确目标，不做“再按一次回晴天”的自动翻转）
+func _run_weather_change(target: WeatherType) -> void:
 	if _is_weather_toggling:
 		return
 	_is_weather_toggling = true
-	## 再按一次当前天气 = 切回晴天
-	if target == _current_weather:
-		target = WeatherType.NONE
 	if _current_weather == WeatherType.NONE:
 		await _weather_fade_in(target)
 	elif target == WeatherType.NONE:
@@ -448,17 +450,27 @@ func toggle_weather(target: WeatherType) -> void:
 		await _weather_transition(_current_weather, target)
 	_is_weather_toggling = false
 
-## F2 多云切换
-func toggle_cloudy() -> void:
-	toggle_weather(WeatherType.CLOUDY)
+## F2 多云/阴天循环：晴天/雨/雪→多云，多云→阴天，阴天→晴天
+func toggle_cloudy_cycle() -> void:
+	var target: WeatherType
+	match _current_weather:
+		WeatherType.CLOUDY:
+			target = WeatherType.OVERCAST
+		WeatherType.OVERCAST:
+			target = WeatherType.NONE
+		_:
+			target = WeatherType.CLOUDY
+	_run_weather_change(target)
 
-## F3 雨天切换
+## F3 雨天切换（再按一次回晴天）
 func toggle_rain() -> void:
-	toggle_weather(WeatherType.RAIN)
+	var target: WeatherType = WeatherType.NONE if _current_weather == WeatherType.RAIN else WeatherType.RAIN
+	_run_weather_change(target)
 
-## F4 雪天切换
+## F4 雪天切换（再按一次回晴天）
 func toggle_snow() -> void:
-	toggle_weather(WeatherType.SNOW)
+	var target: WeatherType = WeatherType.NONE if _current_weather == WeatherType.SNOW else WeatherType.SNOW
+	_run_weather_change(target)
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
