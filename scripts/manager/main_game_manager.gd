@@ -331,6 +331,11 @@ func _apply_weather_modulate() -> void:
 	var f = _weather_strength * _daynight_factor
 	background_manager.background.modulate = Color(1, 1, 1, 1).lerp(_weather_color, f)
 
+## 供水面节点获取天气变暗颜色（水面自己用贴图交叉处理昼夜，这里乘昼夜系数让黑夜不生效）
+func get_water_weather_tint() -> Color:
+	var strength = _weather_strength * _daynight_factor
+	return Color(1, 1, 1, 1).lerp(_weather_color, strength)
+
 ## 创建天气粒子（雨或雪，多云无粒子）
 func _create_weather_particles(w: WeatherType) -> void:
 	if w == WeatherType.RAIN:

@@ -85,12 +85,16 @@ func _process(_delta:float) -> void:
 	## 基础水面透明度：白天基础=昼夜系数，黑夜基础=1-昼夜系数
 	var f: float = Global.main_game._daynight_factor
 	var base_a: float = f if _base_is_day else (1.0 - f)
-	## PoolBase 是普通 Sprite，用 modulate.a
-	pool_base.modulate.a = base_a
-	## Pool 带 ShaderMaterial，modulate 被 shader 忽略，用 shader 自带的 alpha 参数
+	## 天气变暗染色（阴天/雨天/雪天压暗水面，和陆地一致）
+	var tint: Color = Global.main_game.get_water_weather_tint()
+	## PoolBase 是普通 Sprite：RGB=天气染色，a=昼夜透明度
+	pool_base.modulate = Color(tint.r, tint.g, tint.b, base_a)
+	## Pool 带 ShaderMaterial，用 shader 的 alpha 和 weather_tint 参数
 	if pool.material != null:
 		pool.material.set("shader_parameter/alpha", base_a)
-	## 对立水面在下层，始终不透明
-	_alt_base.modulate.a = 1.0
+		pool.material.set("shader_parameter/weather_tint", tint)
+	## 对立水面在下层，始终不透明，同样应用天气染色
+	_alt_base.modulate = Color(tint.r, tint.g, tint.b, 1.0)
 	if _alt_pool.material != null:
 		_alt_pool.material.set("shader_parameter/alpha", 1.0)
+		_alt_pool.material.set("shader_parameter/weather_tint", tint)

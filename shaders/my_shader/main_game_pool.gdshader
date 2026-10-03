@@ -11,6 +11,8 @@ uniform float ripple_blur : hint_range(0, 1) = 0.4;
 uniform vec4 water_color : source_color = vec4(0.2, 0.5, 0.8, 0.6);
 uniform float color_blend : hint_range(0, 1) = 0.5;
 uniform float alpha : hint_range(0, 1) = 1.0;  // 新增透明度控制
+// 天气变暗染色（阴天/雨天/雪天压暗水面，默认白色=不影响）
+uniform vec4 weather_tint : source_color = vec4(1.0);
 
 // 随机函数
 float rand(vec2 co) {
@@ -89,6 +91,8 @@ void fragment() {
 
     // 应用透明度
     final_color.a *= alpha;
+    // 应用天气变暗染色
+    final_color.rgb *= weather_tint.rgb;
 
     COLOR = final_color;
 }
