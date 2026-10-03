@@ -9,38 +9,25 @@
 [node name="WeatherStation" type="Node2D"]
 script = ExtResource("1")
 
-[node name="Editbox" type="Sprite2D" parent="."]
+[node name="Editbox" type="NinePatchRect" parent="."]
+offset_right = 150.0
+offset_bottom = 72.0
 texture = ExtResource("2")
-centered = false
+patch_margin_left = 8
+patch_margin_top = 8
+patch_margin_right = 8
+patch_margin_bottom = 8
 
 [node name="SunnyIcon" type="Sprite2D" parent="."]
 position = Vector2(13, 12)
 texture = ExtResource("3")
 centered = false
 
-[node name="SunnyIcon" type="Sprite2D" parent="SunnyIcon"]
-position = Vector2(38, 27)
-scale = Vector2(0.68, 0.68)
-texture = ExtResource("3")
-centered = false
-
-[node name="SunnyIcon2" type="Sprite2D" parent="SunnyIcon"]
-position = Vector2(70.99999, 27)
-scale = Vector2(0.68, 0.68)
-texture = ExtResource("3")
-centered = false
-
-[node name="SunnyIcon4" type="Sprite2D" parent="SunnyIcon"]
-position = Vector2(104, 27)
-scale = Vector2(0.68, 0.68)
-texture = ExtResource("3")
-centered = false
-
 [node name="WeatherText" type="Label" parent="."]
-offset_left = 30.0
-offset_top = 12.0
-offset_right = 80.0
-offset_bottom = 42.0
+offset_left = 42.0
+offset_top = 18.0
+offset_right = 70.0
+offset_bottom = 35.0
 theme_override_fonts/font = ExtResource("5")
 theme_override_font_sizes/font_size = 14
 text = "晴天"
@@ -97,54 +84,50 @@ text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="TempTens" type="Label" parent="."]
+offset_left = 14.0
+offset_top = 33.0
+offset_right = 26.0
+offset_bottom = 61.0
+theme_override_fonts/font = ExtResource("4")
+theme_override_font_sizes/font_size = 16
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TempOnes" type="Label" parent="."]
+offset_left = 22.0
+offset_top = 33.0
+offset_right = 34.0
+offset_bottom = 61.0
+theme_override_fonts/font = ExtResource("4")
+theme_override_font_sizes/font_size = 16
+text = "5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Temperature" type="Label" parent="."]
-offset_left = 4.0
-offset_top = 31.0
-offset_right = 54.0
-offset_bottom = 59.0
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 47.0
+offset_bottom = 60.0
 theme_override_fonts/font = ExtResource("4")
-theme_override_font_sizes/font_size = 14
-text = "25°C"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Temperature" type="Label" parent="Temperature"]
-layout_mode = 0
-offset_left = 66.0
-offset_top = 7.0
-offset_right = 80.0
-offset_bottom = 26.0
-theme_override_fonts/font = ExtResource("4")
-theme_override_font_sizes/font_size = 14
-text = "→"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Temperature2" type="Label" parent="Temperature"]
-layout_mode = 0
-offset_left = 99.0
-offset_top = 7.0
-offset_right = 113.0
-offset_bottom = 26.0
-theme_override_fonts/font = ExtResource("4")
-theme_override_font_sizes/font_size = 14
-text = "→"
+theme_override_font_sizes/font_size = 16
+text = "°C"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Editbox2" type="NinePatchRect" parent="."]
-offset_left = 0.0
 offset_top = 81.0
 offset_right = 150.0
 offset_bottom = 123.0
 texture = ExtResource("2")
 patch_margin_left = 8
-patch_margin_right = 8
 patch_margin_top = 8
+patch_margin_right = 8
 patch_margin_bottom = 8
 
 [node name="RainCountdown" type="Label" parent="."]
-offset_left = 0.0
 offset_top = 81.0
 offset_right = 150.0
 offset_bottom = 123.0
@@ -153,3 +136,21 @@ theme_override_font_sizes/font_size = 14
 text = "距离下雨还剩18秒"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="SunnyIcon2" type="Sprite2D" parent="."]
+position = Vector2(49, 39)
+scale = Vector2(0.68, 0.68)
+texture = ExtResource("3")
+centered = false
+
+[node name="SunnyIcon3" type="Sprite2D" parent="."]
+position = Vector2(81.99999, 39)
+scale = Vector2(0.68, 0.68)
+texture = ExtResource("3")
+centered = false
+
+[node name="SunnyIcon4" type="Sprite2D" parent="."]
+position = Vector2(115.00001, 39)
+scale = Vector2(0.68, 0.68)
+texture = ExtResource("3")
+centered = false
