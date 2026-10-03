@@ -164,11 +164,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		## Ctrl+1 昼夜切换
 		if event.keycode == KEY_F1:
 			toggle_day_night()
-		## F2 晴雨切换
+		## F2 多云切换
 		if event.keycode == KEY_F2:
-			toggle_rain()
-		## F3 雪天切换
+			toggle_cloudy()
+		## F3 晴雨切换
 		if event.keycode == KEY_F3:
+			toggle_rain()
+		## F4 雪天切换
+		if event.keycode == KEY_F4:
 			toggle_snow()
 
 ## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
@@ -177,6 +180,8 @@ var _night_sprite: Sprite2D = null
 ## 覆盖层是否已激活；基础层昼夜系数（关卡初始状态）
 var _overlay_active: bool = false
 var _base_factor: float = 1.0
+## 昼夜切换防重入锁（10秒渐变期间忽略重复F1，防止多协程并发卡死）
+var _is_daynight_toggling: bool = false
 
 ## 根据当前关卡背景返回对立昼夜的背景贴图
 func _get_opposite_bg_texture() -> Texture2D:
@@ -196,6 +201,10 @@ func _get_opposite_bg_texture() -> Texture2D:
 	return background_manager.background.texture
 
 func toggle_day_night() -> void:
+	## 防重入锁：10秒渐变期间忽略重复F1
+	if _is_daynight_toggling:
+		return
+	_is_daynight_toggling = true
 	var bg = background_manager.background
 	## 第一次切换时创建覆盖层 Sprite2D，贴图为对立昼夜背景
 	if _night_sprite == null:
@@ -218,9 +227,11 @@ func toggle_day_night() -> void:
 	var tween1 = create_tween()
 	tween1.tween_property(_night_sprite, "modulate:a", 0.5, 5.0)
 	tween1.parallel().tween_method(_set_daynight_factor, _daynight_factor, 0.5, 5.0)
-	await tween1.finished
-	## 如果中途重新开始/退出，节点已销毁，直接返回
+	## 用 timer 等待，不依赖 tween.finished
+	await get_tree().create_timer(5.0).timeout
+	## 如果中途重新开始/退出，节点已销毁，释放锁并返回
 	if not is_inside_tree():
+		_is_daynight_toggling = false
 		return
 	## 5秒中间点：切换游戏逻辑（天降阳光、蘑菇睡眠），不碰覆盖层状态
 	_is_night = not _is_night
@@ -233,12 +244,14 @@ func toggle_day_night() -> void:
 	var tween2 = create_tween()
 	tween2.tween_property(_night_sprite, "modulate:a", target_alpha, 5.0)
 	tween2.parallel().tween_method(_set_daynight_factor, _daynight_factor, target_factor, 5.0)
-	await tween2.finished
-	## 如果中途重新开始/退出，节点已销毁，直接返回
+	await get_tree().create_timer(5.0).timeout
+	## 如果中途重新开始/退出，释放锁并返回
 	if not is_inside_tree():
+		_is_daynight_toggling = false
 		return
-	## 10秒结束：翻转覆盖层状态
+	## 10秒结束：翻转覆盖层状态，释放锁
 	_overlay_active = not _overlay_active
+	_is_daynight_toggling = false
 ## 刷新单个植物的睡眠状态（处理爆炸蘑菇特殊逻辑）
 func refresh_plant_sleep(plant: Plant000Base) -> void:
 	if not is_instance_valid(plant):
@@ -259,161 +272,188 @@ func _refresh_all_mushroom_sleep() -> void:
 				if is_instance_valid(plant):
 					refresh_plant_sleep(plant)
 
-## 晴雨切换（只取种子雨关卡的粒子效果，Fog等其他层不要，背景调暗用两个独立系数相乘）
-var _is_raining: bool = false
-var _rain_node: GPUParticles2D = null
-var _is_rain_toggling: bool = false
-## 昼夜系数：白天=1，黑夜=0（F1控制）；下雨系数：没雨=0，有雨=1（F2控制）
-## 最终背景调暗程度 = 昼夜系数 × 下雨系数，两个系数独立变化，自动叠加
+## ===== 天气系统（昼夜 × 天气强度，天气之间直接过渡不经过原色） =====
+
+## 天气类型
+enum WeatherType { NONE, CLOUDY, RAIN, SNOW }
+
+## 昼夜系数：白天=1，黑夜=0（F1控制）
 var _daynight_factor: float = 1.0
-var _rain_factor: float = 0.0
+
+## 当前天气状态
+var _current_weather: WeatherType = WeatherType.NONE
+var _is_weather_toggling: bool = false
+## 天气颜色（过渡中实时变化）和天气强度（0=无，1=完全有）
+var _weather_color: Color = Color(1, 1, 1, 1)
+var _weather_strength: float = 0.0
+## 当前粒子节点（雨或雪，多云为null）
+var _weather_particle_node: GPUParticles2D = null
+
+## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
-## 白天下雨时背景的调暗颜色（模拟阴天，让雨滴更清晰）
 const RAIN_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
-## 雪天粒子贴图（白色朦胧圆点）
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
-## 白天雪天时背景的调色（冷蓝调）
 const SNOW_DAY_MODULATE: Color = Color(0.9, 0.9, 1.15, 1)
-## 是否下雪（F3切换）
-var _is_snowing: bool = false
-var _snow_node: GPUParticles2D = null
-var _is_snow_toggling: bool = false
-## 下雪系数：没雪=0，有雪=1，渐变中实时变化
-var _snow_factor: float = 0.0
+
+## 获取天气标准颜色
+func _get_weather_standard_color(w: WeatherType) -> Color:
+	match w:
+		WeatherType.CLOUDY: return RAIN_DAY_MODULATE
+		WeatherType.RAIN: return RAIN_DAY_MODULATE
+		WeatherType.SNOW: return SNOW_DAY_MODULATE
+		_: return Color(1, 1, 1, 1)
+
+## 获取天气淡入淡出时间
+func _get_weather_fade_time(w: WeatherType) -> float:
+	match w:
+		WeatherType.CLOUDY: return 2.0
+		WeatherType.RAIN: return 2.0
+		WeatherType.SNOW: return 5.0
+		_: return 0.0
 
 ## 设置昼夜系数并刷新背景
 func _set_daynight_factor(v: float) -> void:
 	_daynight_factor = v
-	_apply_rain_modulate()
+	_apply_weather_modulate()
 
-## 设置下雨系数并刷新背景
-func _set_rain_factor(v: float) -> void:
-	_rain_factor = v
-	_apply_rain_modulate()
+## 设置天气颜色并刷新背景
+func _set_weather_color(c: Color) -> void:
+	_weather_color = c
+	_apply_weather_modulate()
 
-## 设置下雪系数并刷新背景
-func _set_snow_factor(v: float) -> void:
-	_snow_factor = v
-	_apply_rain_modulate()
+## 设置天气强度并刷新背景
+func _set_weather_strength(s: float) -> void:
+	_weather_strength = s
+	_apply_weather_modulate()
 
-## 根据天气状态应用背景调色（雨天和雪天都和昼夜系数相乘，黑夜不生效）
-func _apply_rain_modulate() -> void:
-	if _snow_factor > 0.0:
-		var f = _daynight_factor * _snow_factor
-		background_manager.background.modulate = Color(1, 1, 1, 1).lerp(SNOW_DAY_MODULATE, f)
+## 应用天气调色：最终强度 = 天气强度 × 昼夜系数
+func _apply_weather_modulate() -> void:
+	var f = _weather_strength * _daynight_factor
+	background_manager.background.modulate = Color(1, 1, 1, 1).lerp(_weather_color, f)
+
+## 创建天气粒子（雨或雪，多云无粒子）
+func _create_weather_particles(w: WeatherType) -> void:
+	if w == WeatherType.RAIN:
+		var full_rain = RAIN_SCENE.instantiate()
+		background_manager.frontground.add_child(full_rain)
+		var particles: GPUParticles2D = full_rain.get_node("rainParticles")
+		full_rain.remove_child(particles)
+		particles.position = Vector2(533, 0)
+		background_manager.frontground.add_child(particles)
+		full_rain.queue_free()
+		_weather_particle_node = particles
+		particles.modulate = Color(1, 1, 1, 0)
+	elif w == WeatherType.SNOW:
+		var particles = GPUParticles2D.new()
+		particles.texture = SNOW_TEXTURE
+		particles.amount = 600
+		particles.lifetime = 5.0
+		particles.one_shot = false
+		particles.emitting = true
+		particles.position = Vector2(533, 0)
+		var mat = ParticleProcessMaterial.new()
+		mat.color = Color(1, 1, 1, 1)
+		mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		mat.emission_box_extents = Vector3(700, 1, 1)
+		mat.direction = Vector3(0, 1, 0)
+		mat.spread = 25.0
+		mat.initial_velocity_min = 20.0
+		mat.initial_velocity_max = 60.0
+		mat.gravity = Vector3(0, 40, 0)
+		mat.scale_min = 0.3
+		mat.scale_max = 1.8
+		particles.process_material = mat
+		background_manager.frontground.add_child(particles)
+		_weather_particle_node = particles
+		particles.modulate = Color(1, 1, 1, 0)
+
+## 删除天气粒子
+func _destroy_weather_particles() -> void:
+	if is_instance_valid(_weather_particle_node):
+		_weather_particle_node.queue_free()
+	_weather_particle_node = null
+
+## 天气淡入（从晴天进入某个天气）
+func _weather_fade_in(w: WeatherType) -> void:
+	var fade_time = _get_weather_fade_time(w)
+	var target_color = _get_weather_standard_color(w)
+	_create_weather_particles(w)
+	var tween = create_tween()
+	if is_instance_valid(_weather_particle_node):
+		tween.tween_property(_weather_particle_node, "modulate:a", 1.0, fade_time)
+	tween.parallel().tween_method(_set_weather_color, Color(1,1,1,1), target_color, fade_time)
+	tween.parallel().tween_method(_set_weather_strength, 0.0, 1.0, fade_time)
+	## 用 timer 等待，不依赖 tween.finished，防止 tween 被 kill 后卡死
+	await get_tree().create_timer(fade_time).timeout
+	_current_weather = w
+
+## 天气淡出（从某个天气回到晴天）
+func _weather_fade_out(w: WeatherType) -> void:
+	var fade_time = _get_weather_fade_time(w)
+	var tween = create_tween()
+	if is_instance_valid(_weather_particle_node):
+		tween.tween_property(_weather_particle_node, "modulate:a", 0.0, fade_time)
+	tween.parallel().tween_method(_set_weather_color, _weather_color, Color(1,1,1,1), fade_time)
+	tween.parallel().tween_method(_set_weather_strength, _weather_strength, 0.0, fade_time)
+	await get_tree().create_timer(fade_time).timeout
+	_destroy_weather_particles()
+	_current_weather = WeatherType.NONE
+
+## 天气直接过渡（天气A→天气B：modulate连续换色不经过原色，粒子串行切换）
+func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
+	var out_time = _get_weather_fade_time(from_w)
+	var in_time = _get_weather_fade_time(to_w)
+	var total_time = out_time + in_time
+	var from_color = _get_weather_standard_color(from_w)
+	var to_color = _get_weather_standard_color(to_w)
+	## 启动 modulate 颜色过渡（总时长）
+	var color_tween = create_tween()
+	color_tween.tween_method(_set_weather_color, from_color, to_color, total_time)
+	## 确保天气强度保持1
+	_set_weather_strength(1.0)
+	## 粒子串行：先旧粒子淡出
+	if is_instance_valid(_weather_particle_node):
+		var particle_out = create_tween()
+		particle_out.tween_property(_weather_particle_node, "modulate:a", 0.0, out_time)
+	## 固定等待旧天气淡出时间（无论有没有粒子都等，保证颜色tween节奏）
+	await get_tree().create_timer(out_time).timeout
+	_destroy_weather_particles()
+	## 再创建新粒子并淡入
+	_create_weather_particles(to_w)
+	if is_instance_valid(_weather_particle_node):
+		var particle_in = create_tween()
+		particle_in.tween_property(_weather_particle_node, "modulate:a", 1.0, in_time)
+	## 等待新天气淡入时间（颜色tween刚好同步完成）
+	await get_tree().create_timer(in_time).timeout
+	_current_weather = to_w
+
+## 统一天气切换入口
+func toggle_weather(target: WeatherType) -> void:
+	if _is_weather_toggling:
+		return
+	_is_weather_toggling = true
+	## 再按一次当前天气 = 切回晴天
+	if target == _current_weather:
+		target = WeatherType.NONE
+	if _current_weather == WeatherType.NONE:
+		await _weather_fade_in(target)
+	elif target == WeatherType.NONE:
+		await _weather_fade_out(_current_weather)
 	else:
-		var f = _daynight_factor * _rain_factor
-		background_manager.background.modulate = Color(1, 1, 1, 1).lerp(RAIN_DAY_MODULATE, f)
+		await _weather_transition(_current_weather, target)
+	_is_weather_toggling = false
 
-## 开始下雨（2秒淡入，不需要await）
-func _start_rain() -> void:
-	## 实例化完整雨场景，只提取粒子节点
-	var full_rain = RAIN_SCENE.instantiate()
-	background_manager.frontground.add_child(full_rain)
-	var particles: GPUParticles2D = full_rain.get_node("rainParticles")
-	## 把粒子从完整场景里拿出来，挂到 frontground 下
-	full_rain.remove_child(particles)
-	particles.position = Vector2(533, 0)
-	background_manager.frontground.add_child(particles)
-	## 删除完整雨场景（Fog、Fog3、Rain shader 都不要了）
-	full_rain.queue_free()
-	_rain_node = particles
-	## 粒子淡入 + 下雨系数从0渐变到1（并行，2秒）
-	particles.modulate = Color(1, 1, 1, 0)
-	var tween = create_tween()
-	tween.tween_property(particles, "modulate:a", 1.0, 2.0)
-	tween.parallel().tween_method(_set_rain_factor, _rain_factor, 1.0, 2.0)
-	_is_raining = true
+## F2 多云切换
+func toggle_cloudy() -> void:
+	toggle_weather(WeatherType.CLOUDY)
 
-## 结束下雨（2秒淡出，需要await）
-func _stop_rain() -> void:
-	if is_instance_valid(_rain_node):
-		var tween = create_tween()
-		tween.tween_property(_rain_node, "modulate:a", 0.0, 2.0)
-		tween.parallel().tween_method(_set_rain_factor, _rain_factor, 0.0, 2.0)
-		await tween.finished
-		if is_instance_valid(_rain_node):
-			_rain_node.queue_free()
-		_rain_node = null
-	_is_raining = false
-
-## 开始下雪（5秒淡入，不需要await）
-func _start_snow() -> void:
-	## 动态创建雪天粒子
-	var particles = GPUParticles2D.new()
-	particles.texture = SNOW_TEXTURE
-	particles.amount = 600
-	particles.lifetime = 5.0
-	particles.one_shot = false
-	particles.emitting = true
-	particles.position = Vector2(533, 0)
-	## 粒子运动参数
-	var mat = ParticleProcessMaterial.new()
-	mat.color = Color(1, 1, 1, 1)
-	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mat.emission_box_extents = Vector3(700, 1, 1)
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 25.0
-	mat.initial_velocity_min = 20.0
-	mat.initial_velocity_max = 60.0
-	mat.gravity = Vector3(0, 40, 0)
-	mat.scale_min = 0.3
-	mat.scale_max = 1.8
-	particles.process_material = mat
-	background_manager.frontground.add_child(particles)
-	_snow_node = particles
-	## 粒子淡入 + 下雪系数从0渐变到1（并行，5秒）
-	particles.modulate = Color(1, 1, 1, 0)
-	var tween = create_tween()
-	tween.tween_property(particles, "modulate:a", 1.0, 5.0)
-	tween.parallel().tween_method(_set_snow_factor, _snow_factor, 1.0, 5.0)
-	_is_snowing = true
-
-## 结束下雪（5秒淡出，需要await）
-func _stop_snow() -> void:
-	if is_instance_valid(_snow_node):
-		var tween = create_tween()
-		tween.tween_property(_snow_node, "modulate:a", 0.0, 5.0)
-		tween.parallel().tween_method(_set_snow_factor, _snow_factor, 0.0, 5.0)
-		await tween.finished
-		if is_instance_valid(_snow_node):
-			_snow_node.queue_free()
-		_snow_node = null
-	_is_snowing = false
-
-## 雨天切换（F2，智能串行：若正在下雪则先停雪再下雨）
+## F3 雨天切换
 func toggle_rain() -> void:
-	if _is_rain_toggling:
-		return
-	_is_rain_toggling = true
-	if _is_snowing:
-		## 正在下雪：先5秒停雪，再2秒下雨
-		await _stop_snow()
-		_start_rain()
-	elif not _is_raining:
-		## 晴天：直接开始下雨
-		_start_rain()
-	else:
-		## 正在下雨：停雨
-		await _stop_rain()
-	_is_rain_toggling = false
+	toggle_weather(WeatherType.RAIN)
 
-## 雪天切换（F3，智能串行：若正在下雨则先停雨再下雪）
+## F4 雪天切换
 func toggle_snow() -> void:
-	if _is_snow_toggling:
-		return
-	_is_snow_toggling = true
-	if _is_raining:
-		## 正在下雨：先2秒停雨，再5秒下雪
-		await _stop_rain()
-		_start_snow()
-	elif not _is_snowing:
-		## 晴天：直接开始下雪
-		_start_snow()
-	else:
-		## 正在下雪：停雪
-		await _stop_snow()
-	_is_snow_toggling = false
+	toggle_weather(WeatherType.SNOW)
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
