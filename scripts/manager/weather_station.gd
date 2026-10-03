@@ -3,7 +3,7 @@ extends Node2D
 ## 天气站电子表：独立场景，管理时间走时与显示
 ## 用法：在主场景中实例化，调用 start() 显示并走时，stop() 隐藏，reset() 重置为 8:00
 
-@onready var editbox: Sprite2D = $Editbox
+@onready var editbox: NinePatchRect = $Editbox
 @onready var sunny_icon: Sprite2D = $SunnyIcon
 @onready var hour_tens: Label = $HourTens
 @onready var hour_ones: Label = $HourOnes

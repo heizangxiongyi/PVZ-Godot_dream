@@ -207,29 +207,35 @@ func toggle_day_night() -> void:
 		if is_instance_valid(background_manager.pool):
 			background_manager.pool.z_index = 1
 	var dir_text: String = "黑夜 -> 白天" if _is_night else "白天 -> 黑夜"
-	var tween = create_tween()
-	if not _overlay_active:
-		## 切换到对立昼夜：覆盖层淡入，系数渐变到对立系数（10秒）
-		tween.tween_property(_night_sprite, "modulate:a", 1.0, 10.0)
-		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, 1.0 - _base_factor, 10.0)
-	else:
-		## 切回原昼夜：覆盖层淡出，系数渐变回基础系数（10秒）
-		tween.tween_property(_night_sprite, "modulate:a", 0.0, 10.0)
-		tween.parallel().tween_method(_set_daynight_factor, _daynight_factor, _base_factor, 10.0)
+	## 目标值：切换到对立昼夜 or 切回原昼夜
+	var target_alpha: float = 1.0 if not _overlay_active else 0.0
+	var target_factor: float = 1.0 - _base_factor if not _overlay_active else _base_factor
 	_show_day_night_countdown(10.0, dir_text)
-	await tween.finished
+	## 第一段：0→5秒，渐变到中间值（alpha=0.5, factor=0.5）
+	var tween1 = create_tween()
+	tween1.tween_property(_night_sprite, "modulate:a", 0.5, 5.0)
+	tween1.parallel().tween_method(_set_daynight_factor, _daynight_factor, 0.5, 5.0)
+	await tween1.finished
 	## 如果中途重新开始/退出，节点已销毁，直接返回
 	if not is_inside_tree():
 		return
-	## 翻转覆盖层状态和当前昼夜状态
-	_overlay_active = not _overlay_active
+	## 5秒中间点：切换游戏逻辑（天降阳光、蘑菇睡眠），不碰覆盖层状态
 	_is_night = not _is_night
-	## 根据新昼夜状态更新游戏逻辑（天降阳光、蘑菇睡眠），不修改全局game_para
 	if _is_night:
 		day_suns_manager.pause_day_sun()
 	else:
 		day_suns_manager.start_day_sun()
 	_refresh_all_mushroom_sleep()
+	## 第二段：5→10秒，渐变到目标值
+	var tween2 = create_tween()
+	tween2.tween_property(_night_sprite, "modulate:a", target_alpha, 5.0)
+	tween2.parallel().tween_method(_set_daynight_factor, _daynight_factor, target_factor, 5.0)
+	await tween2.finished
+	## 如果中途重新开始/退出，节点已销毁，直接返回
+	if not is_inside_tree():
+		return
+	## 10秒结束：翻转覆盖层状态
+	_overlay_active = not _overlay_active
 ## 刷新单个植物的睡眠状态（处理爆炸蘑菇特殊逻辑）
 func refresh_plant_sleep(plant: Plant000Base) -> void:
 	if not is_instance_valid(plant):
