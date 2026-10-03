@@ -290,6 +290,8 @@ var _weather_strength: float = 0.0
 var _weather_particle_node: GPUParticles2D = null
 ## 雨量子状态：1=小雨 2=中雨 3=大雨
 var _rain_level: int = 2
+## 雪量子状态：1=小雪 2=中雪 3=大雪
+var _snow_level: int = 2
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
@@ -297,6 +299,10 @@ const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
 const RAIN_RATIO_LIGHT: float = 0.081   ## 小雨：中雨减半
 const RAIN_RATIO_MEDIUM: float = 0.162  ## 中雨：当前基准
 const RAIN_RATIO_HEAVY: float = 0.324   ## 大雨：中雨×2
+## 雪粒子三级密度（amount=600基准，大雪=1.0即600颗=原默认）
+const SNOW_RATIO_LIGHT: float = 0.25   ## 小雪：150颗
+const SNOW_RATIO_MEDIUM: float = 0.5   ## 中雪：300颗
+const SNOW_RATIO_HEAVY: float = 1.0    ## 大雪：600颗（原默认基准）
 ## 多云 x1：红绿-15%，蓝-10%
 const CLOUDY_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
 ## 阴天/雨天 x2：变暗量再翻倍，红绿-30%，蓝-20%
@@ -381,6 +387,63 @@ func _switch_rain_level() -> void:
 		return
 	_is_weather_toggling = false
 
+## 获取雪量等级对应的粒子密度（amount_ratio）
+func _get_snow_amount_ratio(level: int) -> float:
+	match level:
+		1: return SNOW_RATIO_LIGHT
+		2: return SNOW_RATIO_MEDIUM
+		3: return SNOW_RATIO_HEAVY
+		_: return SNOW_RATIO_MEDIUM
+
+## 将当前雪量等级的全部属性应用到雪粒子（密度、速度、大小、寿命、重力）
+func _apply_snow_properties() -> void:
+	if not is_instance_valid(_weather_particle_node):
+		return
+	var mat = _weather_particle_node.process_material as ParticleProcessMaterial
+	if mat == null:
+		return
+	_weather_particle_node.amount_ratio = _get_snow_amount_ratio(_snow_level)
+	match _snow_level:
+		1:  ## 小雪：慢、小、飘、寿命长
+			mat.initial_velocity_min = 10.0
+			mat.initial_velocity_max = 30.0
+			mat.scale_min = 0.15
+			mat.scale_max = 1.0
+			mat.gravity = Vector3(0, 20, 0)
+			_weather_particle_node.lifetime = 8.0
+		2:  ## 中雪：介于小雪和大雪之间
+			mat.initial_velocity_min = 15.0
+			mat.initial_velocity_max = 45.0
+			mat.scale_min = 0.25
+			mat.scale_max = 1.4
+			mat.gravity = Vector3(0, 30, 0)
+			_weather_particle_node.lifetime = 6.0
+		3:  ## 大雪：原默认基准
+			mat.initial_velocity_min = 20.0
+			mat.initial_velocity_max = 60.0
+			mat.scale_min = 0.3
+			mat.scale_max = 1.8
+			mat.gravity = Vector3(0, 40, 0)
+			_weather_particle_node.lifetime = 5.0
+
+## 雪量升级（小→中→大），0.5秒渐变，渐变期间锁保护
+func _switch_snow_level() -> void:
+	if _is_weather_toggling:
+		return
+	_is_weather_toggling = true
+	_snow_level += 1
+	## 速度/大小/寿命/重力瞬时生效（只影响新粒子）
+	_apply_snow_properties()
+	## 粒子密度用 Tween 渐变
+	var target_ratio = _get_snow_amount_ratio(_snow_level)
+	var tween = create_tween()
+	tween.tween_property(_weather_particle_node, "amount_ratio", target_ratio, 0.5)
+	await get_tree().create_timer(0.5, false).timeout
+	if not is_inside_tree():
+		_is_weather_toggling = false
+		return
+	_is_weather_toggling = false
+
 ## 设置昼夜系数并刷新背景
 func _set_daynight_factor(v: float) -> void:
 	_daynight_factor = v
@@ -443,6 +506,7 @@ func _create_weather_particles(w: WeatherType) -> void:
 		background_manager.frontground.add_child(particles)
 		_weather_particle_node = particles
 		particles.modulate = Color(1, 1, 1, 0)
+		_apply_snow_properties()
 
 ## 删除天气粒子
 func _destroy_weather_particles() -> void:
@@ -544,10 +608,20 @@ func toggle_rain() -> void:
 		## 大雨→晴天
 		_run_weather_change(WeatherType.NONE)
 
-## F4 雪天切换（再按一次回晴天）
+## F4 雪天三级循环：非雪天→小雪→中雪→大雪→晴天
 func toggle_snow() -> void:
-	var target: WeatherType = WeatherType.NONE if _current_weather == WeatherType.SNOW else WeatherType.SNOW
-	_run_weather_change(target)
+	if _is_weather_toggling:
+		return
+	if _current_weather != WeatherType.SNOW:
+		## 进入雪天，默认小雪
+		_snow_level = 1
+		_run_weather_change(WeatherType.SNOW)
+	elif _snow_level < 3:
+		## 雪量升级：小→中→大（0.5秒渐变，锁保护）
+		_switch_snow_level()
+	else:
+		## 大雪→晴天
+		_run_weather_change(WeatherType.NONE)
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
