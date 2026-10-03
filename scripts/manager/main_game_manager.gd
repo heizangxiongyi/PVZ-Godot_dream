@@ -167,6 +167,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		## F2 晴雨切换
 		if event.keycode == KEY_F2:
 			toggle_rain()
+		## F3 雪天切换
+		if event.keycode == KEY_F3:
+			toggle_snow()
 
 ## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
 var _is_night: bool = false
@@ -267,6 +270,16 @@ var _rain_factor: float = 0.0
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
 ## 白天下雨时背景的调暗颜色（模拟阴天，让雨滴更清晰）
 const RAIN_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
+## 雪天粒子贴图（白色朦胧圆点）
+const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
+## 白天雪天时背景的调色（冷蓝调）
+const SNOW_DAY_MODULATE: Color = Color(0.9, 0.9, 1.15, 1)
+## 是否下雪（F3切换）
+var _is_snowing: bool = false
+var _snow_node: GPUParticles2D = null
+var _is_snow_toggling: bool = false
+## 下雪系数：没雪=0，有雪=1，渐变中实时变化
+var _snow_factor: float = 0.0
 
 ## 设置昼夜系数并刷新背景
 func _set_daynight_factor(v: float) -> void:
@@ -278,47 +291,129 @@ func _set_rain_factor(v: float) -> void:
 	_rain_factor = v
 	_apply_rain_modulate()
 
-## 根据两个系数的乘积应用背景调暗
-func _apply_rain_modulate() -> void:
-	var f = _daynight_factor * _rain_factor
-	background_manager.background.modulate = Color(1, 1, 1, 1).lerp(RAIN_DAY_MODULATE, f)
+## 设置下雪系数并刷新背景
+func _set_snow_factor(v: float) -> void:
+	_snow_factor = v
+	_apply_rain_modulate()
 
+## 根据天气状态应用背景调色（雨天和雪天都和昼夜系数相乘，黑夜不生效）
+func _apply_rain_modulate() -> void:
+	if _snow_factor > 0.0:
+		var f = _daynight_factor * _snow_factor
+		background_manager.background.modulate = Color(1, 1, 1, 1).lerp(SNOW_DAY_MODULATE, f)
+	else:
+		var f = _daynight_factor * _rain_factor
+		background_manager.background.modulate = Color(1, 1, 1, 1).lerp(RAIN_DAY_MODULATE, f)
+
+## 开始下雨（2秒淡入，不需要await）
+func _start_rain() -> void:
+	## 实例化完整雨场景，只提取粒子节点
+	var full_rain = RAIN_SCENE.instantiate()
+	background_manager.frontground.add_child(full_rain)
+	var particles: GPUParticles2D = full_rain.get_node("rainParticles")
+	## 把粒子从完整场景里拿出来，挂到 frontground 下
+	full_rain.remove_child(particles)
+	particles.position = Vector2(533, 0)
+	background_manager.frontground.add_child(particles)
+	## 删除完整雨场景（Fog、Fog3、Rain shader 都不要了）
+	full_rain.queue_free()
+	_rain_node = particles
+	## 粒子淡入 + 下雨系数从0渐变到1（并行，2秒）
+	particles.modulate = Color(1, 1, 1, 0)
+	var tween = create_tween()
+	tween.tween_property(particles, "modulate:a", 1.0, 2.0)
+	tween.parallel().tween_method(_set_rain_factor, _rain_factor, 1.0, 2.0)
+	_is_raining = true
+
+## 结束下雨（2秒淡出，需要await）
+func _stop_rain() -> void:
+	if is_instance_valid(_rain_node):
+		var tween = create_tween()
+		tween.tween_property(_rain_node, "modulate:a", 0.0, 2.0)
+		tween.parallel().tween_method(_set_rain_factor, _rain_factor, 0.0, 2.0)
+		await tween.finished
+		if is_instance_valid(_rain_node):
+			_rain_node.queue_free()
+		_rain_node = null
+	_is_raining = false
+
+## 开始下雪（5秒淡入，不需要await）
+func _start_snow() -> void:
+	## 动态创建雪天粒子
+	var particles = GPUParticles2D.new()
+	particles.texture = SNOW_TEXTURE
+	particles.amount = 600
+	particles.lifetime = 5.0
+	particles.one_shot = false
+	particles.emitting = true
+	particles.position = Vector2(533, 0)
+	## 粒子运动参数
+	var mat = ParticleProcessMaterial.new()
+	mat.color = Color(1, 1, 1, 1)
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mat.emission_box_extents = Vector3(700, 1, 1)
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 25.0
+	mat.initial_velocity_min = 20.0
+	mat.initial_velocity_max = 60.0
+	mat.gravity = Vector3(0, 40, 0)
+	mat.scale_min = 0.3
+	mat.scale_max = 1.8
+	particles.process_material = mat
+	background_manager.frontground.add_child(particles)
+	_snow_node = particles
+	## 粒子淡入 + 下雪系数从0渐变到1（并行，5秒）
+	particles.modulate = Color(1, 1, 1, 0)
+	var tween = create_tween()
+	tween.tween_property(particles, "modulate:a", 1.0, 5.0)
+	tween.parallel().tween_method(_set_snow_factor, _snow_factor, 1.0, 5.0)
+	_is_snowing = true
+
+## 结束下雪（5秒淡出，需要await）
+func _stop_snow() -> void:
+	if is_instance_valid(_snow_node):
+		var tween = create_tween()
+		tween.tween_property(_snow_node, "modulate:a", 0.0, 5.0)
+		tween.parallel().tween_method(_set_snow_factor, _snow_factor, 0.0, 5.0)
+		await tween.finished
+		if is_instance_valid(_snow_node):
+			_snow_node.queue_free()
+		_snow_node = null
+	_is_snowing = false
+
+## 雨天切换（F2，智能串行：若正在下雪则先停雪再下雨）
 func toggle_rain() -> void:
-	## 渐变过程中忽略重复按键，防止引用混乱导致卡退
 	if _is_rain_toggling:
 		return
 	_is_rain_toggling = true
-	if not _is_raining:
-		## 天晴 -> 下雨：实例化完整雨场景，只提取粒子节点
-		var full_rain = RAIN_SCENE.instantiate()
-		background_manager.frontground.add_child(full_rain)
-		var particles: GPUParticles2D = full_rain.get_node("rainParticles")
-		## 把粒子从完整场景里拿出来，挂到 frontground 下
-		full_rain.remove_child(particles)
-		particles.position = Vector2(533, 0)
-		background_manager.frontground.add_child(particles)
-		## 删除完整雨场景（Fog、Fog3、Rain shader 都不要了）
-		full_rain.queue_free()
-		_rain_node = particles
-		## 粒子淡入 + 下雨系数从0渐变到1（并行，2秒）
-		particles.modulate = Color(1, 1, 1, 0)
-		var tween = create_tween()
-		tween.tween_property(particles, "modulate:a", 1.0, 2.0)
-		tween.parallel().tween_method(_set_rain_factor, _rain_factor, 1.0, 2.0)
-		_is_raining = true
-		_is_rain_toggling = false
+	if _is_snowing:
+		## 正在下雪：先5秒停雪，再2秒下雨
+		await _stop_snow()
+		_start_rain()
+	elif not _is_raining:
+		## 晴天：直接开始下雨
+		_start_rain()
 	else:
-		## 下雨 -> 天晴：粒子淡出 + 下雨系数从1渐变到0（并行，2秒）
-		if is_instance_valid(_rain_node):
-			var tween = create_tween()
-			tween.tween_property(_rain_node, "modulate:a", 0.0, 2.0)
-			tween.parallel().tween_method(_set_rain_factor, _rain_factor, 0.0, 2.0)
-			await tween.finished
-			if is_instance_valid(_rain_node):
-				_rain_node.queue_free()
-			_rain_node = null
-		_is_raining = false
-		_is_rain_toggling = false
+		## 正在下雨：停雨
+		await _stop_rain()
+	_is_rain_toggling = false
+
+## 雪天切换（F3，智能串行：若正在下雨则先停雨再下雪）
+func toggle_snow() -> void:
+	if _is_snow_toggling:
+		return
+	_is_snow_toggling = true
+	if _is_raining:
+		## 正在下雨：先2秒停雨，再5秒下雪
+		await _stop_rain()
+		_start_snow()
+	elif not _is_snowing:
+		## 晴天：直接开始下雪
+		_start_snow()
+	else:
+		## 正在下雪：停雪
+		await _stop_snow()
+	_is_snow_toggling = false
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
