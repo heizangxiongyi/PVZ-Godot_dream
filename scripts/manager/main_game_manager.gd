@@ -228,7 +228,7 @@ func toggle_day_night() -> void:
 	tween1.tween_property(_night_sprite, "modulate:a", 0.5, 5.0)
 	tween1.parallel().tween_method(_set_daynight_factor, _daynight_factor, 0.5, 5.0)
 	## 用 timer 等待，不依赖 tween.finished
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	## 如果中途重新开始/退出，节点已销毁，释放锁并返回
 	if not is_inside_tree():
 		_is_daynight_toggling = false
@@ -244,7 +244,7 @@ func toggle_day_night() -> void:
 	var tween2 = create_tween()
 	tween2.tween_property(_night_sprite, "modulate:a", target_alpha, 5.0)
 	tween2.parallel().tween_method(_set_daynight_factor, _daynight_factor, target_factor, 5.0)
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	## 如果中途重新开始/退出，释放锁并返回
 	if not is_inside_tree():
 		_is_daynight_toggling = false
@@ -389,7 +389,7 @@ func _weather_fade_in(w: WeatherType) -> void:
 	tween.parallel().tween_method(_set_weather_color, Color(1,1,1,1), target_color, fade_time)
 	tween.parallel().tween_method(_set_weather_strength, 0.0, 1.0, fade_time)
 	## 用 timer 等待，不依赖 tween.finished，防止 tween 被 kill 后卡死
-	await get_tree().create_timer(fade_time).timeout
+	await get_tree().create_timer(fade_time, false).timeout
 	_current_weather = w
 
 ## 天气淡出（从某个天气回到晴天）
@@ -400,7 +400,7 @@ func _weather_fade_out(w: WeatherType) -> void:
 		tween.tween_property(_weather_particle_node, "modulate:a", 0.0, fade_time)
 	tween.parallel().tween_method(_set_weather_color, _weather_color, Color(1,1,1,1), fade_time)
 	tween.parallel().tween_method(_set_weather_strength, _weather_strength, 0.0, fade_time)
-	await get_tree().create_timer(fade_time).timeout
+	await get_tree().create_timer(fade_time, false).timeout
 	_destroy_weather_particles()
 	_current_weather = WeatherType.NONE
 
@@ -421,7 +421,7 @@ func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
 		var particle_out = create_tween()
 		particle_out.tween_property(_weather_particle_node, "modulate:a", 0.0, out_time)
 	## 固定等待旧天气淡出时间（无论有没有粒子都等，保证颜色tween节奏）
-	await get_tree().create_timer(out_time).timeout
+	await get_tree().create_timer(out_time, false).timeout
 	_destroy_weather_particles()
 	## 再创建新粒子并淡入
 	_create_weather_particles(to_w)
@@ -429,7 +429,7 @@ func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
 		var particle_in = create_tween()
 		particle_in.tween_property(_weather_particle_node, "modulate:a", 1.0, in_time)
 	## 等待新天气淡入时间（颜色tween刚好同步完成）
-	await get_tree().create_timer(in_time).timeout
+	await get_tree().create_timer(in_time, false).timeout
 	_current_weather = to_w
 
 ## 统一天气切换入口
@@ -478,6 +478,8 @@ func _show_day_night_countdown(duration: float, text: String) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
+		if get_tree().paused:
+			continue  ## 暂停时冻结倒计时：不累加、不更新显示
 		elapsed += get_process_delta_time()
 		if is_inside_tree() and is_instance_valid(_countdown_label):
 			_countdown_label.text = text + " 剩余: " + str(snapped(duration - elapsed, 0.1)) + "s"
@@ -620,13 +622,13 @@ func _ready() -> void:
 		if game_para.look_show_zombie:
 			## 创建展示僵尸，等待一秒移动相机
 			zombie_manager.create_prepare_show_zombies()
-			await get_tree().create_timer(1.0).timeout
+			await get_tree().create_timer(1.0, false).timeout
 			await camera_2d.move_look_zombie()
 			## 如果可以选卡
 			if game_para.can_choosed_card:
 				card_manager.card_slot_appear_choose()
 			else:
-				await get_tree().create_timer(1.0).timeout
+				await get_tree().create_timer(1.0, false).timeout
 				no_choosed_card_start_game()
 		else:
 			main_game_start()
@@ -687,7 +689,7 @@ func _init_game_BGM():
 
 ## 不用选择卡片进行的流程
 func no_choosed_card_start_game():
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	## 相机移动回游戏场景
 	await camera_2d.move_back_ori()
 	main_game_start()
@@ -703,7 +705,7 @@ func start_next_round_game():
 	## 先存档
 	save_game_main_game()
 	## 等待3秒后进行下一轮
-	await get_tree().create_timer(3).timeout
+	await get_tree().create_timer(3, false).timeout
 	## 播放选卡bgm
 	if game_para.look_show_zombie:
 		## 重新选卡阶段暂停游戏
@@ -731,13 +733,13 @@ func start_next_round_game():
 	if game_para.look_show_zombie:
 		## 创建展示僵尸，等待一秒移动相机
 		zombie_manager.create_prepare_show_zombies()
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 		await camera_2d.move_look_zombie()
 		## 如果可以选卡
 		if game_para.can_choosed_card:
 			card_manager.card_slot_appear_choose()
 		else:
-			await get_tree().create_timer(1.0).timeout
+			await get_tree().create_timer(1.0, false).timeout
 			no_choosed_card_start_game()
 	else:
 		main_game_start()
@@ -796,7 +798,7 @@ func main_game_start():
 		plant_cell_manager.create_tombstone(game_para.init_tombstone_num)
 
 	## 等待1秒红字出现
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	await ui_remind_word.ready_set_plant()
 	card_manager.card_slot_update_main_game()
 	## 显示天气站电子表（屏幕左上角），重置时间并开始走时
@@ -805,7 +807,7 @@ func main_game_start():
 	main_game_progress = E_MainGameProgress.MAIN_GAME
 
 	## 红字结束后一秒修改bgm
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	SoundManager.play_bgm(bgm_main_game)
 
 	zombie_manager.start_game()
@@ -826,7 +828,7 @@ func change_zombie_position(zombie:Zombie000Base):
 func roof_zombie_go_home(zombie:Zombie000Base):
 	print("禁用僵尸移动组件")
 	zombie.move_component.disable_component(ComponentNormBase.E_IsEnableFactor.GameMode)
-	await get_tree().create_timer(3).timeout
+	await get_tree().create_timer(3, false).timeout
 	var tween = zombie.create_tween()
 	tween.tween_property(zombie, "position:y", 300, 10.0).as_relative()
 
@@ -847,11 +849,11 @@ func on_zombie_go_home(zombie:Zombie000Base):
 	## 如果有锤子
 	if game_item_manager.all_game_items.has(GameItemManager.E_GameItemType.Hammer):
 		game_item_manager.all_game_items[GameItemManager.E_GameItemType.Hammer].set_is_used(false)
-	await get_tree().create_timer(1).timeout
+	await get_tree().create_timer(1, false).timeout
 
 	camera_2d.move_to(Vector2(-200, 0), 2)
 	SoundManager.play_other_SFX("losemusic")
-	await get_tree().create_timer(3).timeout
+	await get_tree().create_timer(3, false).timeout
 	SoundManager.play_other_SFX("scream")
 	ui_remind_word.zombie_won_word_appear()
 
