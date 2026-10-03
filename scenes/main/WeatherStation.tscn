@@ -131,3 +131,9 @@ theme_override_font_sizes/font_size = 14
 text = "→"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Editbox2" type="Sprite2D" parent="."]
+position = Vector2(0, 81)
+scale = Vector2(1, 0.6)
+texture = ExtResource("2")
+centered = false
