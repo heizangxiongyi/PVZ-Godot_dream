@@ -316,12 +316,15 @@ const RAIN_RATIO_HEAVY: float = 0.324   ## 大雨：中雨×2
 const SNOW_RATIO_LIGHT: float = 0.25   ## 小雪：150颗
 const SNOW_RATIO_MEDIUM: float = 0.5   ## 中雪：300颗
 const SNOW_RATIO_HEAVY: float = 1.0    ## 大雪：600颗（原默认基准）
-## 多云 x1：红绿-15%，蓝-10%
-const CLOUDY_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
-## 阴天/雨天 x2：变暗量再翻倍，红绿-30%，蓝-20%
-const OVERCAST_DAY_MODULATE: Color = Color(0.7, 0.7, 0.8, 1)
+## 天气静态配置表：渐变时间 / 标准颜色 / 有无粒子 — 新增天气只需加一行
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
-const SNOW_DAY_MODULATE: Color = Color(0.9, 0.9, 1.15, 1)
+const WEATHER_CONFIG = {
+	WeatherType.NONE:     {"fade_time": 0.0, "color": Color(1, 1, 1, 1),     "has_particles": false},
+	WeatherType.CLOUDY:   {"fade_time": 2.0, "color": Color(0.85, 0.85, 0.9, 1), "has_particles": false},
+	WeatherType.OVERCAST: {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": false},
+	WeatherType.RAIN:     {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": true},
+	WeatherType.SNOW:     {"fade_time": 5.0, "color": Color(0.9, 0.9, 1.15, 1), "has_particles": true},
+}
 ## 12级蒲福风级倾斜角表（从竖直方向偏移，度）— 雨（终端速度6.5m/s）
 const WIND_ANGLES_RAIN: Array[float] = [7.9, 20.7, 34.1, 45.9, 55.2, 62.1, 67.2, 71.1, 74.0, 76.2, 78.0, 79.5]
 ## 12级蒲福风级倾斜角表 — 雪（终端速度1.5m/s）
@@ -333,23 +336,23 @@ const WIND_ROTATE_DISTANCE: float = 350.0
 ## 发射面半长
 const WIND_EMITTER_HALF: float = 1200.0
 
-## 获取天气标准颜色
+## 获取天气标准颜色（查表）
 func _get_weather_standard_color(w: WeatherType) -> Color:
-	match w:
-		WeatherType.CLOUDY: return CLOUDY_DAY_MODULATE
-		WeatherType.OVERCAST: return OVERCAST_DAY_MODULATE
-		WeatherType.RAIN: return OVERCAST_DAY_MODULATE
-		WeatherType.SNOW: return SNOW_DAY_MODULATE
-		_: return Color(1, 1, 1, 1)
+	if WEATHER_CONFIG.has(w):
+		return WEATHER_CONFIG[w]["color"]
+	return Color(1, 1, 1, 1)
 
-## 获取天气淡入淡出时间
+## 获取天气淡入淡出时间（查表）
 func _get_weather_fade_time(w: WeatherType) -> float:
-	match w:
-		WeatherType.CLOUDY: return 2.0
-		WeatherType.OVERCAST: return 2.0
-		WeatherType.RAIN: return 2.0
-		WeatherType.SNOW: return 5.0
-		_: return 0.0
+	if WEATHER_CONFIG.has(w):
+		return WEATHER_CONFIG[w]["fade_time"]
+	return 0.0
+
+## 天气是否有粒子（查表）
+func _weather_has_particles(w: WeatherType) -> bool:
+	if WEATHER_CONFIG.has(w):
+		return WEATHER_CONFIG[w]["has_particles"]
+	return false
 
 ## 获取雨量等级对应的粒子密度（amount_ratio）
 func _get_rain_amount_ratio(level: int) -> float:
@@ -703,8 +706,8 @@ func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
 		await get_tree().create_timer(2.0, false).timeout
 		return
 	## 无粒子天气→有粒子天气特殊处理：跳过源天气淡出，直接用目标天气淡入时间完成颜色渐变+粒子淡入
-	var from_has_particles = (from_w == WeatherType.RAIN or from_w == WeatherType.SNOW)
-	var to_has_particles = (to_w == WeatherType.RAIN or to_w == WeatherType.SNOW)
+	var from_has_particles = _weather_has_particles(from_w)
+	var to_has_particles = _weather_has_particles(to_w)
 	if not from_has_particles and to_has_particles:
 		var in_time2 = _get_weather_fade_time(to_w)
 		var cf = _get_weather_standard_color(from_w)
