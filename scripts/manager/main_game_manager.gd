@@ -380,23 +380,26 @@ func _apply_rain_velocity_and_scale() -> void:
 	if mat == null:
 		return
 	match _rain_level:
-		1:  ## 小雨：速度减半，寿命延长（慢速粒子需更久才能落到底），大小默认
+		1:  ## 小雨：速度减半，寿命延长，大小默认，重力100
 			mat.initial_velocity_min = 200.0
 			mat.initial_velocity_max = 500.0
 			mat.scale_min = 1.0
 			mat.scale_max = 1.0
+			mat.gravity = Vector3(0, 100, 0)
 			_weather_particle_node.lifetime = 6.0
-		2:  ## 中雨：速度300~750，大小1.25，寿命4秒
+		2:  ## 中雨：速度300~750，大小1.25，寿命4秒，重力150
 			mat.initial_velocity_min = 300.0
 			mat.initial_velocity_max = 750.0
 			mat.scale_min = 1.25
 			mat.scale_max = 1.25
+			mat.gravity = Vector3(0, 150, 0)
 			_weather_particle_node.lifetime = 4.0
-		3:  ## 大雨：速度400~1000，大小1.5，寿命2秒
+		3:  ## 大雨：速度400~1000，大小1.5，寿命2秒，重力200
 			mat.initial_velocity_min = 400.0
 			mat.initial_velocity_max = 1000.0
 			mat.scale_min = 1.5
 			mat.scale_max = 1.5
+			mat.gravity = Vector3(0, 200, 0)
 			_weather_particle_node.lifetime = 2.0
 
 ## 雨量升级（小→中→大），0.5秒渐变，渐变期间锁保护
