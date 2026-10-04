@@ -303,6 +303,10 @@ var _snow_level: int = 2
 ## 风力系统：方向(-1=左,0=无,1=右) + 等级(0=无,1~12级蒲福风级)
 var _wind_direction: int = 0
 var _wind_level: int = 0
+## 风力自动旋转（玩游戏模式）：开局自动逆时针旋转，虚线+发射面绕中心转
+var _wind_auto_rotate: bool = true
+var _wind_auto_angle_deg: float = 0.0
+const WIND_AUTO_ROTATE_SPEED_DEG_PER_SEC: float = 30.0  ## 每秒旋转30度（逆时针递减）
 ## 风力调试标签（左上角黄色文字）
 var _wind_debug_label: Label = null
 
@@ -475,8 +479,11 @@ func _switch_snow_level() -> void:
 	_is_weather_toggling = false
 
 ## 获取当前风力对应的倾斜角（度，带方向：正=右偏，负=左偏，0=无风）
-## 每次调用都判定当前天气：非雨/雪天返回0；雨/雪天查对应角度表
+## 自动旋转模式下直接返回自动角度（任何天气都有倾斜，虚线+发射面绕中心转）
+## 手动模式下每次调用都判定当前天气：非雨/雪天返回0；雨/雪天查对应角度表
 func _get_wind_angle_deg() -> float:
+	if _wind_auto_rotate:
+		return _wind_auto_angle_deg
 	if _wind_direction == 0 or _wind_level == 0:
 		return 0.0
 	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
@@ -564,6 +571,9 @@ func _update_wind_debug_label() -> void:
 	if _wind_debug_label == null:
 		return
 	var angle_deg: float = _get_wind_angle_deg()
+	if _wind_auto_rotate:
+		_wind_debug_label.text = "自动旋转中，倾斜%+.1f度" % angle_deg
+		return
 	if _wind_direction == 0 or _wind_level == 0:
 		_wind_debug_label.text = "无风，倾斜0度"
 	else:
@@ -1394,5 +1404,14 @@ func _draw() -> void:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	## 自动旋转模式：每帧更新角度（逆时针递减），并应用到粒子
+	if _wind_auto_rotate:
+		_wind_auto_angle_deg -= WIND_AUTO_ROTATE_SPEED_DEG_PER_SEC * _delta
+		## 角度归一化到 [-360, 360]，防止浮点精度漂移
+		if _wind_auto_angle_deg < -360.0:
+			_wind_auto_angle_deg += 360.0
+		elif _wind_auto_angle_deg > 360.0:
+			_wind_auto_angle_deg -= 360.0
+		_apply_wind_to_particles()
 	## 风力调试标签全局自动刷新（风力等级/方向/天气变化时自动同步，无需各处手动调用）
 	_update_wind_debug_label()
