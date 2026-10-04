@@ -513,6 +513,28 @@ func _get_wind_rotate_center() -> Vector2:
 	## y 值固定为紫色边框高度中点（300），x 保持格子中心
 	return Vector2(pos.x, 300.0)
 
+## 计算临界虚线长度（分离轴定理 SAT）：使发射面线段（方向⊥emit_dir，半长1200）刚好不扫过紫色矩形
+## 矩形在 emit_dir 方向的最大投影 - 旋转中心在 emit_dir 方向的投影 = 临界长度
+func _calc_critical_wind_distance(center: Vector2, emit_dir: Vector2) -> float:
+	const BORDER_RECT = Rect2(-150, 0, 1066, 600)
+	## 矩形四个顶点
+	var corners = [
+		BORDER_RECT.position,
+		BORDER_RECT.position + Vector2(BORDER_RECT.size.x, 0.0),
+		BORDER_RECT.position + BORDER_RECT.size,
+		BORDER_RECT.position + Vector2(0.0, BORDER_RECT.size.y)
+	]
+	## 四个顶点在 emit_dir 方向的投影，取最大值
+	var max_proj: float = -INF
+	for c in corners:
+		var p: float = emit_dir.x * c.x + emit_dir.y * c.y
+		if p > max_proj:
+			max_proj = p
+	## 旋转中心在 emit_dir 方向的投影
+	var center_proj: float = emit_dir.x * center.x + emit_dir.y * center.y
+	## 临界长度（再短1像素发射面就会扫进矩形）
+	return max(0.0, max_proj - center_proj)
+
 ## 将当前风力应用到天气粒子（旋转发射面方案：虚线绕格子中心旋转，发射面绑在虚线顶端，粒子始终垂直于发射面）
 func _apply_wind_to_particles() -> void:
 	if not is_instance_valid(_weather_particle_node):
@@ -525,8 +547,9 @@ func _apply_wind_to_particles() -> void:
 	var center: Vector2 = _get_wind_rotate_center()
 	## 虚线方向（从旋转中心指向发射面中心）：angle=0时竖直向上，右风时上端向左偏（粒子向右下方飞）
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
-	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × 固定距离
-	_weather_particle_node.position = center + emit_dir * WIND_ROTATE_DISTANCE
+	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × 临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
+	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
+	_weather_particle_node.position = center + emit_dir * ray_dist
 	## 2. 粒子节点旋转（负角度=逆时针，让本地方向(0,1)旋转后向右倾斜）
 	_weather_particle_node.rotation = -rad
 	## 3. 发射面长度不变
@@ -1385,13 +1408,15 @@ func _draw() -> void:
 	var rad: float = deg_to_rad(angle_deg)
 	## 虚线方向（从中心指向发射面）：angle=0时竖直向上，右风时上端向左偏
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
-	var emitter_center: Vector2 = center + emit_dir * WIND_ROTATE_DISTANCE
-	## 3. 中心到发射面中心的蓝色虚线（固定长度）
+	## 虚线长度 = 临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
+	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
+	var emitter_center: Vector2 = center + emit_dir * ray_dist
+	## 3. 中心到发射面中心的蓝色虚线（长度自动伸缩至临界值）
 	var dash_len = 18.0
 	var gap_len = 12.0
 	var d = 0.0
-	while d < WIND_ROTATE_DISTANCE:
-		var seg_end = min(d + dash_len, WIND_ROTATE_DISTANCE)
+	while d < ray_dist:
+		var seg_end = min(d + dash_len, ray_dist)
 		draw_line(center + emit_dir * d, center + emit_dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
 		d += dash_len + gap_len
 	## 4. 发射面：蓝色加粗实线（垂直于虚线，与粒子节点本地x轴旋转后方向一致）
