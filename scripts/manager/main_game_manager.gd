@@ -1298,8 +1298,8 @@ func _draw() -> void:
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
 	draw_arc(center, 18.0, 0.0, TAU, 32, Color(0.4, 0.7, 1.0, 1.0), 2.0)
-	## 2. 发射面：蓝色加粗实线（干净版本 position=(533,0), 半长1200）
-	var emitter_center = Vector2(533, 0)
+	## 2. 发射面：蓝色加粗实线（中点平移到蓝色虚线 x 坐标）
+	var emitter_center = Vector2(center.x, 0)
 	var emitter_half = 1200.0
 	draw_line(emitter_center + Vector2(-emitter_half, 0), emitter_center + Vector2(emitter_half, 0), Color(0.1, 0.3, 1.0, 0.9), 5.0)
 	## 发射面中心标记
