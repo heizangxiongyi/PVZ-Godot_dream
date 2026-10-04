@@ -304,7 +304,7 @@ var _snow_level: int = 2
 var _wind_direction: int = 0
 var _wind_level: int = 0
 ## 风力自动旋转（玩游戏模式）：开局自动逆时针旋转，虚线+发射面绕中心转
-var _wind_auto_rotate: bool = true
+var _wind_auto_rotate: bool = false
 var _wind_auto_angle_deg: float = 0.0
 const WIND_AUTO_ROTATE_SPEED_DEG_PER_SEC: float = 30.0  ## 每秒旋转30度（逆时针递减）
 ## 风力调试标签（左上角黄色文字）
@@ -385,19 +385,19 @@ func _apply_rain_velocity_and_scale() -> void:
 			mat.initial_velocity_max = 500.0
 			mat.scale_min = 1.0
 			mat.scale_max = 1.0
-			_weather_particle_node.lifetime = 3.0
-		2:  ## 中雨：速度300~750，大小1.25，寿命2秒
+			_weather_particle_node.lifetime = 6.0
+		2:  ## 中雨：速度300~750，大小1.25，寿命4秒
 			mat.initial_velocity_min = 300.0
 			mat.initial_velocity_max = 750.0
 			mat.scale_min = 1.25
 			mat.scale_max = 1.25
-			_weather_particle_node.lifetime = 2.0
-		3:  ## 大雨：速度默认，大小1.5，寿命默认
+			_weather_particle_node.lifetime = 4.0
+		3:  ## 大雨：速度400~1000，大小1.5，寿命2秒
 			mat.initial_velocity_min = 400.0
 			mat.initial_velocity_max = 1000.0
 			mat.scale_min = 1.5
 			mat.scale_max = 1.5
-			_weather_particle_node.lifetime = 1.0
+			_weather_particle_node.lifetime = 2.0
 
 ## 雨量升级（小→中→大），0.5秒渐变，渐变期间锁保护
 func _switch_rain_level() -> void:
@@ -442,21 +442,21 @@ func _apply_snow_properties() -> void:
 			mat.scale_min = 0.15
 			mat.scale_max = 1.0
 			mat.gravity = Vector3(0, 20, 0)
-			_weather_particle_node.lifetime = 8.0
+			_weather_particle_node.lifetime = 16.0
 		2:  ## 中雪：介于小雪和大雪之间
 			mat.initial_velocity_min = 15.0
 			mat.initial_velocity_max = 45.0
 			mat.scale_min = 0.25
 			mat.scale_max = 1.4
 			mat.gravity = Vector3(0, 30, 0)
-			_weather_particle_node.lifetime = 6.0
+			_weather_particle_node.lifetime = 12.0
 		3:  ## 大雪：原默认基准
 			mat.initial_velocity_min = 20.0
 			mat.initial_velocity_max = 60.0
 			mat.scale_min = 0.3
 			mat.scale_max = 1.8
 			mat.gravity = Vector3(0, 40, 0)
-			_weather_particle_node.lifetime = 5.0
+			_weather_particle_node.lifetime = 10.0
 
 ## 雪量升级（小→中→大），0.5秒渐变，渐变期间锁保护
 func _switch_snow_level() -> void:
@@ -547,7 +547,7 @@ func _apply_wind_to_particles() -> void:
 	var center: Vector2 = _get_wind_rotate_center()
 	## 虚线方向（从旋转中心指向发射面中心）：angle=0时竖直向上，右风时上端向左偏（粒子向右下方飞）
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
-	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × 临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
+	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
 	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
 	_weather_particle_node.position = center + emit_dir * ray_dist
 	## 2. 粒子节点旋转（负角度=逆时针，让本地方向(0,1)旋转后向右倾斜）
@@ -646,6 +646,8 @@ func _create_weather_particles(w: WeatherType) -> void:
 		background_manager.frontground.add_child(particles)
 		full_rain.queue_free()
 		_weather_particle_node = particles
+		## 超大可见区域，防止发射面在屏幕外时被视锥剔除导致不发射
+		particles.visibility_rect = Rect2(-3000, -3000, 6000, 6000)
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_rain_level()
 		_apply_rain_velocity_and_scale()
@@ -672,6 +674,8 @@ func _create_weather_particles(w: WeatherType) -> void:
 		particles.process_material = mat
 		background_manager.frontground.add_child(particles)
 		_weather_particle_node = particles
+		## 超大可见区域，防止发射面在屏幕外时被视锥剔除导致不发射
+		particles.visibility_rect = Rect2(-3000, -3000, 6000, 6000)
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_snow_properties()
 		_apply_wind_to_particles()
@@ -1408,7 +1412,7 @@ func _draw() -> void:
 	var rad: float = deg_to_rad(angle_deg)
 	## 虚线方向（从中心指向发射面）：angle=0时竖直向上，右风时上端向左偏
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
-	## 虚线长度 = 临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
+	## 虚线长度 = SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
 	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
 	var emitter_center: Vector2 = center + emit_dir * ray_dist
 	## 3. 中心到发射面中心的蓝色虚线（长度自动伸缩至临界值）
