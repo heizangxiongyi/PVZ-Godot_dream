@@ -524,7 +524,10 @@ func _apply_wind_to_particles() -> void:
 	## 5. 贴图不额外旋转（节点旋转自然带动）
 	mat.angle_min = 0.0
 	mat.angle_max = 0.0
-	## 6. 重力保持本地纯竖直（节点旋转后世界坐标自然与发射方向一致，恒定倾斜角）
+	## 6. 重力：GPUParticles2D 的 gravity 是世界坐标系的（每帧直接累加，不随节点旋转），
+	##    需显式设置为与粒子发射方向一致，才能保持恒定倾斜角（直线轨迹）
+	var g_mag: float = mat.gravity.length()
+	mat.gravity = Vector3(g_mag * sin(rad), g_mag * cos(rad), 0.0)
 
 ## 左方向键：左风12级循环（无→1→...→12→无），按反方向则直接切右风1级
 ## 每次点击判定当前天气，非雨/雪天无效
