@@ -693,6 +693,46 @@ func _weather_fade_out(w: WeatherType) -> void:
 
 ## 天气直接过渡（天气A→天气B：modulate连续换色不经过原色，粒子串行切换）
 func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
+	## 多云↔阴天特殊处理：同属F2控制的阴天程度，均无粒子，只需2秒单段颜色渐变
+	if (from_w == WeatherType.CLOUDY or from_w == WeatherType.OVERCAST) and (to_w == WeatherType.CLOUDY or to_w == WeatherType.OVERCAST):
+		var c_from = _get_weather_standard_color(from_w)
+		var c_to = _get_weather_standard_color(to_w)
+		var ct = create_tween()
+		ct.tween_method(_set_weather_color, c_from, c_to, 2.0)
+		_current_weather = to_w
+		await get_tree().create_timer(2.0, false).timeout
+		return
+	## 无粒子天气→有粒子天气特殊处理：跳过源天气淡出，直接用目标天气淡入时间完成颜色渐变+粒子淡入
+	var from_has_particles = (from_w == WeatherType.RAIN or from_w == WeatherType.SNOW)
+	var to_has_particles = (to_w == WeatherType.RAIN or to_w == WeatherType.SNOW)
+	if not from_has_particles and to_has_particles:
+		var in_time2 = _get_weather_fade_time(to_w)
+		var cf = _get_weather_standard_color(from_w)
+		var ct2 = _get_weather_standard_color(to_w)
+		var ct_tween = create_tween()
+		ct_tween.tween_method(_set_weather_color, cf, ct2, in_time2)
+		_set_weather_strength(1.0)
+		_current_weather = to_w
+		_create_weather_particles(to_w)
+		if is_instance_valid(_weather_particle_node):
+			var p_in = create_tween()
+			p_in.tween_property(_weather_particle_node, "modulate:a", 1.0, in_time2)
+		await get_tree().create_timer(in_time2, false).timeout
+		return
+	## 有粒子天气→无粒子天气特殊处理：跳过目标淡入，只用源天气淡出时间完成颜色渐变+粒子淡出
+	if from_has_particles and not to_has_particles:
+		var out_time2 = _get_weather_fade_time(from_w)
+		var cf2 = _get_weather_standard_color(from_w)
+		var ct3 = _get_weather_standard_color(to_w)
+		var ct_tween2 = create_tween()
+		ct_tween2.tween_method(_set_weather_color, cf2, ct3, out_time2)
+		if is_instance_valid(_weather_particle_node):
+			var p_out = create_tween()
+			p_out.tween_property(_weather_particle_node, "modulate:a", 0.0, out_time2)
+		await get_tree().create_timer(out_time2, false).timeout
+		_destroy_weather_particles()
+		_current_weather = to_w
+		return
 	var out_time = _get_weather_fade_time(from_w)
 	var in_time = _get_weather_fade_time(to_w)
 	var total_time = out_time + in_time
