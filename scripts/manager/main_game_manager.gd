@@ -1282,3 +1282,40 @@ func update_level_state_data_multi_round_data(is_have_multi_round_data:=true):
 	Global.curr_all_level_state_data[game_para.save_game_name] = curr_level_state_data
 	Global.save_global_game_data()
 #endregion
+
+## 调试：第三行第五列格子中心画蓝色圆 + 发射面 + 垂线
+func _draw() -> void:
+	if plant_cell_manager == null or plant_cell_manager.all_plant_cells.size() < 3:
+		return
+	var row = 2  ## 第三行（0索引）
+	var col = 4  ## 第五列（0索引）
+	if plant_cell_manager.all_plant_cells[row].size() <= col:
+		return
+	var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
+	if cell == null:
+		return
+	var center = to_local(cell.global_position + cell.size * 0.5)
+	## 1. 格子中心：蓝色实心圆 + 外圈
+	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
+	draw_arc(center, 18.0, 0.0, TAU, 32, Color(0.4, 0.7, 1.0, 1.0), 2.0)
+	## 2. 发射面：蓝色加粗实线（干净版本 position=(533,0), 半长1200）
+	var emitter_center = Vector2(533, 0)
+	var emitter_half = 1200.0
+	draw_line(emitter_center + Vector2(-emitter_half, 0), emitter_center + Vector2(emitter_half, 0), Color(0.1, 0.3, 1.0, 0.9), 5.0)
+	## 发射面中心标记
+	draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
+	## 3. 中心到发射面的垂线：蓝色虚线
+	var foot = Vector2(center.x, emitter_center.y)  ## 垂直交点
+	var total_len = center.distance_to(foot)
+	if total_len > 1.0:
+		var dir = (foot - center).normalized()
+		var dash_len = 18.0
+		var gap_len = 12.0
+		var d = 0.0
+		while d < total_len:
+			var seg_end = min(d + dash_len, total_len)
+			draw_line(center + dir * d, center + dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
+			d += dash_len + gap_len
+
+func _process(_delta: float) -> void:
+	queue_redraw()
