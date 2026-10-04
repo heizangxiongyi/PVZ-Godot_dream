@@ -296,7 +296,7 @@ var _weather_color: Color = Color(1, 1, 1, 1)
 var _weather_strength: float = 0.0
 ## 当前粒子节点（雨或雪，多云为null）
 var _weather_particle_node: GPUParticles2D = null
-## 雨量子状态：1=小雨 2=中雨 3=大雨
+## 雨量子状态：1=毛毛雨 2=小雨 3=中雨 4=大雨
 var _rain_level: int = 2
 ## 雪量子状态：1=小雪 2=中雪 3=大雪
 var _snow_level: int = 2
@@ -312,10 +312,11 @@ var _wind_debug_label: Label = null
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
-## 雨粒子三级密度（GPUParticles2D.amount_ratio，基准中雨=0.162）
-const RAIN_RATIO_LIGHT: float = 0.081   ## 小雨：中雨减半
-const RAIN_RATIO_MEDIUM: float = 0.162  ## 中雨：当前基准
-const RAIN_RATIO_HEAVY: float = 0.324   ## 大雨：中雨×2
+## 雨粒子四级密度（GPUParticles2D.amount_ratio，基准小雨=0.162）
+const RAIN_RATIO_DRIZZLE: float = 0.081  ## 毛毛雨：小雨减半
+const RAIN_RATIO_LIGHT: float = 0.162   ## 小雨：当前基准
+const RAIN_RATIO_MEDIUM: float = 0.324  ## 中雨：小雨×2
+const RAIN_RATIO_HEAVY: float = 0.5     ## 大雨：中雨×1.5
 ## 雪粒子三级密度（amount=600基准，大雪=1.0即600颗=原默认）
 const SNOW_RATIO_LIGHT: float = 0.25   ## 小雪：150颗
 const SNOW_RATIO_MEDIUM: float = 0.5   ## 中雪：300颗
@@ -341,7 +342,10 @@ const WIND_ROTATE_DISTANCE: float = 300.0
 const WIND_EMITTER_HALF: float = 1200.0
 
 ## 获取天气标准颜色（查表）
+## 获取天气标准颜色（查表；雨天根据雨量等级返回对应颜色）
 func _get_weather_standard_color(w: WeatherType) -> Color:
+	if w == WeatherType.RAIN:
+		return _get_rain_color(_rain_level)
 	if WEATHER_CONFIG.has(w):
 		return WEATHER_CONFIG[w]["color"]
 	return Color(1, 1, 1, 1)
@@ -358,13 +362,20 @@ func _weather_has_particles(w: WeatherType) -> bool:
 		return WEATHER_CONFIG[w]["has_particles"]
 	return false
 
+## 获取雨量等级对应的天气颜色（毛毛雨=多云色，小雨及以上=雨天色）
+func _get_rain_color(level: int) -> Color:
+	if level == 1:
+		return Color(0.85, 0.85, 0.9, 1)  ## 毛毛雨：和多云一样
+	return Color(0.7, 0.7, 0.8, 1)  ## 小雨/中雨/大雨：雨天标准色
+
 ## 获取雨量等级对应的粒子密度（amount_ratio）
 func _get_rain_amount_ratio(level: int) -> float:
 	match level:
-		1: return RAIN_RATIO_LIGHT
-		2: return RAIN_RATIO_MEDIUM
-		3: return RAIN_RATIO_HEAVY
-		_: return RAIN_RATIO_MEDIUM
+		1: return RAIN_RATIO_DRIZZLE
+		2: return RAIN_RATIO_LIGHT
+		3: return RAIN_RATIO_MEDIUM
+		4: return RAIN_RATIO_HEAVY
+		_: return RAIN_RATIO_LIGHT
 
 ## 将当前雨量等级应用到雨粒子节点
 func _apply_rain_level() -> void:
@@ -372,7 +383,7 @@ func _apply_rain_level() -> void:
 		_weather_particle_node.amount_ratio = _get_rain_amount_ratio(_rain_level)
 
 ## 将当前雨量等级的速度和大小应用到雨粒子（瞬时，只影响新出生粒子）
-## 小雨：速度减半；大雨：粒子大一倍；中雨：默认
+## 毛毛雨：最柔；小雨：默认；中雨：粒子大速度快；大雨：最猛
 func _apply_rain_velocity_and_scale() -> void:
 	if not is_instance_valid(_weather_particle_node):
 		return
@@ -380,27 +391,34 @@ func _apply_rain_velocity_and_scale() -> void:
 	if mat == null:
 		return
 	match _rain_level:
-		1:  ## 小雨：速度减半，寿命延长，大小默认，重力100
+		1:  ## 毛毛雨：速度慢，寿命长，大小默认，重力100
 			mat.initial_velocity_min = 200.0
 			mat.initial_velocity_max = 500.0
 			mat.scale_min = 1.0
 			mat.scale_max = 1.0
 			mat.gravity = Vector3(0, 100, 0)
 			_weather_particle_node.lifetime = 6.0
-		2:  ## 中雨：速度300~750，大小1.25，寿命4秒，重力150
+		2:  ## 小雨：速度300~750，大小1.25，寿命4秒，重力150
 			mat.initial_velocity_min = 300.0
 			mat.initial_velocity_max = 750.0
 			mat.scale_min = 1.25
 			mat.scale_max = 1.25
 			mat.gravity = Vector3(0, 150, 0)
 			_weather_particle_node.lifetime = 4.0
-		3:  ## 大雨：速度400~1000，大小1.5，寿命2秒，重力200
+		3:  ## 中雨：速度400~1000，大小1.5，寿命2秒，重力200
 			mat.initial_velocity_min = 400.0
 			mat.initial_velocity_max = 1000.0
 			mat.scale_min = 1.5
 			mat.scale_max = 1.5
 			mat.gravity = Vector3(0, 200, 0)
 			_weather_particle_node.lifetime = 2.0
+		4:  ## 大雨：速度500~1500，大小2.0，寿命1.5秒，重力300
+			mat.initial_velocity_min = 500.0
+			mat.initial_velocity_max = 1500.0
+			mat.scale_min = 2.0
+			mat.scale_max = 2.0
+			mat.gravity = Vector3(0, 300, 0)
+			_weather_particle_node.lifetime = 1.5
 
 ## 雨量升级（小→中→大），0.5秒渐变，渐变期间锁保护
 func _switch_rain_level() -> void:
@@ -412,10 +430,12 @@ func _switch_rain_level() -> void:
 	_apply_rain_velocity_and_scale()
 	## _apply_rain_velocity_and_scale 会重置 gravity 为纯竖直，需重新应用风力
 	_apply_wind_to_particles()
-	## 粒子密度用 Tween 渐变
+	## 粒子密度和天气颜色用 Tween 同时渐变
 	var target_ratio = _get_rain_amount_ratio(_rain_level)
+	var target_color = _get_rain_color(_rain_level)
 	var tween = create_tween()
 	tween.tween_property(_weather_particle_node, "amount_ratio", target_ratio, 0.5)
+	tween.parallel().tween_method(_set_weather_color, _weather_color, target_color, 0.5)
 	await get_tree().create_timer(0.5, false).timeout
 	if not is_inside_tree():
 		_is_weather_toggling = false
@@ -817,16 +837,16 @@ func toggle_cloudy_cycle() -> void:
 			target = WeatherType.CLOUDY
 	_run_weather_change(target)
 
-## F3 雨天三级循环：非雨天→小雨→中雨→大雨→晴天
+## F3 雨天四级循环：非雨天→毛毛雨→小雨→中雨→大雨→晴天
 func toggle_rain() -> void:
 	if _is_weather_toggling:
 		return
 	if _current_weather != WeatherType.RAIN:
-		## 进入雨天，默认小雨
+		## 进入雨天，默认毛毛雨
 		_rain_level = 1
 		_run_weather_change(WeatherType.RAIN)
-	elif _rain_level < 3:
-		## 雨量升级：小→中→大（0.5秒渐变，锁保护）
+	elif _rain_level < 4:
+		## 雨量升级：毛毛雨→小雨→中雨→大雨（0.5秒渐变，锁保护）
 		_switch_rain_level()
 	else:
 		## 大雨→晴天
