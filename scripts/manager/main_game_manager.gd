@@ -174,6 +174,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F4:
 			toggle_snow()
 
+## 方向键风力控制放在 _input（UI之前接收，不被UI导航消费）
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_LEFT:
+			toggle_wind_left()
+		if event.keycode == KEY_RIGHT:
+			toggle_wind_right()
+
 ## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
 var _is_night: bool = false
 var _night_sprite: Sprite2D = null
@@ -292,6 +300,11 @@ var _weather_particle_node: GPUParticles2D = null
 var _rain_level: int = 2
 ## 雪量子状态：1=小雪 2=中雪 3=大雪
 var _snow_level: int = 2
+## 风力系统：方向(-1=左,0=无,1=右) + 等级(0=无,1~12级蒲福风级)
+var _wind_direction: int = 0
+var _wind_level: int = 0
+## 风力调试标签（左上角黄色文字）
+var _wind_debug_label: Label = null
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
@@ -309,6 +322,16 @@ const CLOUDY_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
 const OVERCAST_DAY_MODULATE: Color = Color(0.7, 0.7, 0.8, 1)
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
 const SNOW_DAY_MODULATE: Color = Color(0.9, 0.9, 1.15, 1)
+## 12级蒲福风级倾斜角表（从竖直方向偏移，度）— 雨（终端速度6.5m/s）
+const WIND_ANGLES_RAIN: Array[float] = [7.9, 20.7, 34.1, 45.9, 55.2, 62.1, 67.2, 71.1, 74.0, 76.2, 78.0, 79.5]
+## 12级蒲福风级倾斜角表 — 雪（终端速度1.5m/s）
+const WIND_ANGLES_SNOW: Array[float] = [31.0, 58.5, 71.2, 77.4, 80.9, 83.0, 84.5, 85.5, 86.2, 86.8, 87.2, 87.5]
+## 12级风级名称
+const WIND_LEVEL_NAMES: Array[String] = ["软风", "轻风", "微风", "和风", "清劲风", "强风", "疾风", "大风", "烈风", "狂风", "暴风", "飓风"]
+## 旋转发射面方案：虚线固定长度（旋转中心到发射面中心的距离）
+const WIND_ROTATE_DISTANCE: float = 350.0
+## 发射面半长
+const WIND_EMITTER_HALF: float = 1200.0
 
 ## 获取天气标准颜色
 func _get_weather_standard_color(w: WeatherType) -> Color:
@@ -377,6 +400,8 @@ func _switch_rain_level() -> void:
 	_rain_level += 1
 	## 速度和大小瞬时生效（只影响新出生粒子，旧粒子自然过渡）
 	_apply_rain_velocity_and_scale()
+	## _apply_rain_velocity_and_scale 会重置 gravity 为纯竖直，需重新应用风力
+	_apply_wind_to_particles()
 	## 粒子密度用 Tween 渐变
 	var target_ratio = _get_rain_amount_ratio(_rain_level)
 	var tween = create_tween()
@@ -434,6 +459,8 @@ func _switch_snow_level() -> void:
 	_snow_level += 1
 	## 速度/大小/寿命/重力瞬时生效（只影响新粒子）
 	_apply_snow_properties()
+	## _apply_snow_properties 会重置 gravity 为纯竖直，需重新应用风力
+	_apply_wind_to_particles()
 	## 粒子密度用 Tween 渐变
 	var target_ratio = _get_snow_amount_ratio(_snow_level)
 	var tween = create_tween()
@@ -443,6 +470,112 @@ func _switch_snow_level() -> void:
 		_is_weather_toggling = false
 		return
 	_is_weather_toggling = false
+
+## 获取当前风力对应的倾斜角（度，带方向：正=右偏，负=左偏，0=无风）
+## 每次调用都判定当前天气：非雨/雪天返回0；雨/雪天查对应角度表
+func _get_wind_angle_deg() -> float:
+	if _wind_direction == 0 or _wind_level == 0:
+		return 0.0
+	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
+		return 0.0
+	var idx: int = _wind_level - 1
+	if idx < 0 or idx >= 12:
+		return 0.0
+	var angle: float
+	if _current_weather == WeatherType.SNOW:
+		angle = WIND_ANGLES_SNOW[idx]
+	else:
+		angle = WIND_ANGLES_RAIN[idx]
+	return _wind_direction * angle
+
+## 获取风力旋转中心（第三行第五列格子中心）
+func _get_wind_rotate_center() -> Vector2:
+	if plant_cell_manager == null or plant_cell_manager.all_plant_cells.size() < 3:
+		return Vector2(533, 300)
+	var row = 2
+	var col = 4
+	if plant_cell_manager.all_plant_cells[row].size() <= col:
+		return Vector2(533, 300)
+	var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
+	if cell == null:
+		return Vector2(533, 300)
+	return to_local(cell.global_position + cell.size * 0.5)
+
+## 将当前风力应用到天气粒子（旋转发射面方案：虚线绕格子中心旋转，发射面绑在虚线顶端，粒子始终垂直于发射面）
+func _apply_wind_to_particles() -> void:
+	if not is_instance_valid(_weather_particle_node):
+		return
+	var mat = _weather_particle_node.process_material as ParticleProcessMaterial
+	if mat == null:
+		return
+	var angle_deg: float = _get_wind_angle_deg()
+	var rad: float = deg_to_rad(angle_deg)
+	var center: Vector2 = _get_wind_rotate_center()
+	## 虚线方向（从旋转中心指向发射面中心）：angle=0时竖直向上，右风时上端向左偏（粒子向右下方飞）
+	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
+	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × 固定距离
+	_weather_particle_node.position = center + emit_dir * WIND_ROTATE_DISTANCE
+	## 2. 粒子节点旋转（负角度=逆时针，让本地方向(0,1)旋转后向右倾斜）
+	_weather_particle_node.rotation = -rad
+	## 3. 发射面长度不变
+	mat.emission_box_extents = Vector3(WIND_EMITTER_HALF, 1.0, 1.0)
+	## 4. 粒子本地方向永远垂直向下（节点旋转后世界方向自然倾斜）
+	mat.direction = Vector3(0.0, 1.0, 0.0)
+	## 5. 贴图不额外旋转（节点旋转自然带动）
+	mat.angle_min = 0.0
+	mat.angle_max = 0.0
+	## 6. 重力保持本地纯竖直（节点旋转后世界坐标自然与发射方向一致，恒定倾斜角）
+
+## 左方向键：左风12级循环（无→1→...→12→无），按反方向则直接切右风1级
+## 每次点击判定当前天气，非雨/雪天无效
+func toggle_wind_left() -> void:
+	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
+		_wind_direction = 0
+		_wind_level = 0
+		_update_wind_debug_label()
+		return
+	if _wind_direction == 1:
+		_wind_direction = -1
+		_wind_level = 1
+	else:
+		_wind_direction = -1
+		_wind_level += 1
+		if _wind_level > 12:
+			_wind_level = 0
+			_wind_direction = 0
+	_apply_wind_to_particles()
+	_update_wind_debug_label()
+
+## 右方向键：右风12级循环（无→1→...→12→无），按反方向则直接切左风1级
+func toggle_wind_right() -> void:
+	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
+		_wind_direction = 0
+		_wind_level = 0
+		_update_wind_debug_label()
+		return
+	if _wind_direction == -1:
+		_wind_direction = 1
+		_wind_level = 1
+	else:
+		_wind_direction = 1
+		_wind_level += 1
+		if _wind_level > 12:
+			_wind_level = 0
+			_wind_direction = 0
+	_apply_wind_to_particles()
+	_update_wind_debug_label()
+
+## 更新风力调试标签文字（左上角黄色）
+func _update_wind_debug_label() -> void:
+	if _wind_debug_label == null:
+		return
+	var angle_deg: float = _get_wind_angle_deg()
+	if _wind_direction == 0 or _wind_level == 0:
+		_wind_debug_label.text = "无风，倾斜0度"
+	else:
+		var dir_text: String = "右风" if _wind_direction == 1 else "左风"
+		var level_name: String = WIND_LEVEL_NAMES[_wind_level - 1] if _wind_level >= 1 and _wind_level <= 12 else ""
+		_wind_debug_label.text = "%s，%d级风（%s），倾斜%+.1f度" % [dir_text, _wind_level, level_name, angle_deg]
 
 ## 设置昼夜系数并刷新背景
 func _set_daynight_factor(v: float) -> void:
@@ -487,6 +620,7 @@ func _create_weather_particles(w: WeatherType) -> void:
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_rain_level()
 		_apply_rain_velocity_and_scale()
+		_apply_wind_to_particles()
 	elif w == WeatherType.SNOW:
 		var particles = GPUParticles2D.new()
 		particles.texture = SNOW_TEXTURE
@@ -511,12 +645,17 @@ func _create_weather_particles(w: WeatherType) -> void:
 		_weather_particle_node = particles
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_snow_properties()
+		_apply_wind_to_particles()
 
 ## 删除天气粒子
 func _destroy_weather_particles() -> void:
 	if is_instance_valid(_weather_particle_node):
 		_weather_particle_node.queue_free()
 	_weather_particle_node = null
+	## 天气结束，重置风力
+	_wind_direction = 0
+	_wind_level = 0
+	_update_wind_debug_label()
 
 ## 天气淡入（从晴天进入某个天气）
 func _weather_fade_in(w: WeatherType) -> void:
@@ -768,6 +907,16 @@ func _ready() -> void:
 	coin_bank_label.visible = false
 	## 初始化游戏背景音乐
 	_init_game_BGM()
+	## 风力调试标签（左上角黄色文字）
+	var wind_canvas = CanvasLayer.new()
+	wind_canvas.layer = 100
+	_wind_debug_label = Label.new()
+	_wind_debug_label.text = "无风，倾斜0度"
+	_wind_debug_label.position = Vector2(10, 30)
+	_wind_debug_label.add_theme_font_size_override("font_size", 22)
+	_wind_debug_label.modulate = Color(1, 1, 0, 1)
+	wind_canvas.add_child(_wind_debug_label)
+	add_child(wind_canvas)
 
 	## 若有存档
 	if is_save_game_data_on_init:
@@ -1177,37 +1326,31 @@ func update_level_state_data_multi_round_data(is_have_multi_round_data:=true):
 
 ## 调试：第三行第五列格子中心画蓝色圆 + 发射面 + 垂线
 func _draw() -> void:
-	if plant_cell_manager == null or plant_cell_manager.all_plant_cells.size() < 3:
-		return
-	var row = 2  ## 第三行（0索引）
-	var col = 4  ## 第五列（0索引）
-	if plant_cell_manager.all_plant_cells[row].size() <= col:
-		return
-	var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
-	if cell == null:
-		return
-	var center = to_local(cell.global_position + cell.size * 0.5)
+	var center = _get_wind_rotate_center()
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
 	draw_arc(center, 18.0, 0.0, TAU, 32, Color(0.4, 0.7, 1.0, 1.0), 2.0)
-	## 2. 发射面：蓝色加粗实线（中点平移到蓝色虚线 x 坐标）
-	var emitter_center = Vector2(center.x, 0)
-	var emitter_half = 1200.0
-	draw_line(emitter_center + Vector2(-emitter_half, 0), emitter_center + Vector2(emitter_half, 0), Color(0.1, 0.3, 1.0, 0.9), 5.0)
+	## 2. 当前风力角度
+	var angle_deg: float = _get_wind_angle_deg()
+	var rad: float = deg_to_rad(angle_deg)
+	## 虚线方向（从中心指向发射面）：angle=0时竖直向上，右风时上端向左偏
+	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
+	var emitter_center: Vector2 = center + emit_dir * WIND_ROTATE_DISTANCE
+	## 3. 中心到发射面中心的蓝色虚线（固定长度）
+	var dash_len = 18.0
+	var gap_len = 12.0
+	var d = 0.0
+	while d < WIND_ROTATE_DISTANCE:
+		var seg_end = min(d + dash_len, WIND_ROTATE_DISTANCE)
+		draw_line(center + emit_dir * d, center + emit_dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
+		d += dash_len + gap_len
+	## 4. 发射面：蓝色加粗实线（垂直于虚线，与粒子节点本地x轴旋转后方向一致）
+	var tangent: Vector2 = Vector2(cos(rad), -sin(rad))  ## 节点rotation=-rad时本地x轴的世界方向
+	var p1 = emitter_center - tangent * WIND_EMITTER_HALF
+	var p2 = emitter_center + tangent * WIND_EMITTER_HALF
+	draw_line(p1, p2, Color(0.1, 0.3, 1.0, 0.9), 5.0)
 	## 发射面中心标记
 	draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
-	## 3. 中心到发射面的垂线：蓝色虚线
-	var foot = Vector2(center.x, emitter_center.y)  ## 垂直交点
-	var total_len = center.distance_to(foot)
-	if total_len > 1.0:
-		var dir = (foot - center).normalized()
-		var dash_len = 18.0
-		var gap_len = 12.0
-		var d = 0.0
-		while d < total_len:
-			var seg_end = min(d + dash_len, total_len)
-			draw_line(center + dir * d, center + dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
-			d += dash_len + gap_len
 
 func _process(_delta: float) -> void:
 	queue_redraw()
