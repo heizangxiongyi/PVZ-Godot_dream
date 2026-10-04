@@ -336,7 +336,7 @@ const WIND_ANGLES_SNOW: Array[float] = [31.0, 58.5, 71.2, 77.4, 80.9, 83.0, 84.5
 ## 12级风级名称
 const WIND_LEVEL_NAMES: Array[String] = ["软风", "轻风", "微风", "和风", "清劲风", "强风", "疾风", "大风", "烈风", "狂风", "暴风", "飓风"]
 ## 旋转发射面方案：虚线固定长度（旋转中心到发射面中心的距离）
-const WIND_ROTATE_DISTANCE: float = 350.0
+const WIND_ROTATE_DISTANCE: float = 300.0
 ## 发射面半长
 const WIND_EMITTER_HALF: float = 1200.0
 
@@ -509,7 +509,9 @@ func _get_wind_rotate_center() -> Vector2:
 	var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
 	if cell == null:
 		return Vector2(533, 300)
-	return to_local(cell.global_position + cell.size * 0.5)
+	var pos: Vector2 = to_local(cell.global_position + cell.size * 0.5)
+	## y 值固定为紫色边框高度中点（300），x 保持格子中心
+	return Vector2(pos.x, 300.0)
 
 ## 将当前风力应用到天气粒子（旋转发射面方案：虚线绕格子中心旋转，发射面绑在虚线顶端，粒子始终垂直于发射面）
 func _apply_wind_to_particles() -> void:
