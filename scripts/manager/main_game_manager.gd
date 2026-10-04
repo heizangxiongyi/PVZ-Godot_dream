@@ -174,14 +174,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F4:
 			toggle_snow()
 
-## 方向键风力控制放在 _input（UI之前接收，不被UI导航消费）
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_LEFT:
-			toggle_wind_left()
-		if event.keycode == KEY_RIGHT:
-			toggle_wind_right()
-
 ## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
 var _is_night: bool = false
 var _night_sprite: Sprite2D = null
@@ -300,11 +292,6 @@ var _weather_particle_node: GPUParticles2D = null
 var _rain_level: int = 2
 ## 雪量子状态：1=小雪 2=中雪 3=大雪
 var _snow_level: int = 2
-## 风力系统：方向(-1=左,0=无,1=右) + 等级(0=无,1/2/3)
-var _wind_direction: int = 0
-var _wind_level: int = 0
-## 风力调试标签（屏幕显示当前风向和等级）
-var _wind_debug_label: Label = null
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
@@ -316,10 +303,6 @@ const RAIN_RATIO_HEAVY: float = 0.324   ## 大雨：中雨×2
 const SNOW_RATIO_LIGHT: float = 0.25   ## 小雪：150颗
 const SNOW_RATIO_MEDIUM: float = 0.5   ## 中雪：300颗
 const SNOW_RATIO_HEAVY: float = 1.0    ## 大雪：600颗（原默认基准）
-## 风力三级倾斜因子（粒子direction.x，正=右，负=左）
-const WIND_FACTOR_1: float = 0.12  ## 微风 ~7°
-const WIND_FACTOR_2: float = 0.25  ## 中风 ~14°
-const WIND_FACTOR_3: float = 0.40  ## 大风 ~22°
 ## 多云 x1：红绿-15%，蓝-10%
 const CLOUDY_DAY_MODULATE: Color = Color(0.85, 0.85, 0.9, 1)
 ## 阴天/雨天 x2：变暗量再翻倍，红绿-30%，蓝-20%
@@ -451,8 +434,6 @@ func _switch_snow_level() -> void:
 	_snow_level += 1
 	## 速度/大小/寿命/重力瞬时生效（只影响新粒子）
 	_apply_snow_properties()
-	## _apply_snow_properties 会重置 gravity 为纯竖直，需重新应用风力（gravity.x）
-	_apply_wind_to_particles(WeatherType.SNOW)
 	## 粒子密度用 Tween 渐变
 	var target_ratio = _get_snow_amount_ratio(_snow_level)
 	var tween = create_tween()
@@ -462,83 +443,6 @@ func _switch_snow_level() -> void:
 		_is_weather_toggling = false
 		return
 	_is_weather_toggling = false
-
-## 获取当前风力对应的基础粒子 direction.x（正=右，负=左，0=无，不含雪的2倍）
-func _get_wind_direction_x() -> float:
-	if _wind_direction == 0 or _wind_level == 0:
-		return 0.0
-	var factor: float
-	match _wind_level:
-		1: factor = WIND_FACTOR_1
-		2: factor = WIND_FACTOR_2
-		3: factor = WIND_FACTOR_3
-		_: factor = 0.0
-	return _wind_direction * factor
-
-## 将当前风力应用到天气粒子（倾斜角+恒定倾斜轨迹，雪的倾斜是雨的2倍）
-## w 参数指定粒子类型，避免天气切换过程中 _current_weather 尚未更新导致雪的2倍失效
-func _apply_wind_to_particles(w: WeatherType) -> void:
-	if not is_instance_valid(_weather_particle_node):
-		return
-	var mat = _weather_particle_node.process_material as ParticleProcessMaterial
-	if mat == null:
-		return
-	var wind_x: float = _get_wind_direction_x()
-	## 雪的受风影响是雨的2倍（雪花轻、片状表面积大，空气阻力大）
-	if w == WeatherType.SNOW:
-		wind_x *= 2.0
-	## 发射方向倾斜
-	mat.direction = Vector3(wind_x, 1.0, 0.0)
-	## 贴图也跟着倾斜：角度=arctan(水平分量)，弧度转度
-	var angle_deg: float = rad_to_deg(atan(wind_x))
-	mat.angle_min = angle_deg
-	mat.angle_max = angle_deg
-	## 给重力加水平分量，粒子全程保持恒定倾斜角（而非平抛越落越直）
-	## gravity.x = gravity.y × wind_x，推导可得水平/竖直速度比恒定=wind_x
-	var g: Vector3 = mat.gravity
-	mat.gravity = Vector3(g.y * wind_x, g.y, 0.0)
-
-## 左方向键：左风三级循环（无→1→2→3→无），按反方向则直接切右风1级
-func toggle_wind_left() -> void:
-	if _wind_direction == 1:
-		## 当前右风，按左键→直接切左风1级
-		_wind_direction = -1
-		_wind_level = 1
-	else:
-		## 当前无风或左风，循环升级
-		_wind_direction = -1
-		_wind_level += 1
-		if _wind_level > 3:
-			_wind_level = 0
-			_wind_direction = 0
-	_apply_wind_to_particles(_current_weather)
-	_update_wind_debug_label()
-
-## 右方向键：右风三级循环（无→1→2→3→无），按反方向则直接切左风1级
-func toggle_wind_right() -> void:
-	if _wind_direction == -1:
-		## 当前左风，按右键→直接切右风1级
-		_wind_direction = 1
-		_wind_level = 1
-	else:
-		## 当前无风或右风，循环升级
-		_wind_direction = 1
-		_wind_level += 1
-		if _wind_level > 3:
-			_wind_level = 0
-			_wind_direction = 0
-	_apply_wind_to_particles(_current_weather)
-	_update_wind_debug_label()
-
-## 更新风力调试标签文字
-func _update_wind_debug_label() -> void:
-	if _wind_debug_label == null:
-		return
-	if _wind_direction == 0 or _wind_level == 0:
-		_wind_debug_label.text = "无风"
-	else:
-		var dir_text: String = "向右" if _wind_direction == 1 else "向左"
-		_wind_debug_label.text = "%s，%d级风" % [dir_text, _wind_level]
 
 ## 设置昼夜系数并刷新背景
 func _set_daynight_factor(v: float) -> void:
@@ -583,7 +487,6 @@ func _create_weather_particles(w: WeatherType) -> void:
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_rain_level()
 		_apply_rain_velocity_and_scale()
-		_apply_wind_to_particles(WeatherType.RAIN)
 	elif w == WeatherType.SNOW:
 		var particles = GPUParticles2D.new()
 		particles.texture = SNOW_TEXTURE
@@ -608,7 +511,6 @@ func _create_weather_particles(w: WeatherType) -> void:
 		_weather_particle_node = particles
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_snow_properties()
-		_apply_wind_to_particles(WeatherType.SNOW)
 
 ## 删除天气粒子
 func _destroy_weather_particles() -> void:
@@ -866,16 +768,6 @@ func _ready() -> void:
 	coin_bank_label.visible = false
 	## 初始化游戏背景音乐
 	_init_game_BGM()
-	## 风力调试标签
-	var wind_canvas = CanvasLayer.new()
-	wind_canvas.layer = 100
-	_wind_debug_label = Label.new()
-	_wind_debug_label.text = "无风"
-	_wind_debug_label.position = Vector2(10, 30)
-	_wind_debug_label.add_theme_font_size_override("font_size", 22)
-	_wind_debug_label.modulate = Color(1, 1, 0, 1)
-	wind_canvas.add_child(_wind_debug_label)
-	add_child(wind_canvas)
 
 	## 若有存档
 	if is_save_game_data_on_init:
