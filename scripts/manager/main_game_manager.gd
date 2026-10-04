@@ -1389,6 +1389,8 @@ func _draw() -> void:
 	draw_line(p1, p2, Color(0.1, 0.3, 1.0, 0.9), 5.0)
 	## 发射面中心标记
 	draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
+	## 紫色屏幕边框（左边缘 x=-150，宽度1066）
+	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
 
 func _process(_delta: float) -> void:
 	queue_redraw()
