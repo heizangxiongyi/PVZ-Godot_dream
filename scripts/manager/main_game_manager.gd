@@ -693,6 +693,8 @@ func _destroy_weather_particles() -> void:
 func _weather_fade_in(w: WeatherType) -> void:
 	var fade_time = _get_weather_fade_time(w)
 	var target_color = _get_weather_standard_color(w)
+	## 提前更新天气状态，确保 _create_weather_particles 末尾的 _apply_wind_to_particles 能查到正确的风力倾斜角
+	_current_weather = w
 	_create_weather_particles(w)
 	var tween = create_tween()
 	if is_instance_valid(_weather_particle_node):
@@ -701,7 +703,6 @@ func _weather_fade_in(w: WeatherType) -> void:
 	tween.parallel().tween_method(_set_weather_strength, 0.0, 1.0, fade_time)
 	## 用 timer 等待，不依赖 tween.finished，防止 tween 被 kill 后卡死
 	await get_tree().create_timer(fade_time, false).timeout
-	_current_weather = w
 
 ## 天气淡出（从某个天气回到晴天）
 func _weather_fade_out(w: WeatherType) -> void:
