@@ -533,12 +533,8 @@ func _apply_wind_to_particles() -> void:
 	mat.gravity = Vector3(g_mag * sin(rad), g_mag * cos(rad), 0.0)
 
 ## 左方向键：左风12级循环（无→1→...→12→无），按反方向则直接切右风1级
-## 每次点击判定当前天气，非雨/雪天无效
+## 任何天气下都可设置风力等级；无粒子天气时倾斜角为0，等级保留，切到雨/雪天自动生效
 func toggle_wind_left() -> void:
-	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
-		_wind_direction = 0
-		_wind_level = 0
-		return
 	if _wind_direction == 1:
 		_wind_direction = -1
 		_wind_level = 1
@@ -552,10 +548,6 @@ func toggle_wind_left() -> void:
 
 ## 右方向键：右风12级循环（无→1→...→12→无），按反方向则直接切左风1级
 func toggle_wind_right() -> void:
-	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
-		_wind_direction = 0
-		_wind_level = 0
-		return
 	if _wind_direction == -1:
 		_wind_direction = 1
 		_wind_level = 1
