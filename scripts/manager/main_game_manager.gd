@@ -524,9 +524,9 @@ func _apply_wind_to_particles() -> void:
 	mat.emission_box_extents = Vector3(WIND_EMITTER_HALF, 1.0, 1.0)
 	## 4. 粒子本地方向永远垂直向下（节点旋转后世界方向自然倾斜）
 	mat.direction = Vector3(0.0, 1.0, 0.0)
-	## 5. 贴图不额外旋转（节点旋转自然带动）
-	mat.angle_min = 0.0
-	mat.angle_max = 0.0
+	## 5. 贴图旋转：GPUParticles2D 的节点 rotation 不带动粒子贴图，需显式设置 angle 与发射方向一致
+	mat.angle_min = angle_deg
+	mat.angle_max = angle_deg
 	## 6. 重力：GPUParticles2D 的 gravity 是世界坐标系的（每帧直接累加，不随节点旋转），
 	##    需显式设置为与粒子发射方向一致，才能保持恒定倾斜角（直线轨迹）
 	var g_mag: float = mat.gravity.length()
