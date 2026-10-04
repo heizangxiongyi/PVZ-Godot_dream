@@ -531,8 +531,6 @@ func _apply_wind_to_particles() -> void:
 	##    需显式设置为与粒子发射方向一致，才能保持恒定倾斜角（直线轨迹）
 	var g_mag: float = mat.gravity.length()
 	mat.gravity = Vector3(g_mag * sin(rad), g_mag * cos(rad), 0.0)
-	## 同步刷新左上角风力调试标签
-	_update_wind_debug_label()
 
 ## 左方向键：左风12级循环（无→1→...→12→无），按反方向则直接切右风1级
 ## 每次点击判定当前天气，非雨/雪天无效
@@ -540,7 +538,6 @@ func toggle_wind_left() -> void:
 	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
 		_wind_direction = 0
 		_wind_level = 0
-		_update_wind_debug_label()
 		return
 	if _wind_direction == 1:
 		_wind_direction = -1
@@ -552,14 +549,12 @@ func toggle_wind_left() -> void:
 			_wind_level = 0
 			_wind_direction = 0
 	_apply_wind_to_particles()
-	_update_wind_debug_label()
 
 ## 右方向键：右风12级循环（无→1→...→12→无），按反方向则直接切左风1级
 func toggle_wind_right() -> void:
 	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
 		_wind_direction = 0
 		_wind_level = 0
-		_update_wind_debug_label()
 		return
 	if _wind_direction == -1:
 		_wind_direction = 1
@@ -571,7 +566,6 @@ func toggle_wind_right() -> void:
 			_wind_level = 0
 			_wind_direction = 0
 	_apply_wind_to_particles()
-	_update_wind_debug_label()
 
 ## 更新风力调试标签文字（左上角黄色）
 func _update_wind_debug_label() -> void:
@@ -688,11 +682,10 @@ func _weather_fade_out(w: WeatherType) -> void:
 	tween.parallel().tween_method(_set_weather_strength, _weather_strength, 0.0, fade_time)
 	await get_tree().create_timer(fade_time, false).timeout
 	_destroy_weather_particles()
-	## 天气彻底结束（变晴天）：先更新天气状态，再重置风力，最后刷新标签
+	## 天气彻底结束（变晴天）：更新天气状态并重置风力，标签由 _process 全局自动刷新
 	_current_weather = WeatherType.NONE
 	_wind_direction = 0
 	_wind_level = 0
-	_update_wind_debug_label()
 
 ## 天气直接过渡（天气A→天气B：modulate连续换色不经过原色，粒子串行切换）
 func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
@@ -1407,3 +1400,5 @@ func _draw() -> void:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	## 风力调试标签全局自动刷新（风力等级/方向/天气变化时自动同步，无需各处手动调用）
+	_update_wind_debug_label()
