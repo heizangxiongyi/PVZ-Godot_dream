@@ -173,9 +173,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		## F4 雪天切换
 		if event.keycode == KEY_F4:
 			toggle_snow()
-		## F5 霜华满天（全屏冰豌豆子弹雨）
+		## F5 冰雹（物理冰雹雨，半接入天气系统）
 		if event.keycode == KEY_F5:
-			toggle_frost_sky()
+			toggle_hail_weather()
 
 ## 方向键风力控制 + 鼠标调试（滚轮缩放、中键拖动）放在 _input（UI之前接收）
 func _input(event: InputEvent) -> void:
@@ -303,7 +303,7 @@ func _refresh_all_mushroom_sleep() -> void:
 ## ===== 天气系统（昼夜 × 天气强度，天气之间直接过渡不经过原色） =====
 
 ## 天气类型
-enum WeatherType { NONE, CLOUDY, OVERCAST, RAIN, SNOW }
+enum WeatherType { NONE, CLOUDY, OVERCAST, RAIN, SNOW, HAIL }
 
 ## 昼夜系数：白天=1，黑夜=0（F1控制）
 var _daynight_factor: float = 1.0
@@ -323,17 +323,9 @@ var _snow_level: int = 2
 ## 风力系统：方向(-1=左,0=无,1=右) + 等级(0=无,1~12级蒲福风级)
 var _wind_direction: int = 0
 var _wind_level: int = 0
-## 霜华满天（F5全屏冰豌豆子弹雨）
-var _frost_sky_active: bool = false
-var _frost_sky_timer: float = 0.0
-var _frost_sky_spawn_timer: float = 0.0
-## F6 冰雹粒子天气（独立开关）
-var _hail_weather_active: bool = false
-var _hail_particle_node: GPUParticles2D = null
-var _hail_modulate: Color = Color(1, 1, 1, 1)  ## 当前冰雹modulate（和天气modulate相乘）
-var _hail_tween: Tween = null
-const HAIL_MODULATE_TARGET: Color = Color(0.9, 0.9, 1.15, 1)  ## 雪天modulate
-const HAIL_FADE_TIME: float = 2.0  ## modulate渐变时间
+## 冰雹（F5物理冰雹雨，物理冰雹独立管理，modulate走天气系统）
+var _hail_spawn_active: bool = false  ## 是否生成物理冰雹
+var _hail_spawn_timer: float = 0.0
 ## 风力自动旋转（玩游戏模式）：开局自动逆时针旋转，虚线+发射面绕中心转
 var _wind_auto_rotate: bool = false
 var _wind_auto_angle_deg: float = 0.0
@@ -358,17 +350,17 @@ const SNOW_RATIO_MEDIUM: float = 0.03    ## 中雪：600颗
 const SNOW_RATIO_HEAVY: float = 0.06     ## 大雪：1200颗
 ## 天气静态配置表：渐变时间 / 标准颜色 / 有无粒子 — 新增天气只需加一行
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
-## 霜华满天（F5全屏冰雹雨）
-const FROST_SKY_HAIL = preload("res://scenes/bullet/hail_stone.tscn")
-const FROST_SKY_DURATION: float = 10.0    ## 持续10秒
-const FROST_SKY_INTERVAL: float = 0.05   ## 每0.05秒生成一颗（20颗/秒）
-const FROST_SKY_DAMAGE: float = 20.0      ## 每颗伤害20
+## 冰雹（F5物理冰雹雨）
+const HAIL_STONE_SCENE = preload("res://scenes/bullet/hail_stone.tscn")
+const HAIL_SPAWN_INTERVAL: float = 0.05   ## 每0.05秒生成一颗（20颗/秒）
+const HAIL_DAMAGE: float = 20.0      ## 每颗伤害20
 const WEATHER_CONFIG = {
 	WeatherType.NONE:     {"fade_time": 0.0, "color": Color(1, 1, 1, 1),     "has_particles": false},
 	WeatherType.CLOUDY:   {"fade_time": 2.0, "color": Color(0.85, 0.85, 0.9, 1), "has_particles": false},
 	WeatherType.OVERCAST: {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": false},
 	WeatherType.RAIN:     {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": true},
 	WeatherType.SNOW:     {"fade_time": 5.0, "color": Color(0.9, 0.9, 1.15, 1), "has_particles": true},
+	WeatherType.HAIL:     {"fade_time": 2.0, "color": Color(0.9, 0.9, 1.15, 1), "has_particles": true},
 }
 ## 12级蒲福风级倾斜角表（从竖直方向偏移，度）— 雨（终端速度6.5m/s）
 const WIND_ANGLES_RAIN: Array[float] = [7.9, 20.7, 34.1, 45.9, 55.2, 62.1, 67.2, 71.1, 74.0, 76.2, 78.0, 79.5]
@@ -703,12 +695,10 @@ func _set_weather_strength(s: float) -> void:
 	_weather_strength = s
 	_apply_weather_modulate()
 
-## 应用天气调色：最终强度 = 天气强度 × 昼夜系数，再乘以冰雹天气modulate
+## 应用天气调色：最终强度 = 天气强度 × 昼夜系数
 func _apply_weather_modulate() -> void:
 	var f = _weather_strength * _daynight_factor
-	var weather_mod = Color(1, 1, 1, 1).lerp(_weather_color, f)
-	## 和冰雹天气modulate相乘叠加
-	background_manager.background.modulate = weather_mod * _hail_modulate
+	background_manager.background.modulate = Color(1, 1, 1, 1).lerp(_weather_color, f)
 
 ## 供水面节点获取天气变暗颜色（水面自己用贴图交叉处理昼夜，这里乘昼夜系数让黑夜不生效）
 func get_water_weather_tint() -> Color:
@@ -763,12 +753,18 @@ func _create_weather_particles(w: WeatherType) -> void:
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_snow_properties()
 		_apply_wind_to_particles()
+	elif w == WeatherType.HAIL:
+		## 冰雹：物理冰雹独立管理，不用GPUParticles2D
+		_hail_spawn_active = true
+		_hail_spawn_timer = 0.0
+		_weather_particle_node = null
 
 ## 删除天气粒子
 func _destroy_weather_particles() -> void:
 	if is_instance_valid(_weather_particle_node):
 		_weather_particle_node.queue_free()
 	_weather_particle_node = null
+	_hail_spawn_active = false  ## 停止生成物理冰雹
 	## 注意：此处不重置风力。天气间切换（如雪→雨）需保留风力等级，
 	## 由新天气的 _create_weather_particles 末尾 _apply_wind_to_particles 重新查表计算角度。
 	## 只有天气彻底结束（变晴天）时，在 _weather_fade_out 里重置风力。
@@ -926,105 +922,31 @@ func toggle_snow() -> void:
 		## 大雪→晴天
 		_run_weather_change(WeatherType.NONE)
 
-## F5 霜华满天：切换全屏冰豌豆子弹雨（持续10秒，再按一次提前结束）
-func toggle_frost_sky() -> void:
-	if _frost_sky_active:
-		_stop_frost_sky()
+## F5 冰雹：手动开关（半接入天气系统，modulate统一走天气系统，物理冰雹独立管理）
+func toggle_hail_weather() -> void:
+	if _current_weather == WeatherType.HAIL:
+		_run_weather_change(WeatherType.NONE)
 	else:
-		_start_frost_sky()
+		_run_weather_change(WeatherType.HAIL)
 
-func _start_frost_sky() -> void:
-	_frost_sky_active = true
-	_frost_sky_timer = FROST_SKY_DURATION
-	_frost_sky_spawn_timer = 0.0
-
-func _stop_frost_sky() -> void:
-	_frost_sky_active = false
-	_frost_sky_timer = 0.0
-	_frost_sky_spawn_timer = 0.0
-
-## 霜华满天每帧处理：计时 + 生成子弹
-func _frost_sky_process(delta: float) -> void:
-	if not _frost_sky_active:
+## 冰雹每帧处理：生成物理冰雹（由天气系统控制 _hail_spawn_active）
+func _hail_sky_process(delta: float) -> void:
+	if not _hail_spawn_active:
 		return
-	## 倒计时
-	_frost_sky_timer -= delta
-	if _frost_sky_timer <= 0.0:
-		_stop_frost_sky()
-		return
-	## 生成子弹
-	_frost_sky_spawn_timer -= delta
-	while _frost_sky_spawn_timer <= 0.0:
-		_spawn_frost_bullet()
-		_frost_sky_spawn_timer += FROST_SKY_INTERVAL
+	## 生成冰雹
+	_hail_spawn_timer -= delta
+	while _hail_spawn_timer <= 0.0:
+		_spawn_hail_bullet()
+		_hail_spawn_timer += HAIL_SPAWN_INTERVAL
 
-## 生成一颗霜华满天冰雹（从屏幕顶部随机位置下落，随机分配目标行，砸到地面弹一下）
-func _spawn_frost_bullet() -> void:
-	var hail: HailStone = FROST_SKY_HAIL.instantiate()
+## 生成一颗冰雹（从屏幕顶部随机位置下落，随机分配目标行，砸到地面弹一下）
+func _spawn_hail_bullet() -> void:
+	var hail: HailStone = HAIL_STONE_SCENE.instantiate()
 	var rand_x: float = randf_range(50.0, 1016.0)
 	var rand_lane: int = randi() % 5  ## 随机分配目标行（0~4，共5行）
 	hail.init_hail(rand_lane, rand_x)
-	hail.damage = FROST_SKY_DAMAGE
+	hail.damage = HAIL_DAMAGE
 	bullets.add_child(hail)
-
-## ========== F6 冰雹粒子天气（独立开关） ==========
-
-## 设置冰雹modulate（供tween调用）
-func _set_hail_modulate(c: Color) -> void:
-	_hail_modulate = c
-	_apply_weather_modulate()
-
-## 切换冰雹天气
-func toggle_hail_weather() -> void:
-	if _hail_weather_active:
-		_stop_hail_weather()
-	else:
-		_start_hail_weather()
-
-## 开启冰雹天气：粒子直接出现，modulate 2秒渐变到雪天色
-func _start_hail_weather() -> void:
-	_hail_weather_active = true
-	## 粒子直接出现（不用渐变）
-	var particles = GPUParticles2D.new()
-	particles.name = "HailWeatherParticles"
-	particles.position = Vector2(533, -50)
-	particles.amount = 6000
-	particles.amount_ratio = 0.324  ## 参考小雨密度~1944颗
-	particles.texture = preload("res://assets/image/particles/hail_particle.png")
-	var mat = ParticleProcessMaterial.new()
-	mat.particle_flag_disable_z = true
-	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mat.emission_box_extents = Vector3(600, 1, 1)
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 2.0
-	mat.initial_velocity_min = 500.0
-	mat.initial_velocity_max = 1300.0
-	mat.gravity = Vector3(0, 350, 0)
-	mat.scale_min = 2.0
-	mat.scale_max = 2.0
-	mat.color = Color(0.9, 0.95, 1.0, 1.0)
-	particles.process_material = mat
-	particles.emitting = true
-	background_manager.frontground.add_child(particles)
-	_hail_particle_node = particles
-	## modulate 2秒渐变
-	if _hail_tween != null:
-		_hail_tween.kill()
-	_hail_tween = create_tween()
-	_hail_tween.tween_method(_set_hail_modulate, _hail_modulate, HAIL_MODULATE_TARGET, HAIL_FADE_TIME)
-
-## 关闭冰雹天气：粒子直接消失，modulate 2秒渐变回正常
-func _stop_hail_weather() -> void:
-	_hail_weather_active = false
-	## 粒子直接消失（不用渐变）
-	if _hail_particle_node != null:
-		_hail_particle_node.queue_free()
-		_hail_particle_node = null
-	## modulate 2秒渐变回正常
-	if _hail_tween != null:
-		_hail_tween.kill()
-	_hail_tween = create_tween()
-	_hail_tween.tween_method(_set_hail_modulate, _hail_modulate, Color(1, 1, 1, 1), HAIL_FADE_TIME)
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
@@ -1634,5 +1556,5 @@ func _process(_delta: float) -> void:
 		_apply_wind_to_particles()
 	## 风力调试标签全局自动刷新（风力等级/方向/天气变化时自动同步，无需各处手动调用）
 	_update_wind_debug_label()
-	## 霜华满天（F5全屏冰豌豆子弹雨）
-	_frost_sky_process(_delta)
+	## 冰雹（F5物理冰雹雨）
+	_hail_sky_process(_delta)
