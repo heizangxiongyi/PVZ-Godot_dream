@@ -366,6 +366,8 @@ const WEATHER_CONFIG = {
 const WIND_ANGLES_RAIN: Array[float] = [7.9, 20.7, 34.1, 45.9, 55.2, 62.1, 67.2, 71.1, 74.0, 76.2, 78.0, 79.5]
 ## 12级蒲福风级倾斜角表 — 雪（终端速度1.5m/s）
 const WIND_ANGLES_SNOW: Array[float] = [31.0, 58.5, 71.2, 77.4, 80.9, 83.0, 84.5, 85.5, 86.2, 86.8, 87.2, 87.5]
+## 12级蒲福风级倾斜角表 — 冰雹（终端速度20m/s，比雨重，倾斜角约为雨的一半）
+const WIND_ANGLES_HAIL: Array[float] = [2.6, 7.0, 12.4, 18.5, 25.1, 31.6, 37.8, 43.5, 48.5, 52.9, 56.8, 60.3]
 ## 12级风级名称
 const WIND_LEVEL_NAMES: Array[String] = ["软风", "轻风", "微风", "和风", "清劲风", "强风", "疾风", "大风", "烈风", "狂风", "暴风", "飓风"]
 ## 旋转发射面方案：虚线固定长度（旋转中心到发射面中心的距离）
@@ -545,16 +547,19 @@ func _get_wind_angle_deg() -> float:
 		return _wind_auto_angle_deg
 	if _wind_direction == 0 or _wind_level == 0:
 		return 0.0
-	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
+	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW and _current_weather != WeatherType.HAIL:
 		return 0.0
 	var idx: int = _wind_level - 1
 	if idx < 0 or idx >= 12:
 		return 0.0
 	var angle: float
-	if _current_weather == WeatherType.SNOW:
-		angle = WIND_ANGLES_SNOW[idx]
-	else:
-		angle = WIND_ANGLES_RAIN[idx]
+	match _current_weather:
+		WeatherType.SNOW:
+			angle = WIND_ANGLES_SNOW[idx]
+		WeatherType.HAIL:
+			angle = WIND_ANGLES_HAIL[idx]
+		_:
+			angle = WIND_ANGLES_RAIN[idx]
 	return _wind_direction * angle
 
 ## 获取风力旋转中心（第三行第五列格子中心）
@@ -583,6 +588,30 @@ func _calc_critical_wind_distance(center: Vector2, emit_dir: Vector2) -> float:
 	var center_proj: float = emit_dir.x * center.x + emit_dir.y * center.y
 	## 临界长度（再短1像素发射面就会扫进矩形）
 	return max(0.0, max_proj - center_proj)
+
+## 获取当前风力下的发射面板信息（中心位置、切线方向、半长），供雨雪粒子和冰雹物理实体共用
+func _get_wind_emitter_info() -> Dictionary:
+	var angle_deg: float = _get_wind_angle_deg()
+	var rad: float = deg_to_rad(angle_deg)
+	var center: Vector2 = _get_wind_rotate_center()
+	## 虚线方向（从旋转中心指向发射面中心）
+	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
+	## 发射面到中心的临界距离
+	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
+	## 雨天和冰雹：发射面距离远150像素
+	if _current_weather == WeatherType.RAIN or _current_weather == WeatherType.HAIL:
+		ray_dist += 150.0
+	## 发射面中心位置
+	var emitter_center: Vector2 = center + emit_dir * ray_dist
+	## 发射面切线方向（垂直于虚线）
+	var tangent: Vector2 = Vector2(cos(rad), -sin(rad))
+	## 发射面半长（矩形在面板方向上的投影×倍数÷2）
+	var proj_len: float = 1066.0 * abs(cos(rad)) + 600.0 * abs(sin(rad))
+	var emitter_mult: float = 2.25
+	if _current_weather == WeatherType.HAIL:
+		emitter_mult = 1.0  ## 冰雹不用2.25倍，和矩形投影等长
+	var emitter_half: float = proj_len * emitter_mult * 0.5
+	return {"center": emitter_center, "tangent": tangent, "half": emitter_half, "rad": rad}
 
 ## 将当前风力应用到天气粒子（旋转发射面方案：虚线绕格子中心旋转，发射面绑在虚线顶端，粒子始终垂直于发射面）
 func _apply_wind_to_particles() -> void:
@@ -939,12 +968,22 @@ func _hail_sky_process(delta: float) -> void:
 		_spawn_hail_bullet()
 		_hail_spawn_timer += HAIL_SPAWN_INTERVAL
 
-## 生成一颗冰雹（从屏幕顶部随机位置下落，随机分配目标行，砸到地面弹一下）
+## 生成一颗冰雹（从发射面板上随机位置下落，随机分配目标行，砸到地面弹一下）
 func _spawn_hail_bullet() -> void:
 	var hail: HailStone = HAIL_STONE_SCENE.instantiate()
-	var rand_x: float = randf_range(50.0, 1016.0)
 	var rand_lane: int = randi() % 5  ## 随机分配目标行（0~4，共5行）
-	hail.init_hail(rand_lane, rand_x)
+	## 从发射面板上随机位置生成（挂载到风力系统的发射面板，跟随旋转）
+	var info = _get_wind_emitter_info()
+	var offset: float = randf_range(-info.half, info.half)
+	var spawn_pos: Vector2 = info.center + info.tangent * offset
+	hail.init_hail(rand_lane, spawn_pos.x)
+	hail.global_position = spawn_pos  ## 覆盖初始位置，从发射面板生成
+	## 重力方向垂直于发射面板（沿着虚线指向圆心，即向下倾斜）
+	var emit_dir: Vector2 = Vector2(-sin(info.rad), -cos(info.rad))
+	hail.gravity_dir = -emit_dir
+	## 记录当前风力等级和风向，用于分裂逻辑
+	hail.wind_level = _wind_level
+	hail.wind_direction = _wind_direction
 	hail.damage = HAIL_DAMAGE
 	bullets.add_child(hail)
 
@@ -1512,17 +1551,14 @@ func _draw() -> void:
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
 	draw_arc(center, 18.0, 0.0, TAU, 32, Color(0.4, 0.7, 1.0, 1.0), 2.0)
-	## 2. 当前风力角度
-	var angle_deg: float = _get_wind_angle_deg()
-	var rad: float = deg_to_rad(angle_deg)
-	## 虚线方向（从中心指向发射面）：angle=0时竖直向上，右风时上端向左偏
+	## 2. 用统一的发射面板信息（雨雪冰雹共用，避免两套逻辑不一致）
+	var info = _get_wind_emitter_info()
+	var emitter_center: Vector2 = info.center
+	var tangent: Vector2 = info.tangent
+	var emitter_half: float = info.half
+	var rad: float = info.rad
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
-	## 虚线长度 = SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
-	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
-	## 雨天特殊：发射面距离比其他天气远150像素（与_apply_wind_to_particles保持一致）
-	if _current_weather == WeatherType.RAIN:
-		ray_dist += 150.0
-	var emitter_center: Vector2 = center + emit_dir * ray_dist
+	var ray_dist: float = emitter_center.distance_to(center)
 	## 3. 中心到发射面中心的蓝色虚线（长度自动伸缩至临界值）
 	var dash_len = 18.0
 	var gap_len = 12.0
@@ -1531,10 +1567,7 @@ func _draw() -> void:
 		var seg_end = min(d + dash_len, ray_dist)
 		draw_line(center + emit_dir * d, center + emit_dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
 		d += dash_len + gap_len
-	## 4. 发射面：蓝色加粗实线（垂直于虚线，长度动态=矩形投影×2.25）
-	var tangent: Vector2 = Vector2(cos(rad), -sin(rad))  ## 节点rotation=-rad时本地x轴的世界方向
-	var proj_len: float = 1066.0 * abs(cos(rad)) + 600.0 * abs(sin(rad))
-	var emitter_half: float = proj_len * 2.25 * 0.5
+	## 4. 发射面：蓝色加粗实线（垂直于虚线，长度动态）
 	var p1 = emitter_center - tangent * emitter_half
 	var p2 = emitter_center + tangent * emitter_half
 	draw_line(p1, p2, Color(0.1, 0.3, 1.0, 0.9), 5.0)

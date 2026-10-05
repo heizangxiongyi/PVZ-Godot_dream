@@ -27,6 +27,9 @@ const TEXTURE_1_4 = preload("res://assets/image/particles/hail_std_1_4.png")
 var target_lane: int = 0
 var ground_y: float = 0.0
 var velocity: Vector2 = Vector2.ZERO
+var gravity_dir: Vector2 = Vector2(0, 1)  ## 重力方向（默认竖直向下，可被风力系统设置为垂直于发射面板）
+var wind_level: int = 0  ## 当前风力等级（0=无风，1~12级）
+var wind_direction: int = 0  ## 风向（-1=左风，1=右风，0=无风）
 var landed: bool = false
 var stay_timer: float = 0.0
 var has_dealt_damage: bool = false  ## 防止重复伤害
@@ -89,10 +92,10 @@ func _physics_process(delta: float) -> void:
 			set_physics_process(false)
 		return
 
-	## 应用重力
-	velocity.y += gravity * delta
+	## 应用重力（方向可设置，默认竖直向下；风力系统会设置为垂直于发射面板）
+	velocity += gravity_dir * gravity * delta
 	global_position += velocity * delta
-	body.rotation += velocity.y * 0.001 * delta
+	body.rotation += velocity.length() * 0.001 * delta
 
 	## 检查是否到达目标行地面
 	if global_position.y >= ground_y:
@@ -121,13 +124,26 @@ func try_split() -> void:
 	var roll: float = randf()
 	var bounce_vel_y: float = -abs(velocity.y) * bounce_damping
 
-	## 根据落地次数决定不分裂概率：第1次40%，第2次60%，第3次80%，第4次及以后100%
+	## 根据落地次数和风力等级决定不分裂概率
+	## 基础不分裂概率：第1次40%，第2次60%，第3次80%，第4次及以后100%（强制）
+	## 风力加成：6-8级分裂概率+20%，9-11级+40%，12级+60%（即不分裂概率对应减少，最低0%）
 	var no_split_chance: float
-	match bounce_count:
-		1: no_split_chance = 0.40
-		2: no_split_chance = 0.60
-		3: no_split_chance = 0.80
-		_: no_split_chance = 1.0
+	if bounce_count >= 4:
+		no_split_chance = 1.0  ## 第4次及以上强制不分裂
+	else:
+		match bounce_count:
+			1: no_split_chance = 0.40
+			2: no_split_chance = 0.60
+			3: no_split_chance = 0.80
+		## 风力加成：减少不分裂概率（增加分裂概率）
+		var split_bonus: float = 0.0
+		if wind_level >= 12:
+			split_bonus = 0.60
+		elif wind_level >= 9:
+			split_bonus = 0.40
+		elif wind_level >= 6:
+			split_bonus = 0.20
+		no_split_chance = max(0.0, no_split_chance - split_bonus)
 
 	## 分裂成2/3/4个的比例保持 25:20:15（即5:4:3）
 	var split_chance: float = 1.0 - no_split_chance
@@ -155,27 +171,55 @@ func spawn_children(count: int, size_type: String, bounce_vel_y: float) -> void:
 	var speed: float = 250.0  ## 统一初速度，不会飞得太远
 	var angles: Array = []
 
+	## 6级风以上：分裂方向统一朝风向（右风朝右，左风朝左），不再随机左右
+	var use_wind_angles: bool = wind_level >= 6 and wind_direction != 0
+	var forced_side: int = wind_direction
+
 	if count == 2:
-		## 一分为二：左60度，右60度
-		angles = [
-			{"deg": 60.0, "side": -1},  ## 左上方60度
-			{"deg": 60.0, "side": 1},   ## 右上方60度
-		]
+		if use_wind_angles:
+			## 6级风以上：45°和30°，都朝风向一侧（避免重叠）
+			angles = [
+				{"deg": 45.0, "side": forced_side},
+				{"deg": 30.0, "side": forced_side},
+			]
+		else:
+			## 5级风以内：左60度，右60度
+			angles = [
+				{"deg": 60.0, "side": -1},  ## 左上方60度
+				{"deg": 60.0, "side": 1},   ## 右上方60度
+			]
 	elif count == 3:
-		## 一分为三：左/右45度随机，左/右60度随机，左/右30度随机
-		angles = [
-			{"deg": 45.0, "side": 1 if randf() > 0.5 else -1},  ## 左/右45度随机
-			{"deg": 60.0, "side": 1 if randf() > 0.5 else -1},  ## 左/右60度随机
-			{"deg": 30.0, "side": 1 if randf() > 0.5 else -1},  ## 左/右30度随机
-		]
+		if use_wind_angles:
+			## 6级风以上：45/60/30°，都朝风向一侧
+			angles = [
+				{"deg": 45.0, "side": forced_side},
+				{"deg": 60.0, "side": forced_side},
+				{"deg": 30.0, "side": forced_side},
+			]
+		else:
+			## 一分为三：左/右45度随机，左/右60度随机，左/右30度随机
+			angles = [
+				{"deg": 45.0, "side": 1 if randf() > 0.5 else -1},
+				{"deg": 60.0, "side": 1 if randf() > 0.5 else -1},
+				{"deg": 30.0, "side": 1 if randf() > 0.5 else -1},
+			]
 	elif count == 4:
-		## 一分为四：75/45/30/15度，每个左右随机
-		angles = [
-			{"deg": 75.0, "side": 1 if randf() > 0.5 else -1},
-			{"deg": 45.0, "side": 1 if randf() > 0.5 else -1},
-			{"deg": 30.0, "side": 1 if randf() > 0.5 else -1},
-			{"deg": 15.0, "side": 1 if randf() > 0.5 else -1},
-		]
+		if use_wind_angles:
+			## 6级风以上：75/45/30/15°，都朝风向一侧
+			angles = [
+				{"deg": 75.0, "side": forced_side},
+				{"deg": 45.0, "side": forced_side},
+				{"deg": 30.0, "side": forced_side},
+				{"deg": 15.0, "side": forced_side},
+			]
+		else:
+			## 一分为四：75/45/30/15度，每个左右随机
+			angles = [
+				{"deg": 75.0, "side": 1 if randf() > 0.5 else -1},
+				{"deg": 45.0, "side": 1 if randf() > 0.5 else -1},
+				{"deg": 30.0, "side": 1 if randf() > 0.5 else -1},
+				{"deg": 15.0, "side": 1 if randf() > 0.5 else -1},
+			]
 
 	for i in range(count):
 		var child: HailStone = hail_scene.instantiate()
