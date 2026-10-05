@@ -337,7 +337,7 @@ var _pan_start_cam: Vector2 = Vector2.ZERO
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
 ## 雨粒子四级密度（GPUParticles2D.amount_ratio，整体上移后基准）
-const RAIN_RATIO_DRIZZLE: float = 0.162  ## 毛毛雨：~972颗（原小雨标准）
+const RAIN_RATIO_DRIZZLE: float = 0.217  ## 毛毛雨：~1300颗
 const RAIN_RATIO_LIGHT: float = 0.324   ## 小雨：~1944颗（原中雨标准）
 const RAIN_RATIO_MEDIUM: float = 0.5    ## 中雨：~3000颗（原大雨标准）
 const RAIN_RATIO_HEAVY: float = 0.7     ## 大雨：~4200颗（新台阶）
@@ -419,34 +419,34 @@ func _apply_rain_velocity_and_scale() -> void:
 	if mat == null:
 		return
 	match _rain_level:
-		1:  ## 毛毛雨：原小雨标准，速度400~1000，大小1.25，寿命4秒，重力150
-			mat.initial_velocity_min = 400.0
-			mat.initial_velocity_max = 1000.0
-			mat.scale_min = 1.25
-			mat.scale_max = 1.25
-			mat.gravity = Vector3(0, 150, 0)
-			_weather_particle_node.lifetime = 4.0
-		2:  ## 小雨：原中雨标准，速度500~1300，大小1.5，寿命2秒，重力200
+		1:  ## 毛毛雨：速度500~1300，大小1.3，寿命4秒，重力350
+			mat.initial_velocity_min = 500.0
+			mat.initial_velocity_max = 1300.0
+			mat.scale_min = 1.3
+			mat.scale_max = 1.3
+			mat.gravity = Vector3(0, 350, 0)
+			_weather_particle_node.lifetime = 2.0
+		2:  ## 小雨：速度500~1300，大小1.5，寿命2秒，重力350
 			mat.initial_velocity_min = 500.0
 			mat.initial_velocity_max = 1300.0
 			mat.scale_min = 1.5
 			mat.scale_max = 1.5
-			mat.gravity = Vector3(0, 200, 0)
+			mat.gravity = Vector3(0, 350, 0)
 			_weather_particle_node.lifetime = 2.0
-		3:  ## 中雨：原大雨标准，速度700~1600，大小2.0，寿命1.5秒，重力300
-			mat.initial_velocity_min = 700.0
-			mat.initial_velocity_max = 1600.0
+		3:  ## 中雨：速度统一500~1300，大小2.0，寿命统一2秒，重力统一350
+			mat.initial_velocity_min = 500.0
+			mat.initial_velocity_max = 1300.0
 			mat.scale_min = 2.0
 			mat.scale_max = 2.0
-			mat.gravity = Vector3(0, 300, 0)
-			_weather_particle_node.lifetime = 1.5
-		4:  ## 大雨：新台阶，速度900~2000，大小2.5，寿命1秒，重力400
-			mat.initial_velocity_min = 900.0
-			mat.initial_velocity_max = 2000.0
+			mat.gravity = Vector3(0, 350, 0)
+			_weather_particle_node.lifetime = 2.0
+		4:  ## 大雨：速度统一500~1300，大小2.5，寿命统一2秒，重力统一350
+			mat.initial_velocity_min = 500.0
+			mat.initial_velocity_max = 1300.0
 			mat.scale_min = 2.5
 			mat.scale_max = 2.5
-			mat.gravity = Vector3(0, 400, 0)
-			_weather_particle_node.lifetime = 1.0
+			mat.gravity = Vector3(0, 350, 0)
+			_weather_particle_node.lifetime = 2.0
 
 ## 雨量升级（小→中→大），0.5秒渐变，渐变期间锁保护
 func _switch_rain_level() -> void:
@@ -596,8 +596,8 @@ func _apply_wind_to_particles() -> void:
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
 	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
 	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
-	## 冰雹特殊：发射面距离比其他天气远150像素
-	if _current_weather == WeatherType.HAIL:
+	## 冰雹/雨天特殊：发射面距离比其他天气远150像素
+	if _current_weather == WeatherType.HAIL or _current_weather == WeatherType.RAIN:
 		ray_dist += 150.0
 	_weather_particle_node.position = center + emit_dir * ray_dist
 	## 2. 粒子节点旋转（负角度=逆时针，让本地方向(0,1)旋转后向右倾斜）
@@ -1542,8 +1542,8 @@ func _draw() -> void:
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
 	## 虚线长度 = SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
 	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
-	## 冰雹特殊：发射面距离比其他天气远150像素（与_apply_wind_to_particles保持一致）
-	if _current_weather == WeatherType.HAIL:
+	## 冰雹/雨天特殊：发射面距离比其他天气远150像素（与_apply_wind_to_particles保持一致）
+	if _current_weather == WeatherType.HAIL or _current_weather == WeatherType.RAIN:
 		ray_dist += 150.0
 	var emitter_center: Vector2 = center + emit_dir * ray_dist
 	## 3. 中心到发射面中心的蓝色虚线（长度自动伸缩至临界值）
