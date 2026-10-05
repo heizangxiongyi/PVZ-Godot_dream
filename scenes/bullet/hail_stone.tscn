@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3 uid="uid://b_hail_stone_phys_001"]
+
+[ext_resource type="Script" path="res://scripts/bullet/hail_stone.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/image/particles/hail_std.png" id="2_texture"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hail"]
+size = Vector2(30, 30)
+
+[node name="HailStone" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Body" type="Sprite2D" parent="."]
+texture = ExtResource("2_texture")
+scale = Vector2(1.0, 1.0)
+
+[node name="Area2D" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
+shape = SubResource("RectangleShape2D_hail")

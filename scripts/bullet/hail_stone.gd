@@ -1,0 +1,211 @@
+extends Node2D
+class_name HailStone
+
+## 冰雹物理物体：从天而降→砸地面弹一下→有概率分裂成小冰雹→留在场地→过几秒消失
+## 下落过程中碰到僵尸造成伤害+减速
+
+@export var damage: float = 20.0
+@export var time_be_decelerated: float = 3.0
+@export var gravity: float = 800.0
+@export var bounce_damping: float = 0.45
+@export var min_bounce_speed: float = 40.0
+@export var stay_time: float = 3.0  ## 落地后停留时间
+@export var fade_time: float = 1.0  ## 淡出时间
+
+## 分裂概率（合计100%）
+const SPLIT_CHANCE_NONE: float = 0.40    ## 40%不分裂
+const SPLIT_CHANCE_2: float = 0.25       ## 25%分裂成2个3/4
+const SPLIT_CHANCE_3: float = 0.20       ## 20%分裂成3个2/4
+const SPLIT_CHANCE_4: float = 0.15       ## 15%分裂成4个1/4
+
+## 不同尺寸的贴图
+const TEXTURE_FULL = preload("res://assets/image/particles/hail_std.png")
+const TEXTURE_3_4 = preload("res://assets/image/particles/hail_std_3_4.png")
+const TEXTURE_2_4 = preload("res://assets/image/particles/hail_std_2_4.png")
+const TEXTURE_1_4 = preload("res://assets/image/particles/hail_std_1_4.png")
+
+var target_lane: int = 0
+var ground_y: float = 0.0
+var velocity: Vector2 = Vector2.ZERO
+var landed: bool = false
+var stay_timer: float = 0.0
+var has_dealt_damage: bool = false  ## 防止重复伤害
+var has_split: bool = false  ## 是否已经分裂过
+var bounce_count: int = 0  ## 落地次数（用于递减分裂概率）
+var is_child: bool = false  ## 是否是分裂出来的小冰雹
+var child_size_type: String = ""  ## 小冰雹的尺寸类型（3_4/2_4/1_4）
+var body: Sprite2D
+var area: Area2D
+
+func _ready() -> void:
+	body = $Body
+	area = $Area2D
+	area.area_entered.connect(_on_area_entered)
+	z_index = target_lane * 50 + 45
+	## 如果是小冰雹，在_ready里设置贴图和属性
+	if is_child and child_size_type != "":
+		apply_child_size()
+
+## 初始化冰雹
+func init_hail(lane: int, x: float) -> void:
+	target_lane = lane
+	ground_y = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	global_position = Vector2(x, -50.0)
+	velocity = Vector2(randf_range(-20, 20), 0.0)
+	z_index = lane * 50 + 45
+
+## 初始化为小冰雹（分裂出来的）
+func init_as_child(lane: int, pos: Vector2, vel: Vector2, size_type: String) -> void:
+	is_child = true
+	child_size_type = size_type
+	target_lane = lane
+	ground_y = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	global_position = pos
+	velocity = vel
+	z_index = lane * 50 + 45
+	## 小冰雹不分裂
+	has_split = true
+
+## 应用小冰雹的尺寸属性（在_ready里调用，确保body节点已初始化）
+func apply_child_size() -> void:
+	if child_size_type == "3_4":
+		body.texture = TEXTURE_3_4
+		damage = 15.0
+		stay_time = 2.5
+	elif child_size_type == "2_4":
+		body.texture = TEXTURE_2_4
+		damage = 10.0
+		stay_time = 2.0
+	elif child_size_type == "1_4":
+		body.texture = TEXTURE_1_4
+		damage = 5.0
+		stay_time = 1.5
+
+func _physics_process(delta: float) -> void:
+	if landed:
+		stay_timer += delta
+		if stay_timer >= stay_time:
+			fade_and_delete()
+			set_physics_process(false)
+		return
+
+	## 应用重力
+	velocity.y += gravity * delta
+	global_position += velocity * delta
+	body.rotation += velocity.y * 0.001 * delta
+
+	## 检查是否到达目标行地面
+	if global_position.y >= ground_y:
+		global_position.y = ground_y
+		bounce_count += 1  ## 记录落地次数
+		if abs(velocity.y) > min_bounce_speed:
+			## 第一次落地时尝试分裂（只有大冰雹才分裂）
+			if not has_split and not is_child:
+				has_split = true
+				try_split()
+				## 如果分裂了，原冰雹消失
+				if has_split and get_parent() != null:
+					queue_free()
+					return
+			## 反弹
+			velocity.y = -velocity.y * bounce_damping
+			velocity.x *= 0.6
+		else:
+			velocity = Vector2.ZERO
+			body.rotation = 0.0
+			landed = true
+			stay_timer = 0.0
+
+## 尝试分裂（根据落地次数递减分裂概率）
+func try_split() -> void:
+	var roll: float = randf()
+	var bounce_vel_y: float = -abs(velocity.y) * bounce_damping
+
+	## 根据落地次数决定不分裂概率：第1次40%，第2次60%，第3次80%，第4次及以后100%
+	var no_split_chance: float
+	match bounce_count:
+		1: no_split_chance = 0.40
+		2: no_split_chance = 0.60
+		3: no_split_chance = 0.80
+		_: no_split_chance = 1.0
+
+	## 分裂成2/3/4个的比例保持 25:20:15（即5:4:3）
+	var split_chance: float = 1.0 - no_split_chance
+	var chance_2: float = split_chance * (25.0 / 60.0)
+	var chance_3: float = split_chance * (20.0 / 60.0)
+	var chance_4: float = split_chance * (15.0 / 60.0)
+
+	if roll < no_split_chance:
+		## 不分裂
+		has_split = false
+		return
+	elif roll < no_split_chance + chance_2:
+		## 分裂成2个3/4
+		spawn_children(2, "3_4", bounce_vel_y)
+	elif roll < no_split_chance + chance_2 + chance_3:
+		## 分裂成3个2/4
+		spawn_children(3, "2_4", bounce_vel_y)
+	else:
+		## 分裂成4个1/4
+		spawn_children(4, "1_4", bounce_vel_y)
+
+## 生成小冰雹（预设角度和初速度）
+func spawn_children(count: int, size_type: String, bounce_vel_y: float) -> void:
+	var hail_scene = preload("res://scenes/bullet/hail_stone.tscn")
+	var speed: float = 250.0  ## 统一初速度，不会飞得太远
+	var angles: Array = []
+
+	if count == 2:
+		## 一分为二：左60度，右60度
+		angles = [
+			{"deg": 60.0, "side": -1},  ## 左上方60度
+			{"deg": 60.0, "side": 1},   ## 右上方60度
+		]
+	elif count == 3:
+		## 一分为三：左/右45度随机，左/右60度随机，左/右30度随机
+		angles = [
+			{"deg": 45.0, "side": 1 if randf() > 0.5 else -1},  ## 左/右45度随机
+			{"deg": 60.0, "side": 1 if randf() > 0.5 else -1},  ## 左/右60度随机
+			{"deg": 30.0, "side": 1 if randf() > 0.5 else -1},  ## 左/右30度随机
+		]
+	elif count == 4:
+		## 一分为四：75/45/30/15度，每个左右随机
+		angles = [
+			{"deg": 75.0, "side": 1 if randf() > 0.5 else -1},
+			{"deg": 45.0, "side": 1 if randf() > 0.5 else -1},
+			{"deg": 30.0, "side": 1 if randf() > 0.5 else -1},
+			{"deg": 15.0, "side": 1 if randf() > 0.5 else -1},
+		]
+
+	for i in range(count):
+		var child: HailStone = hail_scene.instantiate()
+		var angle_info = angles[i]
+		var deg: float = angle_info["deg"]
+		var side: int = angle_info["side"]
+		## 角度转弧度，计算速度分量（与水平方向夹角，向上为正）
+		var rad: float = deg * PI / 180.0
+		var vx: float = side * speed * cos(rad)
+		var vy: float = -speed * sin(rad)
+		## 位置稍微错开
+		var offset_x: float = randf_range(-8, 8)
+		var child_vel: Vector2 = Vector2(vx, vy)
+		child.init_as_child(target_lane, global_position + Vector2(offset_x, 0), child_vel, size_type)
+		get_parent().add_child(child)
+
+## 碰到僵尸时造成伤害
+func _on_area_entered(area: Area2D) -> void:
+	if has_dealt_damage:
+		return
+	var enemy = area.owner
+	if enemy is Zombie000Base:
+		if enemy.lane == target_lane:
+			has_dealt_damage = true
+			enemy.hp_component.be_hurt(damage)
+			if enemy.hp_component.curr_hp_armor2 <= 0:
+				enemy.be_ice_decelerate(time_be_decelerated, true)
+
+## 淡出并删除
+func fade_and_delete() -> void:
+	var tween = create_tween()
+	tween.tween_property(body, "modulate:a", 0.0, fade_time)
+	tween.tween_callback(Callable(self, "queue_free"))
