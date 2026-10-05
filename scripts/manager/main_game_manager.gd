@@ -790,8 +790,8 @@ func _create_weather_particles(w: WeatherType) -> void:
 		mat.initial_velocity_min = 400.0
 		mat.initial_velocity_max = 1000.0
 		mat.gravity = Vector3(0, 500, 0)
-		mat.scale_min = 1.0
-		mat.scale_max = 1.0
+		mat.scale_min = 0.7
+		mat.scale_max = 1.3
 		particles.process_material = mat
 		background_manager.frontground.add_child(particles)
 		_weather_particle_node = particles
