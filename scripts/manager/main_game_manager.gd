@@ -519,8 +519,12 @@ func _switch_snow_level() -> void:
 	_apply_snow_properties()
 	## _apply_snow_properties 会重置 gravity 为纯竖直，需重新应用风力
 	_apply_wind_to_particles()
-	## 粒子密度用 Tween 渐变
-	var target_ratio = _get_snow_amount_ratio(_snow_level)
+	## 粒子密度用 Tween 渐变（目标值必须带风力乘数，否则会覆盖_apply_wind_to_particles里设置的正确密度）
+	var base_ratio: float = _get_snow_amount_ratio(_snow_level)
+	var target_ratio: float = base_ratio
+	if _wind_level > 0:
+		var density_mult: float = 1.0 + 0.0016 * _wind_level * _wind_level * _wind_level
+		target_ratio = clamp(base_ratio * density_mult, 0.0, 1.0)
 	var tween = create_tween()
 	tween.tween_property(_weather_particle_node, "amount_ratio", target_ratio, 0.5)
 	await get_tree().create_timer(0.5, false).timeout
@@ -628,6 +632,27 @@ func _apply_wind_to_particles() -> void:
 			_weather_particle_node.amount_ratio = clamp(base_ratio * density_mult, 0.0, 1.0)
 		else:
 			_weather_particle_node.amount_ratio = base_ratio
+	## 5.6 冰雹特殊：初速度随风力等级分段提升
+	if _current_weather == WeatherType.HAIL:
+		match _wind_level:
+			0, 1, 2, 3, 4, 5:
+				mat.initial_velocity_min = 400.0
+				mat.initial_velocity_max = 1000.0
+			6:
+				mat.initial_velocity_min = 450.0
+				mat.initial_velocity_max = 1100.0
+			7, 8:
+				mat.initial_velocity_min = 500.0
+				mat.initial_velocity_max = 1200.0
+			9, 10:
+				mat.initial_velocity_min = 600.0
+				mat.initial_velocity_max = 1400.0
+			11:
+				mat.initial_velocity_min = 650.0
+				mat.initial_velocity_max = 1500.0
+			12:
+				mat.initial_velocity_min = 700.0
+				mat.initial_velocity_max = 1600.0
 	## 6. 重力：GPUParticles2D 的 gravity 是世界坐标系的（每帧直接累加，不随节点旋转），
 	##    需显式设置为与粒子发射方向一致，才能保持恒定倾斜角（直线轨迹）
 	var g_mag: float = mat.gravity.length()
