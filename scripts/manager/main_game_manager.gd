@@ -174,13 +174,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F4:
 			toggle_snow()
 
-## 方向键风力控制放在 _input（UI之前接收，不被UI导航消费）
+## 方向键风力控制 + 鼠标调试（滚轮缩放、中键拖动）放在 _input（UI之前接收）
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_LEFT:
 			toggle_wind_left()
 		if event.keycode == KEY_RIGHT:
 			toggle_wind_right()
+	## 鼠标滚轮缩放画布（0.25~2.0倍）
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera_2d.zoom = clamp(camera_2d.zoom * 1.15, Vector2(0.25, 0.25), Vector2(2.0, 2.0))
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera_2d.zoom = clamp(camera_2d.zoom / 1.15, Vector2(0.25, 0.25), Vector2(2.0, 2.0))
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			if event.pressed:
+				_is_panning = true
+				_pan_start_mouse = event.position
+				_pan_start_cam = camera_2d.position
+			else:
+				_is_panning = false
+	## 鼠标中键拖动画布
+	if event is InputEventMouseMotion and _is_panning:
+		var delta: Vector2 = event.position - _pan_start_mouse
+		camera_2d.position = _pan_start_cam - delta / camera_2d.zoom
 
 ## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
 var _is_night: bool = false
@@ -309,6 +326,10 @@ var _wind_auto_angle_deg: float = 0.0
 const WIND_AUTO_ROTATE_SPEED_DEG_PER_SEC: float = 30.0  ## 每秒旋转30度（逆时针递减）
 ## 风力调试标签（左上角黄色文字）
 var _wind_debug_label: Label = null
+## 鼠标调试：中键拖动画布
+var _is_panning: bool = false
+var _pan_start_mouse: Vector2 = Vector2.ZERO
+var _pan_start_cam: Vector2 = Vector2.ZERO
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
@@ -317,10 +338,10 @@ const RAIN_RATIO_DRIZZLE: float = 0.162  ## 毛毛雨：~972颗（原小雨标�
 const RAIN_RATIO_LIGHT: float = 0.324   ## 小雨：~1944颗（原中雨标准）
 const RAIN_RATIO_MEDIUM: float = 0.5    ## 中雨：~3000颗（原大雨标准）
 const RAIN_RATIO_HEAVY: float = 0.7     ## 大雨：~4200颗（新台阶）
-## 雪粒子三级密度（amount=600基准，大雪=1.0即600颗=原默认）
-const SNOW_RATIO_LIGHT: float = 0.25   ## 小雪：150颗
-const SNOW_RATIO_MEDIUM: float = 0.5   ## 中雪：300颗
-const SNOW_RATIO_HEAVY: float = 1.0    ## 大雪：600颗（原默认基准）
+## 雪粒子三级密度（amount=20000基准，无风时小雪300/中雪600/大雪1200；12级风大雪约14400颗）
+const SNOW_RATIO_LIGHT: float = 0.015    ## 小雪：300颗
+const SNOW_RATIO_MEDIUM: float = 0.03    ## 中雪：600颗
+const SNOW_RATIO_HEAVY: float = 0.06     ## 大雪：1200颗
 ## 天气静态配置表：渐变时间 / 标准颜色 / 有无粒子 — 新增天气只需加一行
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
 const WEATHER_CONFIG = {
@@ -523,20 +544,10 @@ func _get_wind_angle_deg() -> float:
 
 ## 获取风力旋转中心（第三行第五列格子中心）
 func _get_wind_rotate_center() -> Vector2:
-	if plant_cell_manager == null or plant_cell_manager.all_plant_cells.size() < 3:
-		return Vector2(533, 300)
-	var row = 2
-	var col = 4
-	if plant_cell_manager.all_plant_cells[row].size() <= col:
-		return Vector2(533, 300)
-	var cell: PlantCell = plant_cell_manager.all_plant_cells[row][col]
-	if cell == null:
-		return Vector2(533, 300)
-	var pos: Vector2 = to_local(cell.global_position + cell.size * 0.5)
-	## y 值固定为紫色边框高度中点（300），x 保持格子中心
-	return Vector2(pos.x, 300.0)
+	## 旋转圆心固定为紫色矩形中心(383, 300)，确保发射面与矩形边完美对齐
+	return Vector2(383.0, 300.0)
 
-## 计算临界虚线长度（分离轴定理 SAT）：使发射面线段（方向⊥emit_dir，半长1200）刚好不扫过紫色矩形
+## 计算临界虚线长度（分离轴定理 SAT）：使发射面线段（方向⊥emit_dir，半长动态）刚好不扫过紫色矩形
 ## 矩形在 emit_dir 方向的最大投影 - 旋转中心在 emit_dir 方向的投影 = 临界长度
 func _calc_critical_wind_distance(center: Vector2, emit_dir: Vector2) -> float:
 	const BORDER_RECT = Rect2(-150, 0, 1066, 600)
@@ -575,13 +586,36 @@ func _apply_wind_to_particles() -> void:
 	_weather_particle_node.position = center + emit_dir * ray_dist
 	## 2. 粒子节点旋转（负角度=逆时针，让本地方向(0,1)旋转后向右倾斜）
 	_weather_particle_node.rotation = -rad
-	## 3. 发射面长度不变
-	mat.emission_box_extents = Vector3(WIND_EMITTER_HALF, 1.0, 1.0)
+	## 3. 发射面长度动态变化：紫色矩形在面板方向上的投影长度×2.25，确保始终覆盖全屏
+	var proj_len: float = 1066.0 * abs(cos(rad)) + 600.0 * abs(sin(rad))
+	var emitter_half: float = proj_len * 2.25 * 0.5
+	mat.emission_box_extents = Vector3(emitter_half, 1.0, 1.0)
 	## 4. 粒子本地方向永远垂直向下（节点旋转后世界方向自然倾斜）
 	mat.direction = Vector3(0.0, 1.0, 0.0)
 	## 5. 贴图旋转：GPUParticles2D 的节点 rotation 不带动粒子贴图，需显式设置 angle 与发射方向一致
 	mat.angle_min = angle_deg
 	mat.angle_max = angle_deg
+	## 5.5 雪天特殊：初速度=基础区间×风力乘数（无风时乘数=1），密度随风力三次方指数补偿
+	if _current_weather == WeatherType.SNOW:
+		var base_ratio: float = _get_snow_amount_ratio(_snow_level)
+		var speed_mult: float = 1.0
+		if _wind_level > 0:
+			speed_mult = 1.0 + 0.12 * _wind_level * _wind_level
+		match _snow_level:
+			1:  ## 小雪基础10~30
+				mat.initial_velocity_min = 10.0 * speed_mult
+				mat.initial_velocity_max = 30.0 * speed_mult
+			2:  ## 中雪基础15~45
+				mat.initial_velocity_min = 15.0 * speed_mult
+				mat.initial_velocity_max = 45.0 * speed_mult
+			3:  ## 大雪基础20~60
+				mat.initial_velocity_min = 20.0 * speed_mult
+				mat.initial_velocity_max = 60.0 * speed_mult
+		if _wind_level > 0:
+			var density_mult: float = 1.0 + 0.0016 * _wind_level * _wind_level * _wind_level
+			_weather_particle_node.amount_ratio = clamp(base_ratio * density_mult, 0.0, 1.0)
+		else:
+			_weather_particle_node.amount_ratio = base_ratio
 	## 6. 重力：GPUParticles2D 的 gravity 是世界坐标系的（每帧直接累加，不随节点旋转），
 	##    需显式设置为与粒子发射方向一致，才能保持恒定倾斜角（直线轨迹）
 	var g_mag: float = mat.gravity.length()
@@ -627,7 +661,12 @@ func _update_wind_debug_label() -> void:
 	else:
 		var dir_text: String = "右风" if _wind_direction == 1 else "左风"
 		var level_name: String = WIND_LEVEL_NAMES[_wind_level - 1] if _wind_level >= 1 and _wind_level <= 12 else ""
-		_wind_debug_label.text = "%s，%d级风（%s），倾斜%+.1f度" % [dir_text, _wind_level, level_name, angle_deg]
+		var extra: String = ""
+		if _current_weather == WeatherType.SNOW:
+			var speed_mult: float = 1.0 + 0.12 * _wind_level * _wind_level
+			var density_mult: float = 1.0 + 0.0016 * _wind_level * _wind_level * _wind_level
+			extra = "，雪速度x%.2f，密度x%.2f" % [speed_mult, density_mult]
+		_wind_debug_label.text = "%s，%d级风（%s），倾斜%+.1f度%s" % [dir_text, _wind_level, level_name, angle_deg, extra]
 
 ## 设置昼夜系数并刷新背景
 func _set_daynight_factor(v: float) -> void:
@@ -678,7 +717,7 @@ func _create_weather_particles(w: WeatherType) -> void:
 	elif w == WeatherType.SNOW:
 		var particles = GPUParticles2D.new()
 		particles.texture = SNOW_TEXTURE
-		particles.amount = 600
+		particles.amount = 20000
 		particles.lifetime = 5.0
 		particles.one_shot = false
 		particles.emitting = true
@@ -1445,10 +1484,12 @@ func _draw() -> void:
 		var seg_end = min(d + dash_len, ray_dist)
 		draw_line(center + emit_dir * d, center + emit_dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
 		d += dash_len + gap_len
-	## 4. 发射面：蓝色加粗实线（垂直于虚线，与粒子节点本地x轴旋转后方向一致）
+	## 4. 发射面：蓝色加粗实线（垂直于虚线，长度动态=矩形投影×2.25）
 	var tangent: Vector2 = Vector2(cos(rad), -sin(rad))  ## 节点rotation=-rad时本地x轴的世界方向
-	var p1 = emitter_center - tangent * WIND_EMITTER_HALF
-	var p2 = emitter_center + tangent * WIND_EMITTER_HALF
+	var proj_len: float = 1066.0 * abs(cos(rad)) + 600.0 * abs(sin(rad))
+	var emitter_half: float = proj_len * 2.25 * 0.5
+	var p1 = emitter_center - tangent * emitter_half
+	var p2 = emitter_center + tangent * emitter_half
 	draw_line(p1, p2, Color(0.1, 0.3, 1.0, 0.9), 5.0)
 	## 发射面中心标记
 	draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
