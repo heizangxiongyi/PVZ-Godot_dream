@@ -173,9 +173,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		## F4 雪天切换
 		if event.keycode == KEY_F4:
 			toggle_snow()
-		## F5 冰雹切换
-		if event.keycode == KEY_F5:
-			toggle_hail()
 
 ## 方向键风力控制 + 鼠标调试（滚轮缩放、中键拖动）放在 _input（UI之前接收）
 func _input(event: InputEvent) -> void:
@@ -303,7 +300,7 @@ func _refresh_all_mushroom_sleep() -> void:
 ## ===== 天气系统（昼夜 × 天气强度，天气之间直接过渡不经过原色） =====
 
 ## 天气类型
-enum WeatherType { NONE, CLOUDY, OVERCAST, RAIN, SNOW, HAIL }
+enum WeatherType { NONE, CLOUDY, OVERCAST, RAIN, SNOW }
 
 ## 昼夜系数：白天=1，黑夜=0（F1控制）
 var _daynight_factor: float = 1.0
@@ -347,21 +344,17 @@ const SNOW_RATIO_MEDIUM: float = 0.03    ## 中雪：600颗
 const SNOW_RATIO_HEAVY: float = 0.06     ## 大雪：1200颗
 ## 天气静态配置表：渐变时间 / 标准颜色 / 有无粒子 — 新增天气只需加一行
 const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
-const HAIL_TEXTURE = preload("res://assets/image/particles/hail_stone.png")
 const WEATHER_CONFIG = {
 	WeatherType.NONE:     {"fade_time": 0.0, "color": Color(1, 1, 1, 1),     "has_particles": false},
 	WeatherType.CLOUDY:   {"fade_time": 2.0, "color": Color(0.85, 0.85, 0.9, 1), "has_particles": false},
 	WeatherType.OVERCAST: {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": false},
 	WeatherType.RAIN:     {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": true},
 	WeatherType.SNOW:     {"fade_time": 5.0, "color": Color(0.9, 0.9, 1.15, 1), "has_particles": true},
-	WeatherType.HAIL:     {"fade_time": 2.0, "color": Color(0.7, 0.7, 0.8, 1),  "has_particles": true},
 }
 ## 12级蒲福风级倾斜角表（从竖直方向偏移，度）— 雨（终端速度6.5m/s）
 const WIND_ANGLES_RAIN: Array[float] = [7.9, 20.7, 34.1, 45.9, 55.2, 62.1, 67.2, 71.1, 74.0, 76.2, 78.0, 79.5]
 ## 12级蒲福风级倾斜角表 — 雪（终端速度1.5m/s）
 const WIND_ANGLES_SNOW: Array[float] = [31.0, 58.5, 71.2, 77.4, 80.9, 83.0, 84.5, 85.5, 86.2, 86.8, 87.2, 87.5]
-## 12级蒲福风级倾斜角表 — 冰雹（终端速度20m/s，纯物理计算）
-const WIND_ANGLES_HAIL: Array[float] = [2.6, 7.0, 12.4, 18.5, 25.1, 31.6, 37.8, 43.5, 48.5, 52.9, 56.8, 60.1]
 ## 12级风级名称
 const WIND_LEVEL_NAMES: Array[String] = ["软风", "轻风", "微风", "和风", "清劲风", "强风", "疾风", "大风", "烈风", "狂风", "暴风", "飓风"]
 ## 旋转发射面方案：虚线固定长度（旋转中心到发射面中心的距离）
@@ -541,7 +534,7 @@ func _get_wind_angle_deg() -> float:
 		return _wind_auto_angle_deg
 	if _wind_direction == 0 or _wind_level == 0:
 		return 0.0
-	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW and _current_weather != WeatherType.HAIL:
+	if _current_weather != WeatherType.RAIN and _current_weather != WeatherType.SNOW:
 		return 0.0
 	var idx: int = _wind_level - 1
 	if idx < 0 or idx >= 12:
@@ -549,8 +542,6 @@ func _get_wind_angle_deg() -> float:
 	var angle: float
 	if _current_weather == WeatherType.SNOW:
 		angle = WIND_ANGLES_SNOW[idx]
-	elif _current_weather == WeatherType.HAIL:
-		angle = WIND_ANGLES_HAIL[idx]
 	else:
 		angle = WIND_ANGLES_RAIN[idx]
 	return _wind_direction * angle
@@ -596,8 +587,8 @@ func _apply_wind_to_particles() -> void:
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
 	## 1. 发射面中心位置 = 旋转中心 + 虚线方向 × SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
 	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
-	## 冰雹/雨天特殊：发射面距离比其他天气远150像素
-	if _current_weather == WeatherType.HAIL or _current_weather == WeatherType.RAIN:
+	## 雨天特殊：发射面距离比其他天气远150像素
+	if _current_weather == WeatherType.RAIN:
 		ray_dist += 150.0
 	_weather_particle_node.position = center + emit_dir * ray_dist
 	## 2. 粒子节点旋转（负角度=逆时针，让本地方向(0,1)旋转后向右倾斜）
@@ -626,27 +617,6 @@ func _apply_wind_to_particles() -> void:
 			_weather_particle_node.amount_ratio = clamp(base_ratio * density_mult, 0.0, 1.0)
 		else:
 			_weather_particle_node.amount_ratio = base_ratio
-	## 5.6 冰雹特殊：初速度随风力等级分段提升
-	if _current_weather == WeatherType.HAIL:
-		match _wind_level:
-			0, 1, 2, 3, 4, 5:
-				mat.initial_velocity_min = 400.0
-				mat.initial_velocity_max = 1000.0
-			6:
-				mat.initial_velocity_min = 450.0
-				mat.initial_velocity_max = 1100.0
-			7, 8:
-				mat.initial_velocity_min = 500.0
-				mat.initial_velocity_max = 1200.0
-			9, 10:
-				mat.initial_velocity_min = 600.0
-				mat.initial_velocity_max = 1400.0
-			11:
-				mat.initial_velocity_min = 650.0
-				mat.initial_velocity_max = 1500.0
-			12:
-				mat.initial_velocity_min = 700.0
-				mat.initial_velocity_max = 1600.0
 	## 6. 重力：GPUParticles2D 的 gravity 是世界坐标系的（每帧直接累加，不随节点旋转），
 	##    需显式设置为与粒子发射方向一致，才能保持恒定倾斜角（直线轨迹）
 	var g_mag: float = mat.gravity.length()
@@ -771,33 +741,6 @@ func _create_weather_particles(w: WeatherType) -> void:
 		particles.visibility_rect = Rect2(-3000, -3000, 6000, 6000)
 		particles.modulate = Color(1, 1, 1, 0)
 		_apply_snow_properties()
-		_apply_wind_to_particles()
-	elif w == WeatherType.HAIL:
-		var particles = GPUParticles2D.new()
-		particles.texture = HAIL_TEXTURE
-		particles.amount = 6000
-		particles.amount_ratio = 0.083  ## ~500颗冰雹
-		particles.lifetime = 2.0
-		particles.one_shot = false
-		particles.emitting = true
-		particles.position = Vector2(533, 0)
-		var mat = ParticleProcessMaterial.new()
-		mat.color = Color(1, 1, 1, 1)
-		mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-		mat.emission_box_extents = Vector3(1200, 1, 1)
-		mat.direction = Vector3(0, 1, 0)
-		mat.spread = 10.0
-		mat.initial_velocity_min = 400.0
-		mat.initial_velocity_max = 1000.0
-		mat.gravity = Vector3(0, 500, 0)
-		mat.scale_min = 0.7
-		mat.scale_max = 1.3
-		particles.process_material = mat
-		background_manager.frontground.add_child(particles)
-		_weather_particle_node = particles
-		## 超大可见区域，防止发射面在屏幕外时被视锥剔除导致不发射
-		particles.visibility_rect = Rect2(-3000, -3000, 6000, 6000)
-		particles.modulate = Color(1, 1, 1, 0)
 		_apply_wind_to_particles()
 
 ## 删除天气粒子
@@ -960,15 +903,6 @@ func toggle_snow() -> void:
 		_switch_snow_level()
 	else:
 		## 大雪→晴天
-		_run_weather_change(WeatherType.NONE)
-
-## F5 冰雹切换：非冰雹→冰雹→晴天（单一级别）
-func toggle_hail() -> void:
-	if _is_weather_toggling:
-		return
-	if _current_weather != WeatherType.HAIL:
-		_run_weather_change(WeatherType.HAIL)
-	else:
 		_run_weather_change(WeatherType.NONE)
 
 ## 调试用：昼夜切换倒计时显示
@@ -1542,8 +1476,8 @@ func _draw() -> void:
 	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
 	## 虚线长度 = SAT临界距离（发射面刚好不扫过紫色矩形，再短1像素就穿进去）
 	var ray_dist: float = _calc_critical_wind_distance(center, emit_dir)
-	## 冰雹/雨天特殊：发射面距离比其他天气远150像素（与_apply_wind_to_particles保持一致）
-	if _current_weather == WeatherType.HAIL or _current_weather == WeatherType.RAIN:
+	## 雨天特殊：发射面距离比其他天气远150像素（与_apply_wind_to_particles保持一致）
+	if _current_weather == WeatherType.RAIN:
 		ray_dist += 150.0
 	var emitter_center: Vector2 = center + emit_dir * ray_dist
 	## 3. 中心到发射面中心的蓝色虚线（长度自动伸缩至临界值）
