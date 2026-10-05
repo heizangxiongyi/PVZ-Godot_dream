@@ -487,27 +487,27 @@ func _apply_snow_properties() -> void:
 		return
 	_weather_particle_node.amount_ratio = _get_snow_amount_ratio(_snow_level)
 	match _snow_level:
-		1:  ## 小雪：慢、小、飘、寿命长
-			mat.initial_velocity_min = 10.0
-			mat.initial_velocity_max = 30.0
+		1:  ## 小雪：基础速度统一20~60，重力统一40，小、飘、寿命长
+			mat.initial_velocity_min = 20.0
+			mat.initial_velocity_max = 60.0
 			mat.scale_min = 0.15
 			mat.scale_max = 1.0
-			mat.gravity = Vector3(0, 20, 0)
-			_weather_particle_node.lifetime = 16.0
-		2:  ## 中雪：介于小雪和大雪之间
-			mat.initial_velocity_min = 15.0
-			mat.initial_velocity_max = 45.0
+			mat.gravity = Vector3(0, 40, 0)
+			_weather_particle_node.lifetime = 12.0
+		2:  ## 中雪：基础速度统一20~60，重力统一40
+			mat.initial_velocity_min = 20.0
+			mat.initial_velocity_max = 60.0
 			mat.scale_min = 0.25
 			mat.scale_max = 1.4
-			mat.gravity = Vector3(0, 30, 0)
+			mat.gravity = Vector3(0, 40, 0)
 			_weather_particle_node.lifetime = 12.0
-		3:  ## 大雪：原默认基准
+		3:  ## 大雪：基础速度统一20~60，重力统一40，寿命统一12秒
 			mat.initial_velocity_min = 20.0
 			mat.initial_velocity_max = 60.0
 			mat.scale_min = 0.3
 			mat.scale_max = 1.8
 			mat.gravity = Vector3(0, 40, 0)
-			_weather_particle_node.lifetime = 10.0
+			_weather_particle_node.lifetime = 12.0
 
 ## 雪量升级（小→中→大），0.5秒渐变，渐变期间锁保护
 func _switch_snow_level() -> void:
@@ -618,13 +618,7 @@ func _apply_wind_to_particles() -> void:
 		if _wind_level > 0:
 			speed_mult = 1.0 + 0.12 * _wind_level * _wind_level
 		match _snow_level:
-			1:  ## 小雪基础10~30
-				mat.initial_velocity_min = 10.0 * speed_mult
-				mat.initial_velocity_max = 30.0 * speed_mult
-			2:  ## 中雪基础15~45
-				mat.initial_velocity_min = 15.0 * speed_mult
-				mat.initial_velocity_max = 45.0 * speed_mult
-			3:  ## 大雪基础20~60
+			1, 2, 3:  ## 三种雪基础速度统一为20~60（区别只在密度），再乘风力乘数
 				mat.initial_velocity_min = 20.0 * speed_mult
 				mat.initial_velocity_max = 60.0 * speed_mult
 		if _wind_level > 0:
