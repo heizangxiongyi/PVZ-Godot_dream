@@ -312,11 +312,11 @@ var _wind_debug_label: Label = null
 
 ## 天气资源常量
 const RAIN_SCENE = preload("res://scenes/main_game_bg/rain.tscn")
-## 雨粒子四级密度（GPUParticles2D.amount_ratio，基准小雨=0.162）
-const RAIN_RATIO_DRIZZLE: float = 0.081  ## 毛毛雨：小雨减半
-const RAIN_RATIO_LIGHT: float = 0.162   ## 小雨：当前基准
-const RAIN_RATIO_MEDIUM: float = 0.324  ## 中雨：小雨×2
-const RAIN_RATIO_HEAVY: float = 0.5     ## 大雨：中雨×1.5
+## 雨粒子四级密度（GPUParticles2D.amount_ratio，整体上移后基准）
+const RAIN_RATIO_DRIZZLE: float = 0.162  ## 毛毛雨：~972颗（原小雨标准）
+const RAIN_RATIO_LIGHT: float = 0.324   ## 小雨：~1944颗（原中雨标准）
+const RAIN_RATIO_MEDIUM: float = 0.5    ## 中雨：~3000颗（原大雨标准）
+const RAIN_RATIO_HEAVY: float = 0.7     ## 大雨：~4200颗（新台阶）
 ## 雪粒子三级密度（amount=600基准，大雪=1.0即600颗=原默认）
 const SNOW_RATIO_LIGHT: float = 0.25   ## 小雪：150颗
 const SNOW_RATIO_MEDIUM: float = 0.5   ## 中雪：300颗
@@ -383,7 +383,7 @@ func _apply_rain_level() -> void:
 		_weather_particle_node.amount_ratio = _get_rain_amount_ratio(_rain_level)
 
 ## 将当前雨量等级的速度和大小应用到雨粒子（瞬时，只影响新出生粒子）
-## 毛毛雨：最柔；小雨：默认；中雨：粒子大速度快；大雨：最猛
+## 毛毛雨：最柔；小雨：对齐原版；中雨：粒子大速度快；大雨：最猛
 func _apply_rain_velocity_and_scale() -> void:
 	if not is_instance_valid(_weather_particle_node):
 		return
@@ -391,34 +391,34 @@ func _apply_rain_velocity_and_scale() -> void:
 	if mat == null:
 		return
 	match _rain_level:
-		1:  ## 毛毛雨：速度慢，寿命长，大小默认，重力100
-			mat.initial_velocity_min = 200.0
-			mat.initial_velocity_max = 500.0
-			mat.scale_min = 1.0
-			mat.scale_max = 1.0
-			mat.gravity = Vector3(0, 100, 0)
-			_weather_particle_node.lifetime = 6.0
-		2:  ## 小雨：速度300~750，大小1.25，寿命4秒，重力150
-			mat.initial_velocity_min = 300.0
-			mat.initial_velocity_max = 750.0
+		1:  ## 毛毛雨：原小雨标准，速度400~1000，大小1.25，寿命4秒，重力150
+			mat.initial_velocity_min = 400.0
+			mat.initial_velocity_max = 1000.0
 			mat.scale_min = 1.25
 			mat.scale_max = 1.25
 			mat.gravity = Vector3(0, 150, 0)
 			_weather_particle_node.lifetime = 4.0
-		3:  ## 中雨：速度400~1000，大小1.5，寿命2秒，重力200
-			mat.initial_velocity_min = 400.0
-			mat.initial_velocity_max = 1000.0
+		2:  ## 小雨：原中雨标准，速度500~1300，大小1.5，寿命2秒，重力200
+			mat.initial_velocity_min = 500.0
+			mat.initial_velocity_max = 1300.0
 			mat.scale_min = 1.5
 			mat.scale_max = 1.5
 			mat.gravity = Vector3(0, 200, 0)
 			_weather_particle_node.lifetime = 2.0
-		4:  ## 大雨：速度500~1500，大小2.0，寿命1.5秒，重力300
-			mat.initial_velocity_min = 500.0
-			mat.initial_velocity_max = 1500.0
+		3:  ## 中雨：原大雨标准，速度700~1600，大小2.0，寿命1.5秒，重力300
+			mat.initial_velocity_min = 700.0
+			mat.initial_velocity_max = 1600.0
 			mat.scale_min = 2.0
 			mat.scale_max = 2.0
 			mat.gravity = Vector3(0, 300, 0)
 			_weather_particle_node.lifetime = 1.5
+		4:  ## 大雨：新台阶，速度900~2000，大小2.5，寿命1秒，重力400
+			mat.initial_velocity_min = 900.0
+			mat.initial_velocity_max = 2000.0
+			mat.scale_min = 2.5
+			mat.scale_max = 2.5
+			mat.gravity = Vector3(0, 400, 0)
+			_weather_particle_node.lifetime = 1.0
 
 ## 雨量升级（小→中→大），0.5秒渐变，渐变期间锁保护
 func _switch_rain_level() -> void:
@@ -737,10 +737,8 @@ func _weather_fade_out(w: WeatherType) -> void:
 	tween.parallel().tween_method(_set_weather_strength, _weather_strength, 0.0, fade_time)
 	await get_tree().create_timer(fade_time, false).timeout
 	_destroy_weather_particles()
-	## 天气彻底结束（变晴天）：更新天气状态并重置风力，标签由 _process 全局自动刷新
+	## 天气彻底结束（变晴天）：更新天气状态；风力等级保留，标签由 _process 全局自动刷新
 	_current_weather = WeatherType.NONE
-	_wind_direction = 0
-	_wind_level = 0
 
 ## 天气直接过渡（天气A→天气B：modulate连续换色不经过原色，粒子串行切换）
 func _weather_transition(from_w: WeatherType, to_w: WeatherType) -> void:
