@@ -326,6 +326,7 @@ var _wind_level: int = 0
 ## 冰雹（F5物理冰雹雨，物理冰雹独立管理，modulate走天气系统）
 var _hail_spawn_active: bool = false  ## 是否生成物理冰雹
 var _hail_spawn_timer: float = 0.0
+var _hail_lane_counter: int = 0  ## 冰雹行分配计数器（轮流分配，确保5行均匀）
 ## 风力自动旋转（玩游戏模式）：开局自动逆时针旋转，虚线+发射面绕中心转
 var _wind_auto_rotate: bool = false
 var _wind_auto_angle_deg: float = 0.0
@@ -606,7 +607,11 @@ func _get_wind_emitter_info() -> Dictionary:
 	## 发射面切线方向（垂直于虚线）
 	var tangent: Vector2 = Vector2(cos(rad), -sin(rad))
 	## 发射面半长（矩形在面板方向上的投影×倍数÷2）
-	var proj_len: float = 1066.0 * abs(cos(rad)) + 600.0 * abs(sin(rad))
+	## 雨雪用紫色框（宽1066），冰雹用红色框（宽784，正好框住草坪）
+	var rect_width: float = 1066.0
+	if _current_weather == WeatherType.HAIL:
+		rect_width = 784.0
+	var proj_len: float = rect_width * abs(cos(rad)) + 600.0 * abs(sin(rad))
 	var emitter_mult: float = 2.25
 	if _current_weather == WeatherType.HAIL:
 		emitter_mult = 1.0  ## 冰雹不用2.25倍，和矩形投影等长
@@ -962,16 +967,24 @@ func toggle_hail_weather() -> void:
 func _hail_sky_process(delta: float) -> void:
 	if not _hail_spawn_active:
 		return
-	## 生成冰雹
+	## 生成冰雹（生成频率随风力等级二次方增长，弥补大风时冰雹飞出屏幕的损失）
 	_hail_spawn_timer -= delta
 	while _hail_spawn_timer <= 0.0:
 		_spawn_hail_bullet()
-		_hail_spawn_timer += HAIL_SPAWN_INTERVAL
+		_hail_spawn_timer += _get_hail_spawn_interval()
 
-## 生成一颗冰雹（从发射面板上随机位置下落，随机分配目标行，砸到地面弹一下）
+## 计算当前风力等级下的冰雹生成间隔（二次方密度补偿）
+## 公式：基础间隔 / (1 + 0.018 × 风级²)
+func _get_hail_spawn_interval() -> float:
+	var mult: float = 1.0 + 0.018 * float(_wind_level * _wind_level)
+	return HAIL_SPAWN_INTERVAL / mult
+
+## 生成一颗冰雹（从发射面板上随机位置下落，轮流分配到5条行，落点x约束在红色框内，砸到地面弹一下）
 func _spawn_hail_bullet() -> void:
 	var hail: HailStone = HAIL_STONE_SCENE.instantiate()
-	var rand_lane: int = randi() % 5  ## 随机分配目标行（0~4，共5行）
+	## 轮流分配目标行（1→2→3→4→5→1），确保5条行冰雹数量绝对均匀
+	var rand_lane: int = _hail_lane_counter % 5
+	_hail_lane_counter += 1
 	## 从发射面板上随机位置生成（挂载到风力系统的发射面板，跟随旋转）
 	var info = _get_wind_emitter_info()
 	var offset: float = randf_range(-info.half, info.half)
@@ -980,7 +993,11 @@ func _spawn_hail_bullet() -> void:
 	hail.global_position = spawn_pos  ## 覆盖初始位置，从发射面板生成
 	## 重力方向垂直于发射面板（沿着虚线指向圆心，即向下倾斜）
 	var emit_dir: Vector2 = Vector2(-sin(info.rad), -cos(info.rad))
-	hail.gravity_dir = -emit_dir
+	var launch_dir: Vector2 = -emit_dir
+	hail.gravity_dir = launch_dir
+	## 初始速度：方向和重力一致，大小 = 2.5 × 风级²（二次方增长）
+	var launch_speed: float = 2.5 * float(_wind_level * _wind_level)
+	hail.velocity = launch_dir * launch_speed
 	## 记录当前风力等级和风向，用于分裂逻辑
 	hail.wind_level = _wind_level
 	hail.wind_direction = _wind_direction
@@ -1575,6 +1592,8 @@ func _draw() -> void:
 	draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
 	## 紫色屏幕边框（左边缘 x=-150，宽度1066）
 	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
+	## 红色草坪边框（高度600，宽度784，左边缘x=-9）
+	draw_rect(Rect2(-9, 0, 784, 600), Color(1.0, 0.0, 0.0, 1.0), false, 4.0)
 
 func _process(_delta: float) -> void:
 	queue_redraw()

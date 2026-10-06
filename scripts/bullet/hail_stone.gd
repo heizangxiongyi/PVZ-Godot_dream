@@ -9,7 +9,7 @@ class_name HailStone
 @export var gravity: float = 800.0
 @export var bounce_damping: float = 0.45
 @export var min_bounce_speed: float = 40.0
-@export var stay_time: float = 3.0  ## 落地后停留时间
+@export var stay_time: float = 2.1  ## 落地后停留时间（缩短30%优化性能）
 @export var fade_time: float = 1.0  ## 淡出时间
 
 ## 分裂概率（合计100%）
@@ -50,9 +50,13 @@ func _ready() -> void:
 		apply_child_size()
 
 ## 初始化冰雹
-func init_hail(lane: int, x: float) -> void:
+## target_y: 可选，指定落地y坐标；不传则用lane对应的地面线
+func init_hail(lane: int, x: float, target_y: float = -1.0) -> void:
 	target_lane = lane
-	ground_y = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	if target_y >= 0.0:
+		ground_y = target_y  ## 红色框内随机位置
+	else:
+		ground_y = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
 	global_position = Vector2(x, -50.0)
 	velocity = Vector2(randf_range(-20, 20), 0.0)
 	z_index = lane * 50 + 45
@@ -74,15 +78,15 @@ func apply_child_size() -> void:
 	if child_size_type == "3_4":
 		body.texture = TEXTURE_3_4
 		damage = 15.0
-		stay_time = 2.5
+		stay_time = 1.75
 	elif child_size_type == "2_4":
 		body.texture = TEXTURE_2_4
 		damage = 10.0
-		stay_time = 2.0
+		stay_time = 1.4
 	elif child_size_type == "1_4":
 		body.texture = TEXTURE_1_4
 		damage = 5.0
-		stay_time = 1.5
+		stay_time = 1.05
 
 func _physics_process(delta: float) -> void:
 	if landed:
@@ -90,6 +94,11 @@ func _physics_process(delta: float) -> void:
 		if stay_timer >= stay_time:
 			fade_and_delete()
 			set_physics_process(false)
+			return
+		## 有风时，落地的冰雹被风吹着水平移动（速度=2.5×风级²，方向和风向一致）
+		if wind_level > 0 and wind_direction != 0:
+			var wind_speed: float = 2.5 * float(wind_level * wind_level)
+			global_position.x += float(wind_direction) * wind_speed * delta
 		return
 
 	## 应用重力（方向可设置，默认竖直向下；风力系统会设置为垂直于发射面板）
@@ -100,6 +109,8 @@ func _physics_process(delta: float) -> void:
 	## 检查是否到达目标行地面
 	if global_position.y >= ground_y:
 		global_position.y = ground_y
+		## 落点x约束在红色矩形框内（-9到775），不超出草坪范围
+		global_position.x = clamp(global_position.x, -9.0, 775.0)
 		bounce_count += 1  ## 记录落地次数
 		if abs(velocity.y) > min_bounce_speed:
 			## 第一次落地时尝试分裂（只有大冰雹才分裂）
@@ -234,6 +245,9 @@ func spawn_children(count: int, size_type: String, bounce_vel_y: float) -> void:
 		var offset_x: float = randf_range(-8, 8)
 		var child_vel: Vector2 = Vector2(vx, vy)
 		child.init_as_child(target_lane, global_position + Vector2(offset_x, 0), child_vel, size_type)
+		## 继承父冰雹的风力信息（落地后也能被风吹动）
+		child.wind_level = wind_level
+		child.wind_direction = wind_direction
 		get_parent().add_child(child)
 
 ## 碰到僵尸时造成伤害

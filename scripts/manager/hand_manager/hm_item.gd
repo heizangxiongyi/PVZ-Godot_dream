@@ -16,6 +16,10 @@ class_name HM_Item
 @onready var ui_chlorophyll = %ChlorophyllBtn
 @onready var temporary_character: Node2D = %TemporaryCharacter
 
+## 初始化：提高鼠标光标层级，确保在天气粒子之上
+func _ready() -> void:
+	temporary_character.z_index = 9999
+
 ## 手持道具状态
 enum E_HmItemStatus{
 	Null,
