@@ -124,7 +124,7 @@ func _physics_process(delta: float) -> void:
 				if global_position.x >= x_range.x and global_position.x <= x_range.y:
 					wind_speed *= 0.5
 			global_position.x += float(wind_direction) * wind_speed * delta
-			global_position.x = clamp(global_position.x, -9.0, 775.0)
+			global_position.x = max(global_position.x, -9.0)
 			## 始终贴着地面（斜面自动平行，平面自动水平）
 			global_position.y = get_current_ground_y()
 		return
@@ -138,8 +138,8 @@ func _physics_process(delta: float) -> void:
 	var current_ground = get_current_ground_y()
 	if global_position.y >= current_ground:
 		global_position.y = current_ground
-		## 落点x约束在红色矩形框内（-9到775），不超出草坪范围
-		global_position.x = clamp(global_position.x, -9.0, 775.0)
+		## 落点x只限制左边（-9），右边不限制
+		global_position.x = max(global_position.x, -9.0)
 		bounce_count += 1  ## 记录落地次数
 		if abs(velocity.y) > min_bounce_speed:
 			## 第一次落地时尝试分裂（只有大冰雹才分裂）
