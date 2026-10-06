@@ -37,6 +37,7 @@ var has_split: bool = false  ## 是否已经分裂过
 var bounce_count: int = 0  ## 落地次数（用于递减分裂概率）
 var is_child: bool = false  ## 是否是分裂出来的小冰雹
 var child_size_type: String = ""  ## 小冰雹的尺寸类型（3_4/2_4/1_4）
+var fading: bool = false  ## 是否正在淡出（淡出期间继续移动和旋转）
 var body: Sprite2D
 var area: Area2D
 
@@ -110,11 +111,11 @@ func get_current_ground_y() -> float:
 func _physics_process(delta: float) -> void:
 	if landed:
 		stay_timer += delta
-		if stay_timer >= stay_time:
+		if stay_timer >= stay_time and not fading:
+			fading = true
 			fade_and_delete()
-			set_physics_process(false)
-			return
 		## 有风时，落地的冰雹被风吹着沿地面移动（始终贴着地面，斜面自动平行）
+		## 淡出期间也继续移动和旋转，边滚边消失
 		if wind_level > 0 and wind_direction != 0:
 			var wind_speed: float = 2.5 * float(wind_level * wind_level)
 			## 斜面上速度减半

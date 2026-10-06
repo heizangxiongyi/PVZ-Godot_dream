@@ -618,6 +618,9 @@ func _get_wind_emitter_info() -> Dictionary:
 	if _current_weather == WeatherType.HAIL:
 		emitter_mult = 1.0  ## 冰雹不用2.25倍，和矩形投影等长
 	var emitter_half: float = proj_len * emitter_mult * 0.5
+	## 冰雹：发射面板左右各延伸150像素，降低密度
+	if _current_weather == WeatherType.HAIL:
+		emitter_half += 150.0
 	return {"center": emitter_center, "tangent": tangent, "half": emitter_half, "rad": rad}
 
 ## 将当前风力应用到天气粒子（旋转发射面方案：虚线绕格子中心旋转，发射面绑在虚线顶端，粒子始终垂直于发射面）
