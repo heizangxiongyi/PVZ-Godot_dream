@@ -1690,6 +1690,25 @@ func _draw() -> void:
 				draw_line(Vector2(x1, y1), Vector2(x2, y2), ground_color, 2.0)
 			## 右边平面区
 			draw_line(Vector2(x_range.y, y_right), Vector2(ground_x_end, y_right), ground_color, 2.0)
+			## 右下坡（有名无实：参与碰撞和移动，但不参与发射面板投影）
+			## 用半透明青色+虚线感区分，参数与hail_stone.gd中保持一致
+			var ds_start_x: float = 775.0
+			var ds_length: float = 250.0
+			var ds_factor: float = 0.55
+			var ds_end_x: float = ds_start_x + ds_length
+			var ds_y_end: float = y_right + ds_length * ds_factor
+			var ds_color: Color = Color(0.0, 1.0, 1.0, 0.45)
+			## 用交替短横线模拟虚线
+			var dash_count: int = 12
+			for d in range(dash_count):
+				if d % 2 == 0:
+					var t1: float = float(d) / float(dash_count)
+					var t2: float = float(d + 1) / float(dash_count)
+					var dx1: float = ds_start_x + (ds_end_x - ds_start_x) * t1
+					var dx2: float = ds_start_x + (ds_end_x - ds_start_x) * t2
+					var dy1: float = y_right + (ds_y_end - y_right) * t1
+					var dy2: float = y_right + (ds_y_end - y_right) * t2
+					draw_line(Vector2(dx1, dy1), Vector2(dx2, dy2), ds_color, 3.0)
 	else:
 		## 草坪/泳池关卡：每行画水平线
 		for lane in range(rows.size()):

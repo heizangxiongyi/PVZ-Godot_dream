@@ -91,6 +91,10 @@ func apply_child_size() -> void:
 
 ## 获取当前位置的地面y（屋顶用视觉化斜面，草坪/泳池用固定值）
 const ROOF_GROUND_OFFSET: float = 10.0  ## 屋顶碰撞面统一下移10像素
+## 右下坡参数（有名无实：参与碰撞和地面移动，但不参与发射面板投影）
+const RIGHT_DOWNSLOPE_START_X: float = 775.0  ## 下坡起点x（红色框右边缘）
+const RIGHT_DOWNSLOPE_LENGTH: float = 250.0    ## 下坡水平延伸长度
+const RIGHT_DOWNSLOPE_FACTOR: float = 0.55     ## 每向右1像素，y增加多少（下坡斜率）
 func get_current_ground_y() -> float:
 	var mgs = Global.main_game.main_game_slope
 	if mgs == null or mgs.all_slopes.size() == 0:
@@ -104,7 +108,12 @@ func get_current_ground_y() -> float:
 	var y_right: float = base_y  ## 右边（高端）
 
 	if global_position.x >= x_range.y:
-		return y_right + ROOF_GROUND_OFFSET  ## 右边平面区
+		if global_position.x >= RIGHT_DOWNSLOPE_START_X:
+			## 右下坡区（有名无实：左高右低，沿坡向下=向右）
+			var dx: float = global_position.x - RIGHT_DOWNSLOPE_START_X
+			return y_right + ROOF_GROUND_OFFSET + dx * RIGHT_DOWNSLOPE_FACTOR
+		else:
+			return y_right + ROOF_GROUND_OFFSET  ## 右边平面区
 	else:
 		## 斜面延伸区（从最左边自然延伸到x_range.y，左低右高）
 		return y_right + (x_range.y - global_position.x) * slope_factor + ROOF_GROUND_OFFSET
@@ -115,15 +124,19 @@ func _physics_process(delta: float) -> void:
 		if stay_timer >= stay_time and not fading:
 			fading = true
 			fade_and_delete()
-		## 落地后移动：斜面重力（向左下滑）+ 风力，两者叠加
+		## 落地后移动：斜面重力（向左下滑）+ 右下坡重力（向右下滑）+ 风力，三者叠加
 		## 淡出期间也继续移动和旋转，边滚边消失
 		var mgs = Global.main_game.main_game_slope
 		var on_slope: bool = false
+		var on_right_downslope: bool = false
 		if mgs != null and mgs.all_slopes.size() > 0:
 			var x_range = mgs.all_slopes[0].slope_global_pos_x_range
-			## 斜面从最左边(-9)自然延伸到x_range.y，左边界用-9而不是x_range.x
+			## 左斜面：从最左边(-9)到x_range.y，左低右高
 			if global_position.x >= -9.0 and global_position.x <= x_range.y:
 				on_slope = true
+			## 右下坡（有名无实）：从RIGHT_DOWNSLOPE_START_X开始，左高右低
+			if global_position.x >= RIGHT_DOWNSLOPE_START_X:
+				on_right_downslope = true
 
 		## 净水平速度（右为正，左为负）
 		var net_speed: float = 0.0
@@ -133,9 +146,13 @@ func _physics_process(delta: float) -> void:
 			var wind_speed: float = 2.5 * float(wind_level * wind_level)
 			net_speed += float(wind_direction) * wind_speed
 
-		## 斜面重力贡献：左低右高，沿斜面向下=向左，恒定31.25
+		## 左斜面重力贡献：左低右高，沿斜面向下=向左，恒定31.25
 		if on_slope:
 			net_speed -= 31.25
+
+		## 右下坡重力贡献：左高右低，沿斜面向下=向右，大小与斜率成正比
+		if on_right_downslope:
+			net_speed += 31.25 * RIGHT_DOWNSLOPE_FACTOR / 0.5  ## 以斜率0.5为基准折算
 
 		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
 		if abs(net_speed) > 0.01:
@@ -144,7 +161,11 @@ func _physics_process(delta: float) -> void:
 			if global_position.x < -9.0:
 				queue_free()
 				return
-			## 始终贴着地面（斜面自动平行，平面自动水平）
+			## 碰到右下坡尽头直接删除，不飞出屏幕
+			if global_position.x > RIGHT_DOWNSLOPE_START_X + RIGHT_DOWNSLOPE_LENGTH:
+				queue_free()
+				return
+			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
 			global_position.y = get_current_ground_y()
 			## 滚动效果：旋转方向和移动方向一致
 			var rot_dir: float = 1.0 if net_speed > 0 else -1.0
