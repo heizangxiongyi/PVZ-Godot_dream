@@ -99,6 +99,24 @@ const ROOF_GROUND_OFFSET: float = 10.0  ## 屋顶碰撞面统一下移10像素
 ## 右下坡参数（有名无实：参与碰撞和地面移动，但不参与发射面板投影）
 const RIGHT_DOWNSLOPE_START_X: float = 775.0  ## 下坡起点x（红色框右边缘）
 const RIGHT_DOWNSLOPE_LENGTH: float = 141.0    ## 下坡水平延伸长度（终点x=916，与紫色框右边界对齐）
+
+## 检测某点是否在荷叶的Area2D碰撞体内（用于水花层级判断）
+func _is_point_on_lily_pad(pos: Vector2) -> bool:
+	var space_state = get_world_2d().direct_space_state
+	var query = PhysicsPointQueryParameters2D.new()
+	query.position = pos
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	if area != null:
+		query.exclude = [area.get_rid()]  ## 排除冰雹自己的Area2D
+	var results = space_state.intersect_point(query)
+	for result in results:
+		var collider = result.collider
+		if collider and is_instance_valid(collider):
+			var parent = collider.get_parent()
+			if parent and parent is Plant017LilyPad:
+				return true
+	return false
 ## 右下坡斜率与左斜面完全一致：122 / (x_range.y - x_range.x)，运行时动态计算
 func get_current_ground_y() -> float:
 	## 泳池/迷雾关卡水行（第3、4行，索引2、3）碰撞面往下移5像素
@@ -197,6 +215,9 @@ func _physics_process(delta: float) -> void:
 					get_parent().add_child(splash)
 					splash.global_position = global_position
 					splash.scale = Vector2(0.5 * size_multiplier, 0.5 * size_multiplier)  ## 冰雹水花缩小为1/2，大冰雹继承倍率
+					## 碰到荷叶则水花在荷叶下方(z=0)，否则在植物上方(z=500)
+					if _is_point_on_lily_pad(global_position):
+						splash.set_deferred("z_index", 0)
 					queue_free()
 					return
 			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
@@ -239,6 +260,9 @@ func _physics_process(delta: float) -> void:
 				get_parent().add_child(splash)
 				splash.global_position = global_position
 				splash.scale = Vector2(0.5 * size_multiplier, 0.5 * size_multiplier)  ## 冰雹水花缩小为1/2，大冰雹继承倍率
+				## 碰到荷叶则水花在荷叶下方(z=0)，否则在植物上方(z=500)
+				if _is_point_on_lily_pad(global_position):
+					splash.set_deferred("z_index", 0)
 				queue_free()
 				return
 			## 其余区间（[-9,31]和[780,815]）当作地面，正常反弹
