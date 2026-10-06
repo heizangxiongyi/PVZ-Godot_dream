@@ -94,7 +94,7 @@ const ROOF_GROUND_OFFSET: float = 10.0  ## 屋顶碰撞面统一下移10像素
 ## 右下坡参数（有名无实：参与碰撞和地面移动，但不参与发射面板投影）
 const RIGHT_DOWNSLOPE_START_X: float = 775.0  ## 下坡起点x（红色框右边缘）
 const RIGHT_DOWNSLOPE_LENGTH: float = 250.0    ## 下坡水平延伸长度
-const RIGHT_DOWNSLOPE_FACTOR: float = 0.55     ## 每向右1像素，y增加多少（下坡斜率）
+## 右下坡斜率与左斜面完全一致：122 / (x_range.y - x_range.x)，运行时动态计算
 func get_current_ground_y() -> float:
 	var mgs = Global.main_game.main_game_slope
 	if mgs == null or mgs.all_slopes.size() == 0:
@@ -109,9 +109,9 @@ func get_current_ground_y() -> float:
 
 	if global_position.x >= x_range.y:
 		if global_position.x >= RIGHT_DOWNSLOPE_START_X:
-			## 右下坡区（有名无实：左高右低，沿坡向下=向右）
+			## 右下坡区（有名无实：左高右低，沿坡向下=向右），斜率与左斜面完全一致
 			var dx: float = global_position.x - RIGHT_DOWNSLOPE_START_X
-			return y_right + ROOF_GROUND_OFFSET + dx * RIGHT_DOWNSLOPE_FACTOR
+			return y_right + ROOF_GROUND_OFFSET + dx * slope_factor
 		else:
 			return y_right + ROOF_GROUND_OFFSET  ## 右边平面区
 	else:
@@ -150,9 +150,9 @@ func _physics_process(delta: float) -> void:
 		if on_slope:
 			net_speed -= 31.25
 
-		## 右下坡重力贡献：左高右低，沿斜面向下=向右，大小与斜率成正比
+		## 右下坡重力贡献：左高右低，沿斜面向下=向右，大小与左斜面完全一致
 		if on_right_downslope:
-			net_speed += 31.25 * RIGHT_DOWNSLOPE_FACTOR / 0.5  ## 以斜率0.5为基准折算
+			net_speed += 31.25
 
 		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
 		if abs(net_speed) > 0.01:

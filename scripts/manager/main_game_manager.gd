@@ -1691,12 +1691,11 @@ func _draw() -> void:
 			## 右边平面区
 			draw_line(Vector2(x_range.y, y_right), Vector2(ground_x_end, y_right), ground_color, 2.0)
 			## 右下坡（有名无实：参与碰撞和移动，但不参与发射面板投影）
-			## 用半透明青色+虚线感区分，参数与hail_stone.gd中保持一致
+			## 斜率与左斜面完全一致，用半透明青色虚线区分
 			var ds_start_x: float = 775.0
 			var ds_length: float = 250.0
-			var ds_factor: float = 0.55
 			var ds_end_x: float = ds_start_x + ds_length
-			var ds_y_end: float = y_right + ds_length * ds_factor
+			var ds_y_end: float = y_right + ds_length * slope_factor
 			var ds_color: Color = Color(0.0, 1.0, 1.0, 0.45)
 			## 用交替短横线模拟虚线
 			var dash_count: int = 12
