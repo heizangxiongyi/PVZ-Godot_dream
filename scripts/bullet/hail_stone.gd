@@ -257,7 +257,6 @@ func _physics_process(delta: float) -> void:
 			velocity.x *= 0.6
 		else:
 			velocity = Vector2.ZERO
-			body.rotation = 0.0
 			landed = true
 			stay_timer = 0.0
 			current_roll_speed = 0.0  ## 从0开始，1秒内渐变到目标滚动速度
