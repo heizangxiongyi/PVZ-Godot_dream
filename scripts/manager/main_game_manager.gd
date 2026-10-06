@@ -1029,6 +1029,9 @@ func _get_hail_spawn_interval() -> float:
 ## 生成一颗冰雹（从发射面板上随机位置下落，轮流分配到5条行，落点x约束在红色框内，砸到地面弹一下）
 func _spawn_hail_bullet() -> void:
 	var hail: HailStone = HAIL_STONE_SCENE.instantiate()
+	## 20%概率生成大冰雹（1.5倍大小，分裂时继承）
+	if randf() < 0.2:
+		hail.size_multiplier = 1.5
 	## 轮流分配目标行（根据当前关卡实际行数，泳池6行/草坪5行），确保每行均匀
 	var lane_count: int = zombie_manager.all_zombie_rows.size()
 	var rand_lane: int = _hail_lane_counter % lane_count
@@ -1721,9 +1724,9 @@ func _draw() -> void:
 			lawn_dash_end_x = 815.0
 		for lane in range(rows.size()):
 			var gy = rows[lane].zombie_create_position.global_position.y
-			## 泳池/迷雾水行（第3、4行，索引2、3）青色线往下移10像素
+			## 泳池/迷雾水行（第3、4行，索引2、3）青色线偏移量
 			if is_pool_bg and (lane == 2 or lane == 3):
-				gy += 10.0
+				gy += 5.0
 			## 所有行实线都从x=-9开始画
 			var line_start_x: float = ground_x_start
 			## 实线部分（参与投影映射）

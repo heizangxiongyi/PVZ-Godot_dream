@@ -38,6 +38,7 @@ var has_split: bool = false  ## 是否已经分裂过
 var bounce_count: int = 0  ## 落地次数（用于递减分裂概率）
 var is_child: bool = false  ## 是否是分裂出来的小冰雹
 var child_size_type: String = ""  ## 小冰雹的尺寸类型（3_4/2_4/1_4）
+var size_multiplier: float = 1.0  ## 大小倍率（1.0=普通，1.5=大冰雹，分裂时继承）
 var fading: bool = false  ## 是否正在淡出（淡出期间继续移动和旋转）
 var body: Sprite2D
 var area: Area2D
@@ -62,16 +63,19 @@ func init_hail(lane: int, x: float, target_y: float = -1.0) -> void:
 	global_position = Vector2(x, -55.0)
 	velocity = Vector2(randf_range(-20, 20), 0.0)
 	z_index = lane * 50 + 45
+	scale = Vector2(size_multiplier, size_multiplier)  ## 应用大小倍率
 
 ## 初始化为小冰雹（分裂出来的）
-func init_as_child(lane: int, pos: Vector2, vel: Vector2, size_type: String) -> void:
+func init_as_child(lane: int, pos: Vector2, vel: Vector2, size_type: String, size_mult: float = 1.0) -> void:
 	is_child = true
 	child_size_type = size_type
+	size_multiplier = size_mult  ## 继承父冰雹的大小倍率
 	target_lane = lane
 	ground_y = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
 	global_position = pos
 	velocity = vel
 	z_index = lane * 50 + 45
+	scale = Vector2(size_mult, size_mult)  ## 应用大小倍率
 	## 小冰雹不分裂
 	has_split = true
 
@@ -101,7 +105,7 @@ func get_current_ground_y() -> float:
 	var bg_type = Global.main_game.game_para.game_BG
 	var is_pool: bool = (bg_type == ResourceLevelData.GameBg.Pool) or (bg_type == ResourceLevelData.GameBg.Fog)
 	if is_pool and (target_lane == 2 or target_lane == 3):
-		return ground_y + 10.0
+		return ground_y + 5.0
 
 	var mgs = Global.main_game.main_game_slope
 	if mgs == null or mgs.all_slopes.size() == 0:
@@ -192,6 +196,7 @@ func _physics_process(delta: float) -> void:
 					var splash = SceneRegistry.SPLASH.instantiate()
 					get_parent().add_child(splash)
 					splash.global_position = global_position
+					splash.scale = Vector2(0.5, 0.5)  ## 冰雹水花缩小为1/2
 					queue_free()
 					return
 			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
@@ -233,6 +238,7 @@ func _physics_process(delta: float) -> void:
 				var splash = SceneRegistry.SPLASH.instantiate()
 				get_parent().add_child(splash)
 				splash.global_position = global_position
+				splash.scale = Vector2(0.5, 0.5)  ## 冰雹水花缩小为1/2
 				queue_free()
 				return
 			## 其余区间（[-9,31]和[780,815]）当作地面，正常反弹
@@ -372,7 +378,7 @@ func spawn_children(count: int, size_type: String, bounce_vel_y: float) -> void:
 		## 位置稍微错开
 		var offset_x: float = randf_range(-8, 8)
 		var child_vel: Vector2 = Vector2(vx, vy)
-		child.init_as_child(target_lane, global_position + Vector2(offset_x, 0), child_vel, size_type)
+		child.init_as_child(target_lane, global_position + Vector2(offset_x, 0), child_vel, size_type, size_multiplier)
 		## 继承父冰雹的风力信息（落地后也能被风吹动）
 		child.wind_level = wind_level
 		child.wind_direction = wind_direction
