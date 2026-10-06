@@ -659,7 +659,7 @@ func _get_hail_emitter_info_for_lane(lane: int) -> Dictionary:
 	var proj_left_tan: float = p_left.x * tangent.x + p_left.y * tangent.y
 	var proj_right_tan: float = p_right.x * tangent.x + p_right.y * tangent.y
 	var proj_len: float = abs(proj_right_tan - proj_left_tan)
-	var emitter_half: float = proj_len * 0.5 + 150.0
+	var emitter_half: float = proj_len * 0.5 + 300.0
 
 	return {"center": emitter_center, "tangent": tangent, "half": emitter_half, "rad": rad, "lane_center": lane_center, "ray_dist": unified_ray_dist}
 
