@@ -20,9 +20,11 @@ func update_plant_cell_slope_y_array(plant_cell:PlantCell, node2d_detect_in_slop
 	if is_instance_valid(plant_cell):
 		diff_slope_flat = plant_cell.position.y
 
-	if diff_slope_flat != 0:
-		for n in node2d_detect_in_slope:
-			n.position.y -= diff_slope_flat
+	## 非累积模式：第一次记录初始y，之后每次基于初始y设置，避免手套移动后叠加错位
+	for n in node2d_detect_in_slope:
+		if not n.has_meta("base_slope_y"):
+			n.set_meta("base_slope_y", n.position.y)
+		n.position.y = n.get_meta("base_slope_y") - diff_slope_flat
 
 
 
