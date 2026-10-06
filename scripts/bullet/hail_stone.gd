@@ -104,14 +104,16 @@ func get_current_ground_y() -> float:
 	var x_range = slope.slope_global_pos_x_range
 	var slope_height: float = 122.0
 	var slope_factor: float = slope_height / (x_range.y - x_range.x)  ## 每向右1像素，y减少多少
+	## 右下坡斜率：比左斜面小2度（速度不变，仅坡度变缓）
+	var right_slope_factor: float = tan(atan(slope_factor) - deg_to_rad(2.0))
 	var base_y: float = Global.main_game.zombie_manager.all_zombie_rows[target_lane].zombie_create_position.global_position.y
 	var y_right: float = base_y  ## 右边（高端）
 
 	if global_position.x >= x_range.y:
 		if global_position.x >= RIGHT_DOWNSLOPE_START_X:
-			## 右下坡区（有名无实：左高右低，沿坡向下=向右），斜率与左斜面完全一致
+			## 右下坡区（有名无实：左高右低，沿坡向下=向右），坡度比左斜面小1度
 			var dx: float = global_position.x - RIGHT_DOWNSLOPE_START_X
-			return y_right + ROOF_GROUND_OFFSET + dx * slope_factor
+			return y_right + ROOF_GROUND_OFFSET + dx * right_slope_factor
 		else:
 			return y_right + ROOF_GROUND_OFFSET  ## 右边平面区
 	else:
