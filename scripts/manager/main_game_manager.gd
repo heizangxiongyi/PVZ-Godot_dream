@@ -648,9 +648,21 @@ func _get_hail_emitter_info_for_lane(lane: int) -> Dictionary:
 	## 该行独立圆心 = 两端点连线的中点
 	var lane_center: Vector2 = (p_left + p_right) * 0.5
 
-	## 统一半径 = 红色框SAT临界距离 + 250
-	var red_rect: Rect2 = Rect2(-9, 0, 784, 600)
-	var unified_ray_dist: float = _calc_critical_wind_distance(global_center, emit_dir, red_rect) + 250.0
+	## 统一半径 = 所有地面线外接矩形的SAT临界距离 + 250（架空红色框，用地面线自己的范围）
+	var rows_all = zombie_manager.all_zombie_rows
+	var min_gy: float = INF
+	var max_gy: float = -INF
+	for r in range(rows_all.size()):
+		var gy = rows_all[r].zombie_create_position.global_position.y
+		min_gy = min(min_gy, gy)
+		max_gy = max(max_gy, gy)
+	## 屋顶斜面左边更低，纳入外接矩形
+	if main_game_slope != null and main_game_slope.all_slopes.size() > 0:
+		var xr = main_game_slope.all_slopes[0].slope_global_pos_x_range
+		var sf: float = 122.0 / (xr.y - xr.x)
+		min_gy = min(min_gy, max_gy + (xr.y - ground_x_start) * sf)
+	var ground_rect: Rect2 = Rect2(ground_x_start, min_gy, ground_x_end - ground_x_start, max_gy - min_gy)
+	var unified_ray_dist: float = _calc_critical_wind_distance(global_center, emit_dir, ground_rect) + 250.0
 
 	## 发射面板中心 = 该行圆心 + emit_dir×统一半径
 	var emitter_center: Vector2 = lane_center + emit_dir * unified_ray_dist
