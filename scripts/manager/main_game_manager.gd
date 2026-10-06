@@ -984,8 +984,9 @@ func _get_hail_spawn_interval() -> float:
 ## 生成一颗冰雹（从发射面板上随机位置下落，轮流分配到5条行，落点x约束在红色框内，砸到地面弹一下）
 func _spawn_hail_bullet() -> void:
 	var hail: HailStone = HAIL_STONE_SCENE.instantiate()
-	## 轮流分配目标行（1→2→3→4→5→1），确保5条行冰雹数量绝对均匀
-	var rand_lane: int = _hail_lane_counter % 5
+	## 轮流分配目标行（根据当前关卡实际行数，泳池6行/草坪5行），确保每行均匀
+	var lane_count: int = zombie_manager.all_zombie_rows.size()
+	var rand_lane: int = _hail_lane_counter % lane_count
 	_hail_lane_counter += 1
 	## 从发射面板上随机位置生成（挂载到风力系统的发射面板，跟随旋转）
 	var info = _get_wind_emitter_info()
@@ -1601,6 +1602,38 @@ func _draw() -> void:
 	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
 	## 红色草坪边框（高度600，宽度784，左边缘x=-9）
 	draw_rect(Rect2(-9, 0, 784, 600), Color(1.0, 0.0, 0.0, 1.0), false, 4.0)
+	## 5. 地面碰撞线（青色）——视觉化斜面：左高右低，左平面→斜面→右平面
+	var ground_color = Color(0.0, 1.0, 1.0, 0.9)
+	var rows = zombie_manager.all_zombie_rows
+	var ground_x_start = -9.0
+	var ground_x_end = 775.0
+	if main_game_slope != null and main_game_slope.all_slopes.size() > 0:
+		var slope = main_game_slope.all_slopes[0]
+		var x_range = slope.slope_global_pos_x_range
+		var slope_height: float = 122.0  ## 斜面左右高度差（右边比左边高122像素）
+		for lane in range(rows.size()):
+			var base_y: float = rows[lane].zombie_create_position.global_position.y  ## 右边平面基准（高端）
+			var y_left: float = base_y + slope_height  ## 左边平面（低的一端）
+			var y_right: float = base_y  ## 右边平面（高的一端）
+			## 左边平面区
+			draw_line(Vector2(ground_x_start, y_left), Vector2(x_range.x, y_left), ground_color, 2.0)
+			## 斜面区（多段折线，从左高到右低）
+			var steps = 20
+			for i in range(steps):
+				var x1 = x_range.x + (x_range.y - x_range.x) * float(i) / float(steps)
+				var x2 = x_range.x + (x_range.y - x_range.x) * float(i + 1) / float(steps)
+				var t1 = (x1 - x_range.x) / (x_range.y - x_range.x)
+				var t2 = (x2 - x_range.x) / (x_range.y - x_range.x)
+				var y1 = y_left + (y_right - y_left) * t1
+				var y2 = y_left + (y_right - y_left) * t2
+				draw_line(Vector2(x1, y1), Vector2(x2, y2), ground_color, 2.0)
+			## 右边平面区
+			draw_line(Vector2(x_range.y, y_right), Vector2(ground_x_end, y_right), ground_color, 2.0)
+	else:
+		## 草坪/泳池关卡：每行画水平线
+		for lane in range(rows.size()):
+			var gy = rows[lane].zombie_create_position.global_position.y
+			draw_line(Vector2(ground_x_start, gy), Vector2(ground_x_end, gy), ground_color, 2.0)
 
 func _process(_delta: float) -> void:
 	queue_redraw()

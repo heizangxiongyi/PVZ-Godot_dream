@@ -88,6 +88,28 @@ func apply_child_size() -> void:
 		damage = 5.0
 		stay_time = 1.05
 
+## 获取当前位置的地面y（屋顶用视觉化斜面，草坪/泳池用固定值）
+func get_current_ground_y() -> float:
+	var mgs = Global.main_game.main_game_slope
+	if mgs == null or mgs.all_slopes.size() == 0:
+		return ground_y
+
+	var slope = mgs.all_slopes[0]
+	var x_range = slope.slope_global_pos_x_range
+	var slope_height: float = 122.0
+	var base_y: float = Global.main_game.zombie_manager.all_zombie_rows[target_lane].zombie_create_position.global_position.y
+	var y_left: float = base_y + slope_height  ## 左边（低端）
+	var y_right: float = base_y  ## 右边（高端）
+
+	if global_position.x < x_range.x:
+		return y_left  ## 左边平面区
+	elif global_position.x > x_range.y:
+		return y_right  ## 右边平面区
+	else:
+		## 斜面区，线性插值
+		var t = (global_position.x - x_range.x) / (x_range.y - x_range.x)
+		return y_left + (y_right - y_left) * t
+
 func _physics_process(delta: float) -> void:
 	if landed:
 		stay_timer += delta
@@ -95,10 +117,19 @@ func _physics_process(delta: float) -> void:
 			fade_and_delete()
 			set_physics_process(false)
 			return
-		## 有风时，落地的冰雹被风吹着水平移动（速度=2.5×风级²，方向和风向一致）
+		## 有风时，落地的冰雹被风吹着沿地面移动（始终贴着地面，斜面自动平行）
 		if wind_level > 0 and wind_direction != 0:
 			var wind_speed: float = 2.5 * float(wind_level * wind_level)
+			## 斜面上速度减半
+			var mgs = Global.main_game.main_game_slope
+			if mgs != null and mgs.all_slopes.size() > 0:
+				var x_range = mgs.all_slopes[0].slope_global_pos_x_range
+				if global_position.x >= x_range.x and global_position.x <= x_range.y:
+					wind_speed *= 0.5
 			global_position.x += float(wind_direction) * wind_speed * delta
+			global_position.x = clamp(global_position.x, -9.0, 775.0)
+			## 始终贴着地面（斜面自动平行，平面自动水平）
+			global_position.y = get_current_ground_y()
 		return
 
 	## 应用重力（方向可设置，默认竖直向下；风力系统会设置为垂直于发射面板）
@@ -106,9 +137,10 @@ func _physics_process(delta: float) -> void:
 	global_position += velocity * delta
 	body.rotation += velocity.length() * 0.001 * delta
 
-	## 检查是否到达目标行地面
-	if global_position.y >= ground_y:
-		global_position.y = ground_y
+	## 检查是否到达地面（屋顶视觉化斜面）
+	var current_ground = get_current_ground_y()
+	if global_position.y >= current_ground:
+		global_position.y = current_ground
 		## 落点x约束在红色矩形框内（-9到775），不超出草坪范围
 		global_position.x = clamp(global_position.x, -9.0, 775.0)
 		bounce_count += 1  ## 记录落地次数
