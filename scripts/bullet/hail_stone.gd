@@ -127,6 +127,8 @@ func _physics_process(delta: float) -> void:
 			global_position.x = max(global_position.x, -9.0)
 			## 始终贴着地面（斜面自动平行，平面自动水平）
 			global_position.y = get_current_ground_y()
+			## 滚动效果：移动时自身旋转，方向和风向一致
+			body.rotation += float(wind_direction) * wind_speed * delta * 0.05
 		return
 
 	## 应用重力（方向可设置，默认竖直向下；风力系统会设置为垂直于发射面板）
