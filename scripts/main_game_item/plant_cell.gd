@@ -111,9 +111,9 @@ func _ready() -> void:
 	_create_decor_collision_area()
 	queue_redraw()
 
-## 调试：画出button的实际点击区域（黄色框）
-func _draw() -> void:
-	draw_rect(Rect2(button.position, button.size), Color(1, 1, 0, 0.8), false, 2.0)
+## 调试：画出button的实际点击区域（黄色框）——暂时不显示
+# func _draw() -> void:
+# 	draw_rect(Rect2(button.position, button.size), Color(1, 1, 0, 0.8), false, 2.0)
 
 ## 创建装饰道具碰撞检测 Area2D（方形，覆盖整个格子，层6=32）
 func _create_decor_collision_area():

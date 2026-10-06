@@ -58,7 +58,7 @@ func init_hail(lane: int, x: float, target_y: float = -1.0) -> void:
 		ground_y = target_y  ## 红色框内随机位置
 	else:
 		ground_y = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
-	global_position = Vector2(x, -50.0)
+	global_position = Vector2(x, -55.0)
 	velocity = Vector2(randf_range(-20, 20), 0.0)
 	z_index = lane * 50 + 45
 
@@ -163,13 +163,25 @@ func _physics_process(delta: float) -> void:
 			if global_position.x < -9.0:
 				queue_free()
 				return
-			## 碰到地面线右边界直接删除（所有关卡统一到916，与紫色框右边界对齐）
+			## 碰到地面线右边界直接删除（泳池/迷雾虚线缩短一倍到845.5，其他关卡到916）
 			var bg_type = Global.main_game.game_para.game_BG
-			var is_roof: bool = (bg_type == ResourceLevelData.GameBg.Roof)
-			var ground_x_max: float = 916.0
+			var is_pool: bool = (bg_type == ResourceLevelData.GameBg.Pool) or (bg_type == ResourceLevelData.GameBg.Fog)
+			var ground_x_max: float = 815.0 if is_pool else 916.0
 			if global_position.x > ground_x_max:
 				queue_free()
 				return
+			## 泳池/迷雾水行滚动时的分区效果（与落地一致）
+			if is_pool and (target_lane == 2 or target_lane == 3):
+				var hx: float = global_position.x
+				if (hx >= 31.0 and hx < 55.0) or (hx > 755.0 and hx < 780.0):
+					queue_free()
+					return
+				elif hx >= 55.0 and hx <= 755.0:
+					var splash = SceneRegistry.SPLASH.instantiate()
+					get_parent().add_child(splash)
+					splash.global_position = global_position
+					queue_free()
+					return
 			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
 			global_position.y = get_current_ground_y()
 			## 滚动效果：旋转方向和移动方向一致
@@ -189,23 +201,29 @@ func _physics_process(delta: float) -> void:
 		## 落地时如果在地面碰撞线范围外（左右两边），直接删除，不淤积不反弹
 		const GROUND_X_MIN: float = -9.0
 		var bg_type = Global.main_game.game_para.game_BG
-		var is_roof: bool = (bg_type == ResourceLevelData.GameBg.Roof)
-		var ground_x_max: float = 916.0
+		var is_pool: bool = (bg_type == ResourceLevelData.GameBg.Pool) or (bg_type == ResourceLevelData.GameBg.Fog)
+		var ground_x_max: float = 845.5 if is_pool else 916.0
 		if global_position.x < GROUND_X_MIN or global_position.x > ground_x_max:
 			queue_free()
 			return
-		## 泳池/迷雾关卡的水行（第3、4行，索引2、3）且x在水面贴图范围内：冰雹入水，播放水花后直接消失，不反弹不分裂
-		const POOL_WATER_X_MIN: float = 276.0
-		const POOL_WATER_X_MAX: float = 938.0
+		## 泳池/迷雾关卡水行（第3、4行，索引2、3）五段分区：
+		## [-9,31]地面反弹 / [31,50]直接消失 / [50,755]水花消失 / [755,780]直接消失 / [780,815]地面反弹
 		var bg = Global.main_game.game_para.game_BG
 		var is_pool_level: bool = (bg == ResourceLevelData.GameBg.Pool) or (bg == ResourceLevelData.GameBg.Fog)
-		var in_water_area: bool = global_position.x >= POOL_WATER_X_MIN and global_position.x <= POOL_WATER_X_MAX
-		if is_pool_level and (target_lane == 2 or target_lane == 3) and in_water_area:
-			var splash = SceneRegistry.SPLASH.instantiate()
-			get_parent().add_child(splash)
-			splash.global_position = global_position
-			queue_free()
-			return
+		if is_pool_level and (target_lane == 2 or target_lane == 3):
+			var hx: float = global_position.x
+			if (hx >= 31.0 and hx < 55.0) or (hx > 755.0 and hx < 780.0):
+				## 岸边过渡带：直接消失
+				queue_free()
+				return
+			elif hx >= 55.0 and hx <= 755.0:
+				## 水面：播放水花后消失
+				var splash = SceneRegistry.SPLASH.instantiate()
+				get_parent().add_child(splash)
+				splash.global_position = global_position
+				queue_free()
+				return
+			## 其余区间（[-9,31]和[780,815]）当作地面，正常反弹
 		bounce_count += 1  ## 记录落地次数
 		if abs(velocity.y) > min_bounce_speed:
 			## 第一次落地时尝试分裂（只有大冰雹才分裂）
@@ -276,7 +294,7 @@ func try_split() -> void:
 ## 生成小冰雹（预设角度和初速度）
 func spawn_children(count: int, size_type: String, bounce_vel_y: float) -> void:
 	var hail_scene = preload("res://scenes/bullet/hail_stone.tscn")
-	var speed: float = 250.0  ## 统一初速度，不会飞得太远
+	var speed: float = 255.0  ## 统一初速度，不会飞得太远
 	var angles: Array = []
 
 	## 6级风以上：分裂方向统一朝风向（右风朝右，左风朝左），不再随机左右

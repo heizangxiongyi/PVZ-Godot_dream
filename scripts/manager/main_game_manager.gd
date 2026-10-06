@@ -1663,14 +1663,10 @@ func _draw() -> void:
 	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
 	## 红色草坪边框（高度600，宽度784，左边缘x=-9）
 	draw_rect(Rect2(-9, 0, 784, 600), Color(1.0, 0.0, 0.0, 1.0), false, 4.0)
-	## 黑色辅助框（初始与红色框重叠，用于标记水面x范围，调整下面两个值即可）
-	var debug_black_x: float = -9.0
-	var debug_black_width: float = 784.0
-	draw_rect(Rect2(debug_black_x, 0, debug_black_width, 600), Color(0.0, 0.0, 0.0, 1.0), false, 3.0)
-	## 橙色：所有格子的外接矩形（点击安全区，在此区域内点空白不收回手持植物）
-	var cells_bounds: Rect2 = plant_cell_manager.get_all_cells_global_bounds()
-	if cells_bounds.size != Vector2.ZERO:
-		draw_rect(cells_bounds, Color(1.0, 0.6, 0.0, 1.0), false, 3.0)
+	## 橙色：所有格子的外接矩形（点击安全区）——暂时不显示
+	# var cells_bounds: Rect2 = plant_cell_manager.get_all_cells_global_bounds()
+	# if cells_bounds.size != Vector2.ZERO:
+	# 	draw_rect(cells_bounds, Color(1.0, 0.6, 0.0, 1.0), false, 3.0)
 	## 5. 地面碰撞线（青色）——视觉化斜面：左高右低，左平面→斜面→右平面
 	var ground_color = Color(0.0, 1.0, 1.0, 0.9)
 	var rows = zombie_manager.all_zombie_rows
@@ -1715,12 +1711,20 @@ func _draw() -> void:
 					draw_line(Vector2(dx1, dy1), Vector2(dx2, dy2), ds_color, 3.0)
 	else:
 		## 草坪/泳池关卡：每行画水平线
-		var lawn_dash_end_x: float = 916.0  ## 右边虚线终点（与紫色框右边界对齐）
+		var lawn_dash_end_x: float = 916.0  ## 草坪关卡右边虚线终点（与紫色框右边界对齐）
 		var lawn_dash_color: Color = Color(0.0, 1.0, 1.0, 0.45)
+		## 判断是否为泳池/迷雾关卡
+		var bg = game_para.game_BG
+		var is_pool_bg: bool = (bg == ResourceLevelData.GameBg.Pool) or (bg == ResourceLevelData.GameBg.Fog)
+		## 泳池/迷雾关卡虚线终点移到x=815
+		if is_pool_bg:
+			lawn_dash_end_x = 815.0
 		for lane in range(rows.size()):
 			var gy = rows[lane].zombie_create_position.global_position.y
+			## 所有行实线都从x=-9开始画
+			var line_start_x: float = ground_x_start
 			## 实线部分（参与投影映射）
-			draw_line(Vector2(ground_x_start, gy), Vector2(ground_x_end, gy), ground_color, 2.0)
+			draw_line(Vector2(line_start_x, gy), Vector2(ground_x_end, gy), ground_color, 2.0)
 			## 右边虚线部分（不参与投影，但参与碰撞和滚动）
 			var dash_count: int = 10
 			for d in range(dash_count):
