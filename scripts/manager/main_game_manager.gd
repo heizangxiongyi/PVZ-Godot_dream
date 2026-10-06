@@ -1663,6 +1663,10 @@ func _draw() -> void:
 	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
 	## 红色草坪边框（高度600，宽度784，左边缘x=-9）
 	draw_rect(Rect2(-9, 0, 784, 600), Color(1.0, 0.0, 0.0, 1.0), false, 4.0)
+	## 黑色辅助框（初始与红色框重叠，用于标记水面x范围，调整下面两个值即可）
+	var debug_black_x: float = -9.0
+	var debug_black_width: float = 784.0
+	draw_rect(Rect2(debug_black_x, 0, debug_black_width, 600), Color(0.0, 0.0, 0.0, 1.0), false, 3.0)
 	## 橙色：所有格子的外接矩形（点击安全区，在此区域内点空白不收回手持植物）
 	var cells_bounds: Rect2 = plant_cell_manager.get_all_cells_global_bounds()
 	if cells_bounds.size != Vector2.ZERO:
@@ -1693,7 +1697,7 @@ func _draw() -> void:
 			## 右下坡（有名无实：参与碰撞和移动，但不参与发射面板投影）
 			## 坡度比左斜面小3度，速度不变；用半透明青色虚线区分
 			var ds_start_x: float = 775.0
-			var ds_length: float = 250.0
+			var ds_length: float = 141.0  ## 终点x=916，与紫色框右边界对齐
 			var ds_end_x: float = ds_start_x + ds_length
 			var ds_slope: float = tan(atan(slope_factor) - deg_to_rad(3.0))
 			var ds_y_end: float = y_right + ds_length * ds_slope
@@ -1711,9 +1715,21 @@ func _draw() -> void:
 					draw_line(Vector2(dx1, dy1), Vector2(dx2, dy2), ds_color, 3.0)
 	else:
 		## 草坪/泳池关卡：每行画水平线
+		var lawn_dash_end_x: float = 916.0  ## 右边虚线终点（与紫色框右边界对齐）
+		var lawn_dash_color: Color = Color(0.0, 1.0, 1.0, 0.45)
 		for lane in range(rows.size()):
 			var gy = rows[lane].zombie_create_position.global_position.y
+			## 实线部分（参与投影映射）
 			draw_line(Vector2(ground_x_start, gy), Vector2(ground_x_end, gy), ground_color, 2.0)
+			## 右边虚线部分（不参与投影，但参与碰撞和滚动）
+			var dash_count: int = 10
+			for d in range(dash_count):
+				if d % 2 == 0:
+					var t1: float = float(d) / float(dash_count)
+					var t2: float = float(d + 1) / float(dash_count)
+					var dx1: float = ground_x_end + (lawn_dash_end_x - ground_x_end) * t1
+					var dx2: float = ground_x_end + (lawn_dash_end_x - ground_x_end) * t2
+					draw_line(Vector2(dx1, gy), Vector2(dx2, gy), lawn_dash_color, 3.0)
 
 func _process(_delta: float) -> void:
 	queue_redraw()

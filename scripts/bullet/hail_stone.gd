@@ -93,7 +93,7 @@ func apply_child_size() -> void:
 const ROOF_GROUND_OFFSET: float = 10.0  ## 屋顶碰撞面统一下移10像素
 ## 右下坡参数（有名无实：参与碰撞和地面移动，但不参与发射面板投影）
 const RIGHT_DOWNSLOPE_START_X: float = 775.0  ## 下坡起点x（红色框右边缘）
-const RIGHT_DOWNSLOPE_LENGTH: float = 250.0    ## 下坡水平延伸长度
+const RIGHT_DOWNSLOPE_LENGTH: float = 141.0    ## 下坡水平延伸长度（终点x=916，与紫色框右边界对齐）
 ## 右下坡斜率与左斜面完全一致：122 / (x_range.y - x_range.x)，运行时动态计算
 func get_current_ground_y() -> float:
 	var mgs = Global.main_game.main_game_slope
@@ -159,12 +159,15 @@ func _physics_process(delta: float) -> void:
 		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
 		if abs(net_speed) > 0.01:
 			global_position.x += net_speed * delta
-			## 碰到左边墙直接删除，不淤积不渐变
+			## 碰到地面线左边界直接删除
 			if global_position.x < -9.0:
 				queue_free()
 				return
-			## 碰到右下坡尽头直接删除，不飞出屏幕
-			if global_position.x > RIGHT_DOWNSLOPE_START_X + RIGHT_DOWNSLOPE_LENGTH:
+			## 碰到地面线右边界直接删除（所有关卡统一到916，与紫色框右边界对齐）
+			var bg_type = Global.main_game.game_para.game_BG
+			var is_roof: bool = (bg_type == ResourceLevelData.GameBg.Roof)
+			var ground_x_max: float = 916.0
+			if global_position.x > ground_x_max:
 				queue_free()
 				return
 			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
@@ -183,8 +186,24 @@ func _physics_process(delta: float) -> void:
 	var current_ground = get_current_ground_y()
 	if global_position.y >= current_ground:
 		global_position.y = current_ground
-		## 落地时如果在左边墙外，直接删除，不淤积
-		if global_position.x < -9.0:
+		## 落地时如果在地面碰撞线范围外（左右两边），直接删除，不淤积不反弹
+		const GROUND_X_MIN: float = -9.0
+		var bg_type = Global.main_game.game_para.game_BG
+		var is_roof: bool = (bg_type == ResourceLevelData.GameBg.Roof)
+		var ground_x_max: float = 916.0
+		if global_position.x < GROUND_X_MIN or global_position.x > ground_x_max:
+			queue_free()
+			return
+		## 泳池/迷雾关卡的水行（第3、4行，索引2、3）且x在水面贴图范围内：冰雹入水，播放水花后直接消失，不反弹不分裂
+		const POOL_WATER_X_MIN: float = 276.0
+		const POOL_WATER_X_MAX: float = 938.0
+		var bg = Global.main_game.game_para.game_BG
+		var is_pool_level: bool = (bg == ResourceLevelData.GameBg.Pool) or (bg == ResourceLevelData.GameBg.Fog)
+		var in_water_area: bool = global_position.x >= POOL_WATER_X_MIN and global_position.x <= POOL_WATER_X_MAX
+		if is_pool_level and (target_lane == 2 or target_lane == 3) and in_water_area:
+			var splash = SceneRegistry.SPLASH.instantiate()
+			get_parent().add_child(splash)
+			splash.global_position = global_position
 			queue_free()
 			return
 		bounce_count += 1  ## 记录落地次数
