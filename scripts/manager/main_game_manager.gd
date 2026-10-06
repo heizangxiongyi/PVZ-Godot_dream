@@ -327,6 +327,8 @@ var _wind_level: int = 0
 var _hail_spawn_active: bool = false  ## 是否生成物理冰雹
 var _hail_spawn_timer: float = 0.0
 var _hail_lane_counter: int = 0  ## 冰雹行分配计数器（轮流分配，确保5行均匀）
+## 鼠标高亮圈（天气粒子密集时照亮鼠标周围）
+var _mouse_highlight: Node2D = null
 ## 风力自动旋转（玩游戏模式）：开局自动逆时针旋转，虚线+发射面绕中心转
 var _wind_auto_rotate: bool = false
 var _wind_auto_angle_deg: float = 0.0
@@ -1156,6 +1158,11 @@ func _ready() -> void:
 	wind_canvas.add_child(_wind_debug_label)
 	add_child(wind_canvas)
 
+	## 鼠标灯光（雪天/冰雹天气时显示）
+	_mouse_highlight = MouseHighlight.new()
+	_mouse_highlight.z_index = 500
+	add_child(_mouse_highlight)
+
 	## 若有存档
 	if is_save_game_data_on_init:
 		load_game_main_game()
@@ -1610,3 +1617,31 @@ func _process(_delta: float) -> void:
 	_update_wind_debug_label()
 	## 冰雹（F5物理冰雹雨）
 	_hail_sky_process(_delta)
+	## 鼠标灯光：仅雪天/冰雹天气 且 鼠标空载时显示，拿了道具/植物时隐藏
+	if _mouse_highlight != null:
+		var is_hand_empty: bool = (hand_manager.curr_hm_status == HandManager.E_HandManagerStatus.Null)
+		var show_light: bool = is_hand_empty and ((_current_weather == WeatherType.SNOW) or (_current_weather == WeatherType.HAIL))
+		_mouse_highlight.visible = show_light
+		if show_light:
+			_mouse_highlight.global_position = get_global_mouse_position()
+
+## 鼠标灯光：雪天/冰雹天气时在鼠标位置显示黄色径向渐变光（单层渐变，非多层叠加）
+class MouseHighlight:
+	extends Sprite2D
+	func _ready() -> void:
+		## 生成径向渐变贴图：圆心80%不透明，边缘0%，线性衰减
+		var gradient: Gradient = Gradient.new()
+		gradient.set_color(0, Color(1.0, 0.85, 0.4, 0.8))
+		gradient.set_color(1, Color(1.0, 0.85, 0.4, 0.0))
+		var tex: GradientTexture2D = GradientTexture2D.new()
+		tex.gradient = gradient
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)  ## 渐变起点：中心
+		tex.fill_to = Vector2(1.0, 0.5)    ## 渐变终点：右边缘
+		tex.width = 64
+		tex.height = 64
+		texture = tex
+		## 半径30 = 直径60，贴图64，缩放=60/64
+		scale = Vector2(60.0 / 64.0, 60.0 / 64.0)
+		set("blend_mode", 1)  ## ADD混合模式，增亮
+		z_index = 500
