@@ -1691,11 +1691,11 @@ func _draw() -> void:
 			## 右边平面区
 			draw_line(Vector2(x_range.y, y_right), Vector2(ground_x_end, y_right), ground_color, 2.0)
 			## 右下坡（有名无实：参与碰撞和移动，但不参与发射面板投影）
-			## 坡度比左斜面小2度，速度不变；用半透明青色虚线区分
+			## 坡度比左斜面小3度，速度不变；用半透明青色虚线区分
 			var ds_start_x: float = 775.0
 			var ds_length: float = 250.0
 			var ds_end_x: float = ds_start_x + ds_length
-			var ds_slope: float = tan(atan(slope_factor) - deg_to_rad(2.0))
+			var ds_slope: float = tan(atan(slope_factor) - deg_to_rad(3.0))
 			var ds_y_end: float = y_right + ds_length * ds_slope
 			var ds_color: Color = Color(0.0, 1.0, 1.0, 0.45)
 			## 用交替短横线模拟虚线
