@@ -97,6 +97,12 @@ const RIGHT_DOWNSLOPE_START_X: float = 775.0  ## 下坡起点x（红色框右边
 const RIGHT_DOWNSLOPE_LENGTH: float = 141.0    ## 下坡水平延伸长度（终点x=916，与紫色框右边界对齐）
 ## 右下坡斜率与左斜面完全一致：122 / (x_range.y - x_range.x)，运行时动态计算
 func get_current_ground_y() -> float:
+	## 泳池/迷雾关卡水行（第3、4行，索引2、3）碰撞面往下移5像素
+	var bg_type = Global.main_game.game_para.game_BG
+	var is_pool: bool = (bg_type == ResourceLevelData.GameBg.Pool) or (bg_type == ResourceLevelData.GameBg.Fog)
+	if is_pool and (target_lane == 2 or target_lane == 3):
+		return ground_y + 10.0
+
 	var mgs = Global.main_game.main_game_slope
 	if mgs == null or mgs.all_slopes.size() == 0:
 		return ground_y

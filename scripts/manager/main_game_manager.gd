@@ -1721,6 +1721,9 @@ func _draw() -> void:
 			lawn_dash_end_x = 815.0
 		for lane in range(rows.size()):
 			var gy = rows[lane].zombie_create_position.global_position.y
+			## 泳池/迷雾水行（第3、4行，索引2、3）青色线往下移10像素
+			if is_pool_bg and (lane == 2 or lane == 3):
+				gy += 10.0
 			## 所有行实线都从x=-9开始画
 			var line_start_x: float = ground_x_start
 			## 实线部分（参与投影映射）
