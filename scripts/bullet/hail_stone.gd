@@ -148,13 +148,13 @@ func _physics_process(delta: float) -> void:
 			var wind_speed: float = 2.5 * float(wind_level * wind_level)
 			net_speed += float(wind_direction) * wind_speed
 
-		## 左斜面重力贡献：左低右高，沿斜面向下=向左，恒定31.25
+		## 左斜面重力贡献：左低右高，沿斜面向下=向左，恒定62.5
 		if on_slope:
-			net_speed -= 31.25
+			net_speed -= 62.5
 
 		## 右下坡重力贡献：左高右低，沿斜面向下=向右，大小与左斜面完全一致
 		if on_right_downslope:
-			net_speed += 31.25
+			net_speed += 62.5
 
 		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
 		if abs(net_speed) > 0.01:
