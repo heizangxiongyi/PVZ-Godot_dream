@@ -1043,8 +1043,8 @@ func _spawn_hail_bullet() -> void:
 	var emit_dir: Vector2 = Vector2(-sin(info.rad), -cos(info.rad))
 	var launch_dir: Vector2 = -emit_dir
 	hail.gravity_dir = launch_dir
-	## 初始速度：方向和重力一致，大小 = 2.5 × 风级²（二次方增长）
-	var launch_speed: float = 2.5 * float(_wind_level * _wind_level)
+	## 初始速度：方向和重力一致，大小 = 3.0 × 风级²（二次方增长）
+	var launch_speed: float = 3.0 * float(_wind_level * _wind_level)
 	hail.velocity = launch_dir * launch_speed
 	## 记录当前风力等级和风向，用于分裂逻辑
 	hail.wind_level = _wind_level
