@@ -572,14 +572,13 @@ func _get_wind_rotate_center() -> Vector2:
 
 ## 计算临界虚线长度（分离轴定理 SAT）：使发射面线段（方向⊥emit_dir，半长动态）刚好不扫过紫色矩形
 ## 矩形在 emit_dir 方向的最大投影 - 旋转中心在 emit_dir 方向的投影 = 临界长度
-func _calc_critical_wind_distance(center: Vector2, emit_dir: Vector2) -> float:
-	const BORDER_RECT = Rect2(-150, 0, 1066, 600)
+func _calc_critical_wind_distance(center: Vector2, emit_dir: Vector2, rect: Rect2 = Rect2(-150, 0, 1066, 600)) -> float:
 	## 矩形四个顶点
 	var corners = [
-		BORDER_RECT.position,
-		BORDER_RECT.position + Vector2(BORDER_RECT.size.x, 0.0),
-		BORDER_RECT.position + BORDER_RECT.size,
-		BORDER_RECT.position + Vector2(0.0, BORDER_RECT.size.y)
+		rect.position,
+		rect.position + Vector2(rect.size.x, 0.0),
+		rect.position + rect.size,
+		rect.position + Vector2(0.0, rect.size.y)
 	]
 	## 四个顶点在 emit_dir 方向的投影，取最大值
 	var max_proj: float = -INF
@@ -622,6 +621,47 @@ func _get_wind_emitter_info() -> Dictionary:
 	if _current_weather == WeatherType.HAIL:
 		emitter_half += 150.0
 	return {"center": emitter_center, "tangent": tangent, "half": emitter_half, "rad": rad}
+
+## 冰雹专用：按行计算发射面板信息（每行独立圆心+统一半径，正确投影后左右错开）
+func _get_hail_emitter_info_for_lane(lane: int) -> Dictionary:
+	var angle_deg: float = _get_wind_angle_deg()
+	var rad: float = deg_to_rad(angle_deg)
+	var global_center: Vector2 = _get_wind_rotate_center()
+	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
+	var tangent: Vector2 = Vector2(cos(rad), -sin(rad))
+
+	## 该行地面线的左右端点
+	var ground_x_start: float = -9.0
+	var ground_x_end: float = 775.0
+	var lane_ground_y: float = zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	var y_left: float = lane_ground_y
+	var y_right: float = lane_ground_y
+	## 屋顶：左边是斜面延伸，y更大（更低）
+	if main_game_slope != null and main_game_slope.all_slopes.size() > 0:
+		var x_range = main_game_slope.all_slopes[0].slope_global_pos_x_range
+		var slope_factor: float = 122.0 / (x_range.y - x_range.x)
+		y_left = lane_ground_y + (x_range.y - ground_x_start) * slope_factor
+
+	var p_left: Vector2 = Vector2(ground_x_start, y_left)
+	var p_right: Vector2 = Vector2(ground_x_end, y_right)
+
+	## 该行独立圆心 = 两端点连线的中点
+	var lane_center: Vector2 = (p_left + p_right) * 0.5
+
+	## 统一半径 = 红色框SAT临界距离 + 250
+	var red_rect: Rect2 = Rect2(-9, 0, 784, 600)
+	var unified_ray_dist: float = _calc_critical_wind_distance(global_center, emit_dir, red_rect) + 250.0
+
+	## 发射面板中心 = 该行圆心 + emit_dir×统一半径
+	var emitter_center: Vector2 = lane_center + emit_dir * unified_ray_dist
+
+	## 面板半长 = 地面线在tangent方向的投影长度/2 + 150延伸
+	var proj_left_tan: float = p_left.x * tangent.x + p_left.y * tangent.y
+	var proj_right_tan: float = p_right.x * tangent.x + p_right.y * tangent.y
+	var proj_len: float = abs(proj_right_tan - proj_left_tan)
+	var emitter_half: float = proj_len * 0.5 + 150.0
+
+	return {"center": emitter_center, "tangent": tangent, "half": emitter_half, "rad": rad, "lane_center": lane_center, "ray_dist": unified_ray_dist}
 
 ## 将当前风力应用到天气粒子（旋转发射面方案：虚线绕格子中心旋转，发射面绑在虚线顶端，粒子始终垂直于发射面）
 func _apply_wind_to_particles() -> void:
@@ -991,8 +1031,8 @@ func _spawn_hail_bullet() -> void:
 	var lane_count: int = zombie_manager.all_zombie_rows.size()
 	var rand_lane: int = _hail_lane_counter % lane_count
 	_hail_lane_counter += 1
-	## 从发射面板上随机位置生成（挂载到风力系统的发射面板，跟随旋转）
-	var info = _get_wind_emitter_info()
+	## 从该行专属的发射面板上随机位置生成（每行独立面板，保证飞行距离相同）
+	var info = _get_hail_emitter_info_for_lane(rand_lane)
 	var offset: float = randf_range(-info.half, info.half)
 	var spawn_pos: Vector2 = info.center + info.tangent * offset
 	hail.init_hail(rand_lane, spawn_pos.x)
@@ -1579,28 +1619,44 @@ func _draw() -> void:
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
 	draw_arc(center, 18.0, 0.0, TAU, 32, Color(0.4, 0.7, 1.0, 1.0), 2.0)
-	## 2. 用统一的发射面板信息（雨雪冰雹共用，避免两套逻辑不一致）
-	var info = _get_wind_emitter_info()
-	var emitter_center: Vector2 = info.center
-	var tangent: Vector2 = info.tangent
-	var emitter_half: float = info.half
-	var rad: float = info.rad
-	var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
-	var ray_dist: float = emitter_center.distance_to(center)
-	## 3. 中心到发射面中心的蓝色虚线（长度自动伸缩至临界值）
-	var dash_len = 18.0
-	var gap_len = 12.0
-	var d = 0.0
-	while d < ray_dist:
-		var seg_end = min(d + dash_len, ray_dist)
-		draw_line(center + emit_dir * d, center + emit_dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
-		d += dash_len + gap_len
-	## 4. 发射面：蓝色加粗实线（垂直于虚线，长度动态）
-	var p1 = emitter_center - tangent * emitter_half
-	var p2 = emitter_center + tangent * emitter_half
-	draw_line(p1, p2, Color(0.1, 0.3, 1.0, 0.9), 5.0)
-	## 发射面中心标记
-	draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
+	## 2. 发射面板绘制：冰雹天气画5个（每行一个），其他天气画1个
+	var emitter_infos: Array = []
+	if _current_weather == WeatherType.HAIL:
+		var lane_count: int = zombie_manager.all_zombie_rows.size()
+		for lane in range(lane_count):
+			emitter_infos.append(_get_hail_emitter_info_for_lane(lane))
+	else:
+		emitter_infos.append(_get_wind_emitter_info())
+
+	for info in emitter_infos:
+		var emitter_center: Vector2 = info.center
+		var tangent: Vector2 = info.tangent
+		var emitter_half: float = info.half
+		var rad: float = info.rad
+		var emit_dir: Vector2 = Vector2(-sin(rad), -cos(rad))
+		## 冰雹用每行自己的圆心，其他天气用全局圆心
+		var line_start: Vector2 = center
+		var ray_dist: float = emitter_center.distance_to(center)
+		if info.has("lane_center"):
+			line_start = info.lane_center
+			ray_dist = info.ray_dist
+		## 3. 圆心到发射面中心的蓝色虚线
+		var dash_len = 18.0
+		var gap_len = 12.0
+		var d = 0.0
+		while d < ray_dist:
+			var seg_end = min(d + dash_len, ray_dist)
+			draw_line(line_start + emit_dir * d, line_start + emit_dir * seg_end, Color(0.1, 0.3, 1.0, 0.7), 4.0)
+			d += dash_len + gap_len
+		## 每行圆心标记（小蓝点）
+		if info.has("lane_center"):
+			draw_circle(line_start, 5.0, Color(0.3, 0.5, 1.0, 0.9))
+		## 4. 发射面：蓝色加粗实线
+		var p1 = emitter_center - tangent * emitter_half
+		var p2 = emitter_center + tangent * emitter_half
+		draw_line(p1, p2, Color(0.1, 0.3, 1.0, 0.9), 5.0)
+		## 发射面中心标记
+		draw_circle(emitter_center, 6.0, Color(0.0, 0.9, 1.0, 0.9))
 	## 紫色屏幕边框（左边缘 x=-150，宽度1066）
 	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
 	## 红色草坪边框（高度600，宽度784，左边缘x=-9）
