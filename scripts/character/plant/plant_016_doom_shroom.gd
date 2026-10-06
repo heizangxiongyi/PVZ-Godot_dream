@@ -3,6 +3,17 @@ class_name Plant016DoomShroom
 
 @onready var bomb_component: BombComponentBase = %BombComponent
 
+## 被压扁时不显示压扁贴图，直接死亡爆炸
+func be_flattened():
+	if is_ultimate_invincible:
+		return
+	character_death_disappear()
+
+func be_flattened_from_enemy(_character: Character000Base):
+	if is_ultimate_invincible:
+		return
+	character_death_disappear()
+
 func ready_norm_signal_connect():
 	super()
 	bomb_component.signal_bomb_once.connect(plant_cell.create_crater)

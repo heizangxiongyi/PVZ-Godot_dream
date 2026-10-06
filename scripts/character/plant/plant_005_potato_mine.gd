@@ -6,6 +6,17 @@ class_name Plant005PotatoMine
 @onready var prepare_timer: Timer = $PrepareTimer
 @onready var potato_animation_tree: AnimationTree = $AnimationTree
 
+## 被压扁时不显示压扁贴图，直接死亡（未激活时不会爆炸，judge_death_bomb内部判断）
+func be_flattened():
+	if is_ultimate_invincible:
+		return
+	character_death_disappear()
+
+func be_flattened_from_enemy(_character: Character000Base):
+	if is_ultimate_invincible:
+		return
+	character_death_disappear()
+
 ## 准备时间
 @export var prepare_time := 10.0
 
