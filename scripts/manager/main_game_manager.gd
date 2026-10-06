@@ -641,6 +641,9 @@ func _get_hail_emitter_info_for_lane(lane: int) -> Dictionary:
 		var x_range = main_game_slope.all_slopes[0].slope_global_pos_x_range
 		var slope_factor: float = 122.0 / (x_range.y - x_range.x)
 		y_left = lane_ground_y + (x_range.y - ground_x_start) * slope_factor
+		## 屋顶碰撞面统一下移10像素
+		y_left += 10.0
+		y_right += 10.0
 
 	var p_left: Vector2 = Vector2(ground_x_start, y_left)
 	var p_right: Vector2 = Vector2(ground_x_end, y_right)
@@ -648,8 +651,8 @@ func _get_hail_emitter_info_for_lane(lane: int) -> Dictionary:
 	## 该行独立圆心 = 两端点连线的中点
 	var lane_center: Vector2 = (p_left + p_right) * 0.5
 
-	## 统一半径 = 下雨天的虚线长度 + 250
-	var unified_ray_dist: float = _calc_critical_wind_distance(global_center, emit_dir) + 250.0
+	## 统一半径 = 下雨天的虚线长度 + 300
+	var unified_ray_dist: float = _calc_critical_wind_distance(global_center, emit_dir) + 300.0
 
 	## 发射面板中心 = 该行圆心 + emit_dir×统一半径
 	var emitter_center: Vector2 = lane_center + emit_dir * unified_ray_dist
@@ -1672,7 +1675,7 @@ func _draw() -> void:
 		var slope_factor: float = slope_height / (x_range.y - x_range.x)  ## 每向右1像素，y减少多少
 		for lane in range(rows.size()):
 			var base_y: float = rows[lane].zombie_create_position.global_position.y  ## 右边平面基准（高端）
-			var y_right: float = base_y  ## 右边（高端）
+			var y_right: float = base_y + 10.0  ## 屋顶碰撞面统一下移10像素
 			## 斜面区（从最左边自然延伸到x_range.y，左低右高）
 			var steps = 20
 			for i in range(steps):

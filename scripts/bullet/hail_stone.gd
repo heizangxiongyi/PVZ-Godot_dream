@@ -90,6 +90,7 @@ func apply_child_size() -> void:
 		stay_time = 1.05
 
 ## 获取当前位置的地面y（屋顶用视觉化斜面，草坪/泳池用固定值）
+const ROOF_GROUND_OFFSET: float = 10.0  ## 屋顶碰撞面统一下移10像素
 func get_current_ground_y() -> float:
 	var mgs = Global.main_game.main_game_slope
 	if mgs == null or mgs.all_slopes.size() == 0:
@@ -103,10 +104,10 @@ func get_current_ground_y() -> float:
 	var y_right: float = base_y  ## 右边（高端）
 
 	if global_position.x >= x_range.y:
-		return y_right  ## 右边平面区
+		return y_right + ROOF_GROUND_OFFSET  ## 右边平面区
 	else:
 		## 斜面延伸区（从最左边自然延伸到x_range.y，左低右高）
-		return y_right + (x_range.y - global_position.x) * slope_factor
+		return y_right + (x_range.y - global_position.x) * slope_factor + ROOF_GROUND_OFFSET
 
 func _physics_process(delta: float) -> void:
 	if landed:
@@ -120,7 +121,8 @@ func _physics_process(delta: float) -> void:
 		var on_slope: bool = false
 		if mgs != null and mgs.all_slopes.size() > 0:
 			var x_range = mgs.all_slopes[0].slope_global_pos_x_range
-			if global_position.x >= x_range.x and global_position.x <= x_range.y:
+			## 斜面从最左边(-9)自然延伸到x_range.y，左边界用-9而不是x_range.x
+			if global_position.x >= -9.0 and global_position.x <= x_range.y:
 				on_slope = true
 
 		## 净水平速度（右为正，左为负）
@@ -138,7 +140,10 @@ func _physics_process(delta: float) -> void:
 		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
 		if abs(net_speed) > 0.01:
 			global_position.x += net_speed * delta
-			global_position.x = max(global_position.x, -9.0)
+			## 碰到左边墙直接删除，不淤积不渐变
+			if global_position.x < -9.0:
+				queue_free()
+				return
 			## 始终贴着地面（斜面自动平行，平面自动水平）
 			global_position.y = get_current_ground_y()
 			## 滚动效果：旋转方向和移动方向一致
@@ -155,8 +160,10 @@ func _physics_process(delta: float) -> void:
 	var current_ground = get_current_ground_y()
 	if global_position.y >= current_ground:
 		global_position.y = current_ground
-		## 落点x只限制左边（-9），右边不限制
-		global_position.x = max(global_position.x, -9.0)
+		## 落地时如果在左边墙外，直接删除，不淤积
+		if global_position.x < -9.0:
+			queue_free()
+			return
 		bounce_count += 1  ## 记录落地次数
 		if abs(velocity.y) > min_bounce_speed:
 			## 第一次落地时尝试分裂（只有大冰雹才分裂）
