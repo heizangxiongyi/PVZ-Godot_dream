@@ -180,6 +180,11 @@ func _input(event):
 		## 鼠标在卡槽UI上时，左键点击不取消手持状态（由卡槽按钮负责放回）
 		if Global.is_mouse_on_card_slot and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			return
+		## 左键点击空白但鼠标在格子外接矩形（橙色区域）内时，不收回手持植物（避免点缝隙误取消）
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not curr_plant_cell:
+			var bounds: Rect2 = Global.main_game.plant_cell_manager.get_all_cells_global_bounds()
+			if bounds.has_point(Global.main_game.get_global_mouse_position()):
+				return
 		## 右键点击 或左鍵点击空白
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed or\
 		event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not curr_plant_cell:

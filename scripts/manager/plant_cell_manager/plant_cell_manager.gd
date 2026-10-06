@@ -539,3 +539,21 @@ func load_game_data_plant_cell_manager(save_game_data_plant_cell_manager:Resourc
 	tomb_stone_manager.load_game_data_tomb_stone_manager(save_game_data_plant_cell_manager.tomb_stone_manager_data )
 
 #endregion
+
+## 获取所有格子的外接矩形（全局坐标），用于点击区域判定和调试绘制
+func get_all_cells_global_bounds() -> Rect2:
+	if all_plant_cells.is_empty() or all_plant_cells[0].is_empty():
+		return Rect2()
+	var min_x: float = INF
+	var min_y: float = INF
+	var max_x: float = -INF
+	var max_y: float = -INF
+	for row in all_plant_cells:
+		for cell in row:
+			var pos: Vector2 = cell.global_position
+			var sz: Vector2 = cell.size
+			min_x = min(min_x, pos.x)
+			min_y = min(min_y, pos.y)
+			max_x = max(max_x, pos.x + sz.x)
+			max_y = max(max_y, pos.y + sz.y)
+	return Rect2(min_x, min_y, max_x - min_x, max_y - min_y)

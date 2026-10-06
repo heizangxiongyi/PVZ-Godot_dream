@@ -1663,6 +1663,10 @@ func _draw() -> void:
 	draw_rect(Rect2(-150, 0, 1066, 600), Color(0.5, 0.0, 0.5, 1.0), false, 4.0)
 	## 红色草坪边框（高度600，宽度784，左边缘x=-9）
 	draw_rect(Rect2(-9, 0, 784, 600), Color(1.0, 0.0, 0.0, 1.0), false, 4.0)
+	## 橙色：所有格子的外接矩形（点击安全区，在此区域内点空白不收回手持植物）
+	var cells_bounds: Rect2 = plant_cell_manager.get_all_cells_global_bounds()
+	if cells_bounds.size != Vector2.ZERO:
+		draw_rect(cells_bounds, Color(1.0, 0.6, 0.0, 1.0), false, 3.0)
 	## 5. 地面碰撞线（青色）——视觉化斜面：左高右低，左平面→斜面→右平面
 	var ground_color = Color(0.0, 1.0, 1.0, 0.9)
 	var rows = zombie_manager.all_zombie_rows
