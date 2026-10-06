@@ -252,8 +252,9 @@ func _physics_process(delta: float) -> void:
 				if has_split and get_parent() != null:
 					queue_free()
 					return
-			## 反弹
-			velocity.y = -velocity.y * bounce_damping
+			## 反弹（大冰雹更笨重，反弹系数为普通的0.75倍）
+			var heavy_factor: float = 0.75 if size_multiplier > 1.0 else 1.0
+			velocity.y = -velocity.y * bounce_damping * heavy_factor
 			velocity.x *= 0.6
 		else:
 			velocity = Vector2.ZERO
