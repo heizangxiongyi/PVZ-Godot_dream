@@ -32,6 +32,7 @@ var wind_level: int = 0  ## 当前风力等级（0=无风，1~12级）
 var wind_direction: int = 0  ## 风向（-1=左风，1=右风，0=无风）
 var landed: bool = false
 var stay_timer: float = 0.0
+var current_roll_speed: float = 0.0  ## 当前滚动速度（落地后1秒内从0渐变到目标值）
 var has_dealt_damage: bool = false  ## 防止重复伤害
 var has_split: bool = false  ## 是否已经分裂过
 var bounce_count: int = 0  ## 落地次数（用于递减分裂概率）
@@ -156,9 +157,14 @@ func _physics_process(delta: float) -> void:
 		if on_right_downslope:
 			net_speed += 62.5
 
-		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
-		if abs(net_speed) > 0.01:
-			global_position.x += net_speed * delta
+		## 滚动速度1秒渐变：从当前值平滑过渡到目标值net_speed
+		## 有风时变化速率=|net_speed|，从0到目标正好1秒；无风时用360速率减速，1秒内停住
+		var accel_rate: float = abs(net_speed) if abs(net_speed) > 0.01 else 360.0
+		current_roll_speed = move_toward(current_roll_speed, net_speed, accel_rate * delta)
+
+		## 移动（只要当前速度不为0就动，无风在斜面上也会滑）
+		if abs(current_roll_speed) > 0.01:
+			global_position.x += current_roll_speed * delta
 			## 碰到地面线左边界直接删除
 			if global_position.x < -9.0:
 				queue_free()
@@ -185,8 +191,8 @@ func _physics_process(delta: float) -> void:
 			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
 			global_position.y = get_current_ground_y()
 			## 滚动效果：旋转方向和移动方向一致
-			var rot_dir: float = 1.0 if net_speed > 0 else -1.0
-			body.rotation += rot_dir * abs(net_speed) * delta * 0.05
+			var rot_dir: float = 1.0 if current_roll_speed > 0 else -1.0
+			body.rotation += rot_dir * abs(current_roll_speed) * delta * 0.05
 		return
 
 	## 应用重力（方向可设置，默认竖直向下；风力系统会设置为垂直于发射面板）
@@ -242,6 +248,7 @@ func _physics_process(delta: float) -> void:
 			body.rotation = 0.0
 			landed = true
 			stay_timer = 0.0
+			current_roll_speed = 0.0  ## 从0开始，1秒内渐变到目标滚动速度
 			## 落地后禁用Area2D碰撞检测，避免大量冰雹堆叠时O(n²)碰撞检测导致掉帧
 			if area != null:
 				area.monitoring = false
