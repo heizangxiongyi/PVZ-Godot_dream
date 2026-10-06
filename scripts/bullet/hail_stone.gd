@@ -167,32 +167,30 @@ func try_split() -> void:
 	var roll: float = randf()
 	var bounce_vel_y: float = -abs(velocity.y) * bounce_damping
 
-	## 根据落地次数和风力等级决定不分裂概率
-	## 基础不分裂概率：第1次40%，第2次60%，第3次80%，第4次及以后100%（强制）
-	## 风力加成：6-8级分裂概率+20%，9-11级+40%，12级+60%（即不分裂概率对应减少，最低0%）
+	## 不分裂概率表：[落地次数-1][风力档位]
+	## 落地次数：0=第1次, 1=第2次, 2=第3次
+	## 风力档位：0=1~5级, 1=6~8级, 2=9~12级
+	const NO_SPLIT_TABLE = [
+		[0.40, 0.30, 0.15],  # 第1次落地
+		[0.60, 0.50, 0.35],  # 第2次落地
+		[0.80, 0.70, 0.55],  # 第3次落地
+	]
 	var no_split_chance: float
 	if bounce_count >= 4:
 		no_split_chance = 1.0  ## 第4次及以上强制不分裂
 	else:
-		match bounce_count:
-			1: no_split_chance = 0.40
-			2: no_split_chance = 0.60
-			3: no_split_chance = 0.80
-		## 风力加成：减少不分裂概率（增加分裂概率）
-		var split_bonus: float = 0.0
-		if wind_level >= 12:
-			split_bonus = 0.60
-		elif wind_level >= 9:
-			split_bonus = 0.40
+		var tier: int = 0
+		if wind_level >= 9:
+			tier = 2
 		elif wind_level >= 6:
-			split_bonus = 0.20
-		no_split_chance = max(0.0, no_split_chance - split_bonus)
+			tier = 1
+		no_split_chance = NO_SPLIT_TABLE[bounce_count - 1][tier]
 
-	## 分裂成2/3/4个的比例保持 25:20:15（即5:4:3）
+	## 分裂成2/3/4个的概率相等（各占1/3）
 	var split_chance: float = 1.0 - no_split_chance
-	var chance_2: float = split_chance * (25.0 / 60.0)
-	var chance_3: float = split_chance * (20.0 / 60.0)
-	var chance_4: float = split_chance * (15.0 / 60.0)
+	var chance_2: float = split_chance / 3.0
+	var chance_3: float = split_chance / 3.0
+	var chance_4: float = split_chance / 3.0
 
 	if roll < no_split_chance:
 		## 不分裂
