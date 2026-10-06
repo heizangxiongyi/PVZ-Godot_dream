@@ -196,7 +196,7 @@ func _physics_process(delta: float) -> void:
 					var splash = SceneRegistry.SPLASH.instantiate()
 					get_parent().add_child(splash)
 					splash.global_position = global_position
-					splash.scale = Vector2(0.5, 0.5)  ## 冰雹水花缩小为1/2
+					splash.scale = Vector2(0.5 * size_multiplier, 0.5 * size_multiplier)  ## 冰雹水花缩小为1/2，大冰雹继承倍率
 					queue_free()
 					return
 			## 始终贴着地面（斜面自动平行，平面自动水平，右下坡自动沿坡）
@@ -238,7 +238,7 @@ func _physics_process(delta: float) -> void:
 				var splash = SceneRegistry.SPLASH.instantiate()
 				get_parent().add_child(splash)
 				splash.global_position = global_position
-				splash.scale = Vector2(0.5, 0.5)  ## 冰雹水花缩小为1/2
+				splash.scale = Vector2(0.5 * size_multiplier, 0.5 * size_multiplier)  ## 冰雹水花缩小为1/2，大冰雹继承倍率
 				queue_free()
 				return
 			## 其余区间（[-9,31]和[780,815]）当作地面，正常反弹
