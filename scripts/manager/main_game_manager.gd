@@ -1611,21 +1611,17 @@ func _draw() -> void:
 		var slope = main_game_slope.all_slopes[0]
 		var x_range = slope.slope_global_pos_x_range
 		var slope_height: float = 122.0  ## 斜面左右高度差（右边比左边高122像素）
+		var slope_factor: float = slope_height / (x_range.y - x_range.x)  ## 每向右1像素，y减少多少
 		for lane in range(rows.size()):
 			var base_y: float = rows[lane].zombie_create_position.global_position.y  ## 右边平面基准（高端）
-			var y_left: float = base_y + slope_height  ## 左边平面（低的一端）
-			var y_right: float = base_y  ## 右边平面（高的一端）
-			## 左边平面区
-			draw_line(Vector2(ground_x_start, y_left), Vector2(x_range.x, y_left), ground_color, 2.0)
-			## 斜面区（多段折线，从左高到右低）
+			var y_right: float = base_y  ## 右边（高端）
+			## 斜面区（从最左边自然延伸到x_range.y，左低右高）
 			var steps = 20
 			for i in range(steps):
-				var x1 = x_range.x + (x_range.y - x_range.x) * float(i) / float(steps)
-				var x2 = x_range.x + (x_range.y - x_range.x) * float(i + 1) / float(steps)
-				var t1 = (x1 - x_range.x) / (x_range.y - x_range.x)
-				var t2 = (x2 - x_range.x) / (x_range.y - x_range.x)
-				var y1 = y_left + (y_right - y_left) * t1
-				var y2 = y_left + (y_right - y_left) * t2
+				var x1 = ground_x_start + (x_range.y - ground_x_start) * float(i) / float(steps)
+				var x2 = ground_x_start + (x_range.y - ground_x_start) * float(i + 1) / float(steps)
+				var y1 = y_right + (x_range.y - x1) * slope_factor
+				var y2 = y_right + (x_range.y - x2) * slope_factor
 				draw_line(Vector2(x1, y1), Vector2(x2, y2), ground_color, 2.0)
 			## 右边平面区
 			draw_line(Vector2(x_range.y, y_right), Vector2(ground_x_end, y_right), ground_color, 2.0)

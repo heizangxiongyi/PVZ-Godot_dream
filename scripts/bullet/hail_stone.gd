@@ -97,18 +97,15 @@ func get_current_ground_y() -> float:
 	var slope = mgs.all_slopes[0]
 	var x_range = slope.slope_global_pos_x_range
 	var slope_height: float = 122.0
+	var slope_factor: float = slope_height / (x_range.y - x_range.x)  ## 每向右1像素，y减少多少
 	var base_y: float = Global.main_game.zombie_manager.all_zombie_rows[target_lane].zombie_create_position.global_position.y
-	var y_left: float = base_y + slope_height  ## 左边（低端）
 	var y_right: float = base_y  ## 右边（高端）
 
-	if global_position.x < x_range.x:
-		return y_left  ## 左边平面区
-	elif global_position.x > x_range.y:
+	if global_position.x >= x_range.y:
 		return y_right  ## 右边平面区
 	else:
-		## 斜面区，线性插值
-		var t = (global_position.x - x_range.x) / (x_range.y - x_range.x)
-		return y_left + (y_right - y_left) * t
+		## 斜面延伸区（从最左边自然延伸到x_range.y，左低右高）
+		return y_right + (x_range.y - global_position.x) * slope_factor
 
 func _physics_process(delta: float) -> void:
 	if landed:
