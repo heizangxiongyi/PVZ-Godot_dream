@@ -175,6 +175,10 @@ func _physics_process(delta: float) -> void:
 			body.rotation = 0.0
 			landed = true
 			stay_timer = 0.0
+			## 落地后禁用Area2D碰撞检测，避免大量冰雹堆叠时O(n²)碰撞检测导致掉帧
+			if area != null:
+				area.monitoring = false
+				area.monitorable = false
 
 ## 尝试分裂（根据落地次数递减分裂概率）
 func try_split() -> void:
