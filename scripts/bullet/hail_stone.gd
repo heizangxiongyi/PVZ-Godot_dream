@@ -114,22 +114,38 @@ func _physics_process(delta: float) -> void:
 		if stay_timer >= stay_time and not fading:
 			fading = true
 			fade_and_delete()
-		## 有风时，落地的冰雹被风吹着沿地面移动（始终贴着地面，斜面自动平行）
+		## 落地后移动：斜面重力（向左下滑）+ 风力，两者叠加
 		## 淡出期间也继续移动和旋转，边滚边消失
+		var mgs = Global.main_game.main_game_slope
+		var on_slope: bool = false
+		if mgs != null and mgs.all_slopes.size() > 0:
+			var x_range = mgs.all_slopes[0].slope_global_pos_x_range
+			if global_position.x >= x_range.x and global_position.x <= x_range.y:
+				on_slope = true
+
+		## 净水平速度（右为正，左为负）
+		var net_speed: float = 0.0
+
+		## 风力贡献
 		if wind_level > 0 and wind_direction != 0:
 			var wind_speed: float = 2.5 * float(wind_level * wind_level)
-			## 斜面上速度减半
-			var mgs = Global.main_game.main_game_slope
-			if mgs != null and mgs.all_slopes.size() > 0:
-				var x_range = mgs.all_slopes[0].slope_global_pos_x_range
-				if global_position.x >= x_range.x and global_position.x <= x_range.y:
-					wind_speed *= 0.5
-			global_position.x += float(wind_direction) * wind_speed * delta
+			if on_slope:
+				wind_speed *= 0.5  ## 斜面上风力减半
+			net_speed += float(wind_direction) * wind_speed
+
+		## 斜面重力贡献：左低右高，沿斜面向下=向左，恒定31.25
+		if on_slope:
+			net_speed -= 31.25
+
+		## 移动（只要净速度不为0就动，无风在斜面上也会滑）
+		if abs(net_speed) > 0.01:
+			global_position.x += net_speed * delta
 			global_position.x = max(global_position.x, -9.0)
 			## 始终贴着地面（斜面自动平行，平面自动水平）
 			global_position.y = get_current_ground_y()
-			## 滚动效果：移动时自身旋转，方向和风向一致
-			body.rotation += float(wind_direction) * wind_speed * delta * 0.05
+			## 滚动效果：旋转方向和移动方向一致
+			var rot_dir: float = 1.0 if net_speed > 0 else -1.0
+			body.rotation += rot_dir * abs(net_speed) * delta * 0.05
 		return
 
 	## 应用重力（方向可设置，默认竖直向下；风力系统会设置为垂直于发射面板）
