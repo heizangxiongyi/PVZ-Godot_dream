@@ -1107,6 +1107,10 @@ func _cloud_silhouette_process(delta: float) -> void:
 
 ## 生成一朵云。scale_value=-1表示随机大小(1.5~3.0)，否则用指定大小
 func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], target_alpha: float = 0.5) -> void:
+	## 只有白天才生成云，夜晚或昼夜交替中不生成（已在场上的云自然飘走）
+	if _is_night or _is_daynight_toggling:
+		return
+
 	## 如果没传贴图列表，根据当前天气自动选
 	if texture_list.is_empty():
 		match _current_weather:
