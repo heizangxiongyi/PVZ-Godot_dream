@@ -184,6 +184,10 @@ func _input(event: InputEvent) -> void:
 			toggle_wind_left()
 		if event.keycode == KEY_RIGHT:
 			toggle_wind_right()
+		if event.keycode == KEY_UP:
+			_spawn_cloud(3.0)  ## 上键：立马生成3.0倍大云
+		if event.keycode == KEY_DOWN:
+			_spawn_cloud(1.5)  ## 下键：立马生成1.5倍小云
 	## 鼠标滚轮缩放画布（0.25~2.0倍）
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -368,10 +372,13 @@ const CLOUD_TEXTURES_50: Array[String] = [
 	"res://assets/image/particles/黑云2_50%.png",
 	"res://assets/image/particles/黑云3_50%.png",
 ]
-const CLOUD_SPAWN_INTERVAL: float = 5.0  ## 每5秒检查一次是否生成云朵
+const CLOUD_SPAWN_INTERVAL: float = 20.0  ## 每20秒检查一次是否生成云朵
 const CLOUD_SPAWN_CHANCE_SUNNY: float = 0.2  ## 晴天生成概率20%
 const CLOUD_SPAWN_CHANCE_CLOUDY: float = 0.5  ## 多云生成概率50%
+const CLOUD_Y_MIN_DISTANCE: float = 100.0  ## 相邻云朵y位置最小距离
 var _cloud_spawn_timer: float = 0.0
+var _last_cloud_tex_index: int = -1  ## 上次用的贴图索引（-1表示无）
+var _last_cloud_y: float = -1.0  ## 上次云朵的y位置（-1表示无）
 const WEATHER_CONFIG = {
 	WeatherType.NONE:     {"fade_time": 0.0, "color": Color(1, 1, 1, 1),     "has_particles": false},
 	WeatherType.CLOUDY:   {"fade_time": 2.0, "color": Color(0.85, 0.85, 0.9, 1), "has_particles": false},
@@ -1096,22 +1103,54 @@ func _cloud_silhouette_process(delta: float) -> void:
 	if randf() > spawn_chance:
 		return
 
-	## 随机选一张云朵贴图
-	var tex_path: String = texture_list[randi() % texture_list.size()]
+	_spawn_cloud(-1.0, texture_list, target_alpha)
+
+## 生成一朵云。scale_value=-1表示随机大小(1.5~3.0)，否则用指定大小
+func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], target_alpha: float = 0.5) -> void:
+	## 如果没传贴图列表，根据当前天气自动选
+	if texture_list.is_empty():
+		match _current_weather:
+			WeatherType.NONE:
+				texture_list = CLOUD_TEXTURES_75
+				target_alpha = 0.5 / 0.75
+			WeatherType.CLOUDY:
+				texture_list = CLOUD_TEXTURES_50
+				target_alpha = 0.375 / 0.5
+			_:
+				return
+
+	## 随机选一张云朵贴图（排除上次用过的）
+	var available_indices: Array[int] = []
+	for i in texture_list.size():
+		if i != _last_cloud_tex_index:
+			available_indices.append(i)
+	var tex_index: int = available_indices[randi() % available_indices.size()]
+	var tex_path: String = texture_list[tex_index]
 	var tex: Texture2D = load(tex_path)
 	if tex == null:
 		return
+	_last_cloud_tex_index = tex_index
 
 	## 黑云1左右翻转
 	var is_cloud1: bool = "黑云1" in tex_path
 
+	## 随机选y位置（和上次保持最小距离，最多试10次）
+	var pos_y: float = randf_range(100.0, 600.0)
+	for _i in range(10):
+		if _last_cloud_y < 0.0 or abs(pos_y - _last_cloud_y) >= CLOUD_Y_MIN_DISTANCE:
+			break
+		pos_y = randf_range(100.0, 600.0)
+	_last_cloud_y = pos_y
+
 	## 创建云朵节点
 	var cloud = CloudSilhouette.new()
 	add_child(cloud)
-	var pos_y: float = randf_range(100.0, 600.0)  ## 屏幕上半部分随机y
 	var speed: float = randf_range(20.0, 50.0)  ## 随机移动速度
 	cloud.setup(tex, pos_y, speed, is_cloud1)
-	cloud.scale = Vector2(randf_range(0.8, 1.5), randf_range(0.8, 1.5))
+	if scale_value < 0:
+		cloud.scale = Vector2(randf_range(1.5, 3.0), randf_range(1.5, 3.0))
+	else:
+		cloud.scale = Vector2(scale_value, scale_value)
 	cloud.modulate.a = target_alpha
 
 ## 调试用：昼夜切换倒计时显示
