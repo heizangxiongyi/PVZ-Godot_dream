@@ -357,6 +357,21 @@ const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
 const HAIL_STONE_SCENE = preload("res://scenes/bullet/hail_stone.tscn")
 const HAIL_SPAWN_INTERVAL: float = 0.05   ## 每0.05秒生成一颗（20颗/秒）
 const HAIL_DAMAGE: float = 20.0      ## 每颗伤害20
+## 云朵剪影飘过效果
+const CLOUD_TEXTURES_75: Array[String] = [
+	"res://assets/image/particles/黑云1_75%.png",
+	"res://assets/image/particles/黑云2_75%.png",
+	"res://assets/image/particles/黑云3_75%.png",
+]
+const CLOUD_TEXTURES_50: Array[String] = [
+	"res://assets/image/particles/黑云1_50%.png",
+	"res://assets/image/particles/黑云2_50%.png",
+	"res://assets/image/particles/黑云3_50%.png",
+]
+const CLOUD_SPAWN_INTERVAL: float = 5.0  ## 每5秒检查一次是否生成云朵
+const CLOUD_SPAWN_CHANCE_SUNNY: float = 0.2  ## 晴天生成概率20%
+const CLOUD_SPAWN_CHANCE_CLOUDY: float = 0.5  ## 多云生成概率50%
+var _cloud_spawn_timer: float = 0.0
 const WEATHER_CONFIG = {
 	WeatherType.NONE:     {"fade_time": 0.0, "color": Color(1, 1, 1, 1),     "has_particles": false},
 	WeatherType.CLOUDY:   {"fade_time": 2.0, "color": Color(0.85, 0.85, 0.9, 1), "has_particles": false},
@@ -1055,6 +1070,50 @@ func _spawn_hail_bullet() -> void:
 	hail.damage = HAIL_DAMAGE
 	bullets.add_child(hail)
 
+## 云朵剪影飘过效果：晴天75%透明度/低概率，多云50%透明度/高概率，阴天及雨雪冰雹无云
+func _cloud_silhouette_process(delta: float) -> void:
+	_cloud_spawn_timer += delta
+	if _cloud_spawn_timer < CLOUD_SPAWN_INTERVAL:
+		return
+	_cloud_spawn_timer = 0.0
+
+	## 根据天气决定是否生成云朵及使用哪套贴图
+	var texture_list: Array[String] = []
+	var spawn_chance: float = 0.0
+	var target_alpha: float = 1.0
+	match _current_weather:
+		WeatherType.NONE:
+			texture_list = CLOUD_TEXTURES_75
+			spawn_chance = CLOUD_SPAWN_CHANCE_SUNNY
+			target_alpha = 0.5 / 0.75  ## 贴图75% → 最终50%
+		WeatherType.CLOUDY:
+			texture_list = CLOUD_TEXTURES_50
+			spawn_chance = CLOUD_SPAWN_CHANCE_CLOUDY
+			target_alpha = 0.375 / 0.5  ## 贴图50% → 最终37.5%
+		_:
+			return  ## 阴天/雨/雪/冰雹不生成云朵
+
+	if randf() > spawn_chance:
+		return
+
+	## 随机选一张云朵贴图
+	var tex_path: String = texture_list[randi() % texture_list.size()]
+	var tex: Texture2D = load(tex_path)
+	if tex == null:
+		return
+
+	## 黑云1左右翻转
+	var is_cloud1: bool = "黑云1" in tex_path
+
+	## 创建云朵节点
+	var cloud = CloudSilhouette.new()
+	add_child(cloud)
+	var pos_y: float = randf_range(100.0, 600.0)  ## 屏幕上半部分随机y
+	var speed: float = randf_range(20.0, 50.0)  ## 随机移动速度
+	cloud.setup(tex, pos_y, speed, is_cloud1)
+	cloud.scale = Vector2(randf_range(0.8, 1.5), randf_range(0.8, 1.5))
+	cloud.modulate.a = target_alpha
+
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
 func _show_day_night_countdown(duration: float, text: String) -> void:
@@ -1620,6 +1679,9 @@ func update_level_state_data_multi_round_data(is_have_multi_round_data:=true):
 
 ## 调试：第三行第五列格子中心画蓝色圆 + 发射面 + 垂线
 func _draw() -> void:
+	## 云朵y范围辅助线：y=100 和 y=600
+	draw_line(Vector2(0, 100), Vector2(1200, 100), Color(0, 0, 0, 0.8), 2.0)
+	draw_line(Vector2(0, 600), Vector2(1200, 600), Color(0, 0, 0, 0.8), 2.0)
 	var center = _get_wind_rotate_center()
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
@@ -1756,6 +1818,8 @@ func _process(_delta: float) -> void:
 	_update_wind_debug_label()
 	## 冰雹（F5物理冰雹雨）
 	_hail_sky_process(_delta)
+	## 云朵剪影飘过效果
+	_cloud_silhouette_process(_delta)
 	## 鼠标灯光：仅雪天/冰雹天气 且 鼠标空载时显示，拿了道具/植物时隐藏
 	if _mouse_highlight != null:
 		var is_hand_empty: bool = (hand_manager.curr_hm_status == HandManager.E_HandManagerStatus.Null)
