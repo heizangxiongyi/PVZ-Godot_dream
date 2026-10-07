@@ -1722,9 +1722,6 @@ func update_level_state_data_multi_round_data(is_have_multi_round_data:=true):
 
 ## 调试：第三行第五列格子中心画蓝色圆 + 发射面 + 垂线
 func _draw() -> void:
-	## 云朵y范围辅助线：y=100 和 y=600
-	draw_line(Vector2(0, 100), Vector2(1200, 100), Color(0, 0, 0, 0.8), 2.0)
-	draw_line(Vector2(0, 600), Vector2(1200, 600), Color(0, 0, 0, 0.8), 2.0)
 	var center = _get_wind_rotate_center()
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))

@@ -19,7 +19,7 @@ func setup(texture: Texture2D, pos_y: float, speed: float, flip_h: bool = false)
 		add_child(_sprite)
 	_sprite.texture = texture
 	_sprite.flip_h = flip_h
-	global_position = Vector2(-texture.get_width() * 0.5, pos_y)
+	global_position = Vector2(-500.0, pos_y)
 
 func _process(delta: float) -> void:
 	global_position.x += move_speed * delta
