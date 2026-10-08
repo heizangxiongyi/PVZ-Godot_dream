@@ -350,6 +350,9 @@ func _glove_place(target_cell:PlantCell) -> bool:
 	if is_instance_valid(glove_plant) and glove_plant is Plant000Base:
 		Global.main_game.refresh_plant_sleep(glove_plant)
 	_glove_clear_carried()
+	## 立即刷新所有卡片状态（玉米加农炮等紫卡的亮暗判定）
+	if is_instance_valid(Global.main_game) and is_instance_valid(Global.main_game.card_manager):
+		Global.main_game.card_manager.refresh_all_cards_state()
 	return true
 
 ## 取消拿起，恢复植物显示

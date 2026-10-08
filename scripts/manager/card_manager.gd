@@ -205,6 +205,22 @@ func card_use_end(card:Card):
 		curr_temp_cards.erase(card)
 		card.queue_free()
 
+## 刷新所有卡片的可点击状态（手套移动植物后调用，立即更新紫卡亮暗）
+func refresh_all_cards_state() -> void:
+	match self.card_mode:
+		ResourceLevelData.E_CardMode.Norm:
+			if is_instance_valid(card_slot_battle):
+				for card in card_slot_battle.curr_cards:
+					if is_instance_valid(card):
+						card.judge_card_ready()
+		ResourceLevelData.E_CardMode.Coin:
+			if is_instance_valid(card_slot_battle_coin):
+				for card in card_slot_battle_coin.curr_cards:
+					if is_instance_valid(card):
+						card.judge_card_ready()
+		_:
+			pass
+
 #endregion
 
 #region 存档
