@@ -1,9 +1,17 @@
 extends Zombie000Base
 class_name Zombie022Ladder
 
+## 梯子贴图
+const TEXTURE_LADDER_NORMAL := preload("res://assets/reanim/Zombie_ladder_1.png")
+const TEXTURE_LADDER_DAMAGE1 := preload("res://assets/reanim/Zombie_ladder_1_damage1.png")
+const TEXTURE_LADDER_DAMAGE2 := preload("res://assets/reanim/Zombie_ladder_1_damage2.png")
+
 ## 当前可以被搭梯子的植物
 var plant_ladder:Plant000Base
 @onready var zombie_ladder_1: Sprite2D = $Body/BodyCorrect/Ladder/Zombie_ladder_1
+@onready var iron_ladder_sprite: Sprite2D = $Body/BodyCorrect/IronNode/Zombie_ladder_1
+## 当前应该显示的梯子贴图（每帧强制覆盖动画设置）
+var current_ladder_texture:Texture2D = TEXTURE_LADDER_NORMAL
 
 @export_group("动画")
 @export var is_place_ladder:bool=false
@@ -15,8 +23,34 @@ var plant_ladder:Plant000Base
 func ready_norm_signal_connect():
 	super()
 	hp_component.signal_armor2_death.connect(drop_ladder)
+	hp_component.signal_hp_armor2_loss.connect(_on_armor2_hp_loss)
 	attack_component = attack_component as AttackComponentZombieLadder
 	attack_component.signal_ladder.connect(start_ladder)
+
+## 防具血量变化，切换梯子破损贴图
+func _on_armor2_hp_loss(curr_hp_armor2:int, curr_hp:int, is_no_drop:bool):
+	if is_drop_ladder:
+		return
+	var max_hp:float = hp_component.max_hp_armor2
+	if max_hp <= 0:
+		return
+	var ratio:float = float(curr_hp_armor2) / max_hp
+	if ratio > 0.66:
+		current_ladder_texture = TEXTURE_LADDER_NORMAL
+	elif ratio > 0.33:
+		current_ladder_texture = TEXTURE_LADDER_DAMAGE1
+	else:
+		current_ladder_texture = TEXTURE_LADDER_DAMAGE2
+
+## 每帧强制设置梯子贴图，覆盖动画系统的设置
+func _process(delta:float):
+	if not is_drop_ladder:
+		call_deferred("_apply_ladder_texture")
+
+func _apply_ladder_texture():
+	zombie_ladder_1.texture = current_ladder_texture
+	if is_instance_valid(iron_ladder_sprite):
+		iron_ladder_sprite.texture = current_ladder_texture
 
 ## 梯子掉落
 func drop_ladder():
