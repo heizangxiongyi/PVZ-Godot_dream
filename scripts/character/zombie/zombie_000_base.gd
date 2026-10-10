@@ -345,6 +345,10 @@ func character_death():
 	hurt_box_component.disable_component(ComponentNormBase.E_IsEnableFactor.Death)
 	swim_box_component._on_owner_is_death()
 	#attack_component.queue_free()
+	## 死亡时隐藏调试用的蓝色矩形
+	var debug_rect = get_node_or_null("Body/BodyCorrect/DebugBlueRect")
+	if debug_rect:
+		debug_rect.visible = false
 
 ## 僵尸死亡后逐渐透明，最后删除节点
 func _fade_and_remove():

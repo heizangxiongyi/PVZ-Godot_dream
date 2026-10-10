@@ -24,6 +24,10 @@ func drop_ladder():
 	attack_component = attack_component as AttackComponentZombieLadder
 	attack_component.is_can_ladder = false
 	attack_component.update_is_attack_factors(true, AttackComponentBase.E_IsAttackFactors.Anim)
+	## 梯子掉了，隐藏蓝色矩形
+	var debug_rect = get_node_or_null("Body/BodyCorrect/DebugBlueRect")
+	if debug_rect:
+		debug_rect.visible = false
 
 	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsAnimGap)
 	await get_tree().create_timer(0.2, false).timeout
@@ -43,6 +47,10 @@ func ladder_once():
 	if is_instance_valid(plant_ladder) and not plant_ladder.plant_cell.ladder and not is_drop_ladder:
 		plant_ladder.plant_cell.be_ladder()
 		hp_component.Hp_loss(hp_component.curr_hp_armor2, Global.AttackMode.Norm, false, false, false)
+		## 梯子放下了，隐藏蓝色矩形
+		var debug_rect = get_node_or_null("Body/BodyCorrect/DebugBlueRect")
+		if debug_rect:
+			debug_rect.visible = false
 	else:
 		is_fail_ladder = true
 		is_place_ladder = false
