@@ -50,6 +50,9 @@ size = Vector2(48, 5)
 radius = 20.0
 height = 100.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_screendoor_debug"]
+size = Vector2(46, 85)
+
 [node name="Zombie007Screendoor" node_paths=PackedStringArray("iron_node") instance=ExtResource("1_qj1pj")]
 zombie_type = 7
 iron_type = 2
@@ -231,6 +234,21 @@ position = Vector2(-22.999998, -47.99999)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("3_0pwdr")
 centered = false
+
+[node name="DebugBlueRect" type="Polygon2D" parent="Body/BodyCorrect" index="26"]
+position = Vector2(18, 77)
+polygon = PackedVector2Array(-23, -42.5, 23, -42.5, 23, 42.5, -23, 42.5)
+color = Color(0, 0, 1, 0.4)
+
+[node name="DebugArea" type="Area2D" parent="Body/BodyCorrect/DebugBlueRect" index="0"]
+collision_layer = 512
+collision_mask = 0
+monitoring = true
+monitorable = true
+groups = ["debug_blue_rect"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body/BodyCorrect/DebugBlueRect/DebugArea" index="0"]
+shape = SubResource("RectangleShape2D_screendoor_debug")
 
 [node name="Anim_head1" parent="Body/NodeDrop/Node2D_Head_Drop/Head_Drop" index="0"]
 scale = Vector2(0.788886, 0.778795)

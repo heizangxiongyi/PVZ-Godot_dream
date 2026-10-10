@@ -58,6 +58,15 @@ func set_next_point(delta):
 
 ## 子弹与敌人碰撞
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
+	## 调试：进入蓝色矩形区域时闪红0.1秒
+	if area.name == "DebugArea":
+		var rect = area.get_parent() as Polygon2D
+		if rect:
+			var tween = create_tween()
+			tween.tween_property(rect, "color", Color(1, 0, 0, 0.6), 0.01)
+			tween.tween_interval(0.08)
+			tween.tween_property(rect, "color", Color(0, 0, 1, 0.4), 0.01)
+		return
 	## 子弹还有攻击次数
 	if max_attack_num != -1 and curr_attack_num < max_attack_num:
 		if area.owner == target_enemy:
