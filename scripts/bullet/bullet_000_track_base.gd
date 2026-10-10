@@ -9,6 +9,8 @@ var current_time:float = 0
 var next_point:Vector2
 ## 全局检测组件
 var detect_component_global:DetectComponentGlobal
+## 调试：子弹是否穿过了铁网门蓝色矩形
+var has_passed_screendoor:bool = false
 
 ## 最终位置修正,目标位置为本体位置,本体与body有偏移
 @export var target_pos_correct:Vector2 = Vector2(0, -40)
@@ -58,11 +60,13 @@ func set_next_point(delta):
 
 ## 子弹与敌人碰撞
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
-	## 调试：进入蓝色矩形区域时闪红0.1秒
-	if area.name == "DebugArea":
+	## 调试：进入蓝色矩形区域时闪红0.1秒，并标记穿过铁网门（每颗子弹只触发一次）
+	if area.name == "DebugArea" and not has_passed_screendoor:
+		has_passed_screendoor = true
 		var rect = area.get_parent() as Polygon2D
 		if rect:
-			var tween = create_tween()
+			## tween创建在矩形节点上，避免子弹销毁后tween中断
+			var tween = rect.create_tween()
 			tween.tween_property(rect, "color", Color(1, 0, 0, 0.6), 0.01)
 			tween.tween_interval(0.08)
 			tween.tween_property(rect, "color", Color(0, 0, 1, 0.4), 0.01)
@@ -75,3 +79,17 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 	if max_attack_num == -1:
 		if area.owner == target_enemy:
 			attack_once(target_enemy)
+
+## 对僵尸敌人造成伤害，跟踪子弹重写：针对铁网门僵尸用是否穿过矩形判断前后方
+func _attack_zombie(zombie: Zombie000Base):
+	## 只针对铁网门僵尸做特殊判断
+	if zombie.zombie_type == Global.ZombieType.Z007ScreenDoor:
+		if has_passed_screendoor:
+			## 穿过了蓝色矩形 → 从前方打来 → Norm伤害先打防具
+			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, trigger_be_attack_sfx)
+		else:
+			## 没穿过蓝色矩形 → 从后方打来 → Real伤害直接打本体
+			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Real, true, trigger_be_attack_sfx)
+	else:
+		## 其他僵尸保持原逻辑
+		zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx)
