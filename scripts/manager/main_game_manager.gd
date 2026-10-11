@@ -267,10 +267,7 @@ func toggle_day_night() -> void:
 		return
 	## 5秒中间点：切换游戏逻辑（天降阳光、蘑菇睡眠），不碰覆盖层状态
 	_is_night = not _is_night
-	if _is_night:
-		day_suns_manager.pause_day_sun()
-	else:
-		day_suns_manager.start_day_sun()
+	_update_day_sun_by_weather()
 	_refresh_all_mushroom_sleep()
 	## 第二段：5→10秒，渐变到目标值
 	var tween2 = create_tween()
@@ -500,6 +497,19 @@ func _switch_rain_level() -> void:
 		_is_weather_toggling = false
 		return
 	_is_weather_toggling = false
+	## 雨量变化后更新天降阳光状态（中雨/大雨白天也暂停）
+	_update_day_sun_by_weather()
+
+## 根据昼夜和天气更新天降阳光状态
+## 规则：夜晚暂停；白天时中雨(3)/大雨(4)暂停，其他天气恢复
+func _update_day_sun_by_weather() -> void:
+	if _is_night:
+		day_suns_manager.pause_day_sun()
+		return
+	if _current_weather == WeatherType.RAIN and _rain_level >= 3:
+		day_suns_manager.pause_day_sun()
+	else:
+		day_suns_manager.start_day_sun()
 
 ## 获取雪量等级对应的粒子密度（amount_ratio）
 func _get_snow_amount_ratio(level: int) -> float:
@@ -984,6 +994,8 @@ func _run_weather_change(target: WeatherType) -> void:
 	else:
 		await _weather_transition(_current_weather, target)
 	_is_weather_toggling = false
+	## 天气切换完成后更新天降阳光状态（中雨/大雨白天也暂停）
+	_update_day_sun_by_weather()
 
 ## F2 多云/阴天循环：晴天/雨/雪→多云，多云→阴天，阴天→晴天
 func toggle_cloudy_cycle() -> void:
