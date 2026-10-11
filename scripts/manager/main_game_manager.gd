@@ -372,9 +372,8 @@ const CLOUD_TEXTURES_50: Array[String] = [
 	"res://assets/image/particles/黑云2_50%.png",
 	"res://assets/image/particles/黑云3_50%.png",
 ]
-const CLOUD_SPAWN_INTERVAL: float = 20.0  ## 每20秒检查一次是否生成云朵
-const CLOUD_SPAWN_CHANCE_SUNNY: float = 0.2  ## 晴天生成概率20%
-const CLOUD_SPAWN_CHANCE_CLOUDY: float = 0.5  ## 多云生成概率50%
+const CLOUD_SPAWN_INTERVAL_SUNNY: float = 100.0  ## 晴天每100秒生成一朵
+const CLOUD_SPAWN_INTERVAL_CLOUDY: float = 40.0  ## 多云每40秒生成一朵
 const CLOUD_Y_MIN_DISTANCE: float = 100.0  ## 相邻云朵y位置最小距离
 var _cloud_spawn_timer: float = 0.0
 var _last_cloud_tex_index: int = -1  ## 上次用的贴图索引（-1表示无）
@@ -1077,31 +1076,29 @@ func _spawn_hail_bullet() -> void:
 	hail.damage = HAIL_DAMAGE
 	bullets.add_child(hail)
 
-## 云朵剪影飘过效果：晴天75%透明度/低概率，多云50%透明度/高概率，阴天及雨雪冰雹无云
+## 云朵剪影飘过效果：晴天每100秒一朵，多云每40秒一朵，阴天及雨雪冰雹无云
 func _cloud_silhouette_process(delta: float) -> void:
-	_cloud_spawn_timer += delta
-	if _cloud_spawn_timer < CLOUD_SPAWN_INTERVAL:
-		return
-	_cloud_spawn_timer = 0.0
-
-	## 根据天气决定是否生成云朵及使用哪套贴图
+	## 根据天气决定生成间隔
+	var interval: float = 0.0
 	var texture_list: Array[String] = []
-	var spawn_chance: float = 0.0
 	var target_alpha: float = 1.0
 	match _current_weather:
 		WeatherType.NONE:
+			interval = CLOUD_SPAWN_INTERVAL_SUNNY
 			texture_list = CLOUD_TEXTURES_75
-			spawn_chance = CLOUD_SPAWN_CHANCE_SUNNY
 			target_alpha = 0.4 / 0.75  ## 贴图75% → 最终40%
 		WeatherType.CLOUDY:
+			interval = CLOUD_SPAWN_INTERVAL_CLOUDY
 			texture_list = CLOUD_TEXTURES_50
-			spawn_chance = CLOUD_SPAWN_CHANCE_CLOUDY
 			target_alpha = 0.2 / 0.5  ## 贴图50% × modulate(0.2/0.5=0.4) = 最终20%
 		_:
+			_cloud_spawn_timer = 0.0
 			return  ## 阴天/雨/雪/冰雹不生成云朵
 
-	if randf() > spawn_chance:
+	_cloud_spawn_timer += delta
+	if _cloud_spawn_timer < interval:
 		return
+	_cloud_spawn_timer = 0.0
 
 	_spawn_cloud(-1.0, texture_list, target_alpha)
 
@@ -1149,7 +1146,7 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	## 创建云朵节点
 	var cloud = CloudSilhouette.new()
 	add_child(cloud)
-	var speed: float = randf_range(20.0, 50.0)  ## 随机移动速度
+	var speed: float = 35.0  ## 固定移动速度
 	cloud.setup(tex, pos_y, speed, is_cloud1)
 	if scale_value < 0:
 		var s: float = randf_range(2.0, 3.0)
