@@ -187,7 +187,7 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_UP:
 			_spawn_cloud(3.0)  ## 上键：立马生成3.0倍大云
 		if event.keycode == KEY_DOWN:
-			_spawn_cloud(1.5)  ## 下键：立马生成1.5倍小云
+			_spawn_cloud(2.0)  ## 下键：立马生成2.0倍云
 	## 鼠标滚轮缩放画布（0.25~2.0倍）
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -1092,11 +1092,11 @@ func _cloud_silhouette_process(delta: float) -> void:
 		WeatherType.NONE:
 			texture_list = CLOUD_TEXTURES_75
 			spawn_chance = CLOUD_SPAWN_CHANCE_SUNNY
-			target_alpha = 0.5 / 0.75  ## 贴图75% → 最终50%
+			target_alpha = 0.4 / 0.75  ## 贴图75% → 最终40%
 		WeatherType.CLOUDY:
 			texture_list = CLOUD_TEXTURES_50
 			spawn_chance = CLOUD_SPAWN_CHANCE_CLOUDY
-			target_alpha = 0.375 / 0.5  ## 贴图50% → 最终37.5%
+			target_alpha = 0.2 / 0.5  ## 贴图50% × modulate(0.2/0.5=0.4) = 最终20%
 		_:
 			return  ## 阴天/雨/雪/冰雹不生成云朵
 
@@ -1116,10 +1116,10 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 		match _current_weather:
 			WeatherType.NONE:
 				texture_list = CLOUD_TEXTURES_75
-				target_alpha = 0.5 / 0.75
+				target_alpha = 0.4 / 0.75
 			WeatherType.CLOUDY:
 				texture_list = CLOUD_TEXTURES_50
-				target_alpha = 0.375 / 0.5
+				target_alpha = 0.3 / 0.5
 			_:
 				return
 
@@ -1139,11 +1139,11 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	var is_cloud1: bool = "黑云1" in tex_path
 
 	## 随机选y位置（和上次保持最小距离，最多试10次）
-	var pos_y: float = randf_range(100.0, 600.0)
+	var pos_y: float = randf_range(100.0, 500.0)
 	for _i in range(10):
 		if _last_cloud_y < 0.0 or abs(pos_y - _last_cloud_y) >= CLOUD_Y_MIN_DISTANCE:
 			break
-		pos_y = randf_range(100.0, 600.0)
+		pos_y = randf_range(100.0, 500.0)
 	_last_cloud_y = pos_y
 
 	## 创建云朵节点
@@ -1152,7 +1152,8 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	var speed: float = randf_range(20.0, 50.0)  ## 随机移动速度
 	cloud.setup(tex, pos_y, speed, is_cloud1)
 	if scale_value < 0:
-		cloud.scale = Vector2(randf_range(1.5, 3.0), randf_range(1.5, 3.0))
+		var s: float = randf_range(2.0, 3.0)
+		cloud.scale = Vector2(s, s)
 	else:
 		cloud.scale = Vector2(scale_value, scale_value)
 	cloud.modulate.a = target_alpha
