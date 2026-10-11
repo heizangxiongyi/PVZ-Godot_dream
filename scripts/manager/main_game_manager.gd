@@ -1076,8 +1076,13 @@ func _spawn_hail_bullet() -> void:
 	hail.damage = HAIL_DAMAGE
 	bullets.add_child(hail)
 
-## 云朵剪影飘过效果：晴天每100秒一朵，多云每40秒一朵，阴天及雨雪冰雹无云
+## 云朵剪影飘过效果：晴天每100秒一朵，多云每40秒一朵，阴天及雨雪冰雹无云，9级以上大风无云
 func _cloud_silhouette_process(delta: float) -> void:
+	## 9级及以上大风不生成云朵
+	if _wind_level >= 9:
+		_cloud_spawn_timer = 0.0
+		return
+
 	## 根据天气决定生成间隔
 	var interval: float = 0.0
 	var texture_list: Array[String] = []
@@ -1104,6 +1109,9 @@ func _cloud_silhouette_process(delta: float) -> void:
 
 ## 生成一朵云。scale_value=-1表示随机大小(1.5~3.0)，否则用指定大小
 func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], target_alpha: float = 0.5) -> void:
+	## 9级及以上大风不生成云朵（手动也不行）
+	if _wind_level >= 9:
+		return
 	## 只有白天才生成云，夜晚或昼夜交替中不生成（已在场上的云自然飘走）
 	if _is_night or _is_daynight_toggling:
 		return
@@ -1146,7 +1154,12 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	## 创建云朵节点
 	var cloud = CloudSilhouette.new()
 	add_child(cloud)
-	var speed: float = 35.0  ## 固定移动速度
+	## 根据风力等级决定云朵速度：无风~5级=35，6级=50，7级=75，8级=100
+	var speed: float = 35.0
+	match _wind_level:
+		6: speed = 50.0
+		7: speed = 75.0
+		8: speed = 100.0
 	## 根据风向决定云朵方向：无风或右风从左向右，左风从右向左
 	var cloud_dir: int = 1 if _wind_direction >= 0 else -1
 	cloud.setup(tex, pos_y, speed, is_cloud1, cloud_dir)
