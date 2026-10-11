@@ -378,6 +378,7 @@ const CLOUD_Y_MIN_DISTANCE: float = 100.0  ## 相邻云朵y位置最小距离
 var _cloud_spawn_timer: float = 0.0
 var _last_cloud_tex_index: int = -1  ## 上次用的贴图索引（-1表示无）
 var _last_cloud_y: float = -1.0  ## 上次云朵的y位置（-1表示无）
+var _active_clouds: Array[CloudSilhouette] = []  ## 场上所有云朵，用于风力变化时实时更新
 const WEATHER_CONFIG = {
 	WeatherType.NONE:     {"fade_time": 0.0, "color": Color(1, 1, 1, 1),     "has_particles": false},
 	WeatherType.CLOUDY:   {"fade_time": 2.0, "color": Color(0.85, 0.85, 0.9, 1), "has_particles": false},
@@ -748,6 +749,7 @@ func toggle_wind_left() -> void:
 			_wind_level = 0
 			_wind_direction = 0
 	_apply_wind_to_particles()
+	_update_all_clouds_wind()
 
 ## 右方向键：右风12级循环（无→1→...→12→无），按反方向则直接切左风1级
 func toggle_wind_right() -> void:
@@ -761,6 +763,7 @@ func toggle_wind_right() -> void:
 			_wind_level = 0
 			_wind_direction = 0
 	_apply_wind_to_particles()
+	_update_all_clouds_wind()
 
 ## 更新风力调试标签文字（左上角黄色）
 func _update_wind_debug_label() -> void:
@@ -1169,6 +1172,25 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	else:
 		cloud.scale = Vector2(scale_value, scale_value)
 	cloud.modulate.a = target_alpha
+	## 加入活跃云朵列表，销毁时自动移除
+	_active_clouds.append(cloud)
+	cloud.tree_exited.connect(_on_cloud_exited.bind(cloud))
+
+## 云朵销毁时从列表移除
+func _on_cloud_exited(cloud: CloudSilhouette) -> void:
+	_active_clouds.erase(cloud)
+
+## 风力变化时，更新场上所有云朵的方向、速度和翻转
+func _update_all_clouds_wind() -> void:
+	var speed: float = 35.0
+	match _wind_level:
+		6: speed = 50.0
+		7: speed = 75.0
+		8: speed = 100.0
+	var cloud_dir: int = 1 if _wind_direction >= 0 else -1
+	for cloud in _active_clouds:
+		if is_instance_valid(cloud):
+			cloud.update_wind(cloud_dir, speed)
 
 ## 调试用：昼夜切换倒计时显示
 var _countdown_label: Label = null
