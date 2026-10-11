@@ -538,7 +538,7 @@ func _init_wind_line_particles() -> void:
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	mat.emission_box_extents = Vector3(783, 300, 0)  ## x:-500~1066, y:0~600，左边延伸到屏幕外
 	mat.direction = Vector3(1, 0, 0)  ## 从左到右
-	mat.spread = 3.0  ## 轻微角度随机，模拟风线飘动
+	mat.spread = 0.0  ## 无角度扩散，风线完全水平
 	mat.initial_velocity_min = 600.0
 	mat.initial_velocity_max = 1200.0
 	mat.scale_min = 1.0
