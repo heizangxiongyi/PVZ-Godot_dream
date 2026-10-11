@@ -278,14 +278,17 @@ func _level_has_water() -> bool:
 		or game_para.game_BG == ResourceLevelData.GameBg.Fog
 
 ## 退选前置卡牌后，自动退选依赖它的卡牌（咖啡豆→蘑菇，水盆→水生植物）
+## 注意：如果卡槽里还有同类型卡牌（包括模仿者版本），则不退选依赖卡牌
 func _auto_remove_dependent_cards(removed_type: Global.PlantType):
 	var dependent_types: Array[Global.PlantType] = []
-	## 咖啡豆退选后，白天关卡的蘑菇都要退选
+	## 咖啡豆退选后，检查是否还有咖啡豆（正常或模仿者），没有才退选白天关卡的蘑菇
 	if removed_type == Global.PlantType.P036CoffeeBean and game_para.is_day:
-		dependent_types = MUSHROOM_TYPES.duplicate()
-	## 水盆退选后，没有水的关卡，需要水盆的水生植物都要退选
+		if not _is_plant_choosed(Global.PlantType.P036CoffeeBean):
+			dependent_types = MUSHROOM_TYPES.duplicate()
+	## 水盆退选后，检查是否还有水盆（正常或模仿者），没有才退选无水关卡的水生植物
 	elif removed_type == Global.PlantType.P063WaterBasin and not _level_has_water():
-		dependent_types = WATER_BASIN_REQUIRED_TYPES.duplicate()
+		if not _is_plant_choosed(Global.PlantType.P063WaterBasin):
+			dependent_types = WATER_BASIN_REQUIRED_TYPES.duplicate()
 
 	if dependent_types.is_empty():
 		return
