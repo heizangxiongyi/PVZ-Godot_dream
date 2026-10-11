@@ -1,9 +1,11 @@
 extends Node2D
 class_name CloudSilhouette
 
-## 云朵剪影：从左到右飘过，移出屏幕后自动销毁
+## 云朵剪影：随风向飘过，移出屏幕后自动销毁
 @export var move_speed: float = 30.0  ## 移动速度（像素/秒）
-@export var destroy_x: float = 1200.0  ## 超过这个x坐标后销毁
+@export var move_direction: int = 1  ## 1=从左向右，-1=从右向左
+@export var destroy_x_right: float = 1200.0  ## 向右移动时超过这个x销毁
+@export var destroy_x_left: float = -500.0  ## 向左移动时低于这个x销毁
 
 var _sprite: Sprite2D
 
@@ -12,16 +14,23 @@ func _ready() -> void:
 	add_child(_sprite)
 	z_index = 1000  ## 在植物上方
 
-func setup(texture: Texture2D, pos_y: float, speed: float, flip_h: bool = false) -> void:
+func setup(texture: Texture2D, pos_y: float, speed: float, flip_h: bool = false, direction: int = 1) -> void:
 	move_speed = speed
+	move_direction = direction
 	if _sprite == null:
 		_sprite = Sprite2D.new()
 		add_child(_sprite)
 	_sprite.texture = texture
-	_sprite.flip_h = flip_h
-	global_position = Vector2(-400.0, pos_y)
+	## 从右往左走时，贴图左右翻转
+	_sprite.flip_h = flip_h if direction == 1 else not flip_h
+	if direction == 1:
+		global_position = Vector2(-400.0, pos_y)
+	else:
+		global_position = Vector2(1166.0, pos_y)
 
 func _process(delta: float) -> void:
-	global_position.x += move_speed * delta
-	if global_position.x > destroy_x:
+	global_position.x += move_speed * move_direction * delta
+	if move_direction == 1 and global_position.x > destroy_x_right:
+		queue_free()
+	elif move_direction == -1 and global_position.x < destroy_x_left:
 		queue_free()

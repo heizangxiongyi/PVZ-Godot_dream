@@ -1147,7 +1147,9 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	var cloud = CloudSilhouette.new()
 	add_child(cloud)
 	var speed: float = 35.0  ## 固定移动速度
-	cloud.setup(tex, pos_y, speed, is_cloud1)
+	## 根据风向决定云朵方向：无风或右风从左向右，左风从右向左
+	var cloud_dir: int = 1 if _wind_direction >= 0 else -1
+	cloud.setup(tex, pos_y, speed, is_cloud1, cloud_dir)
 	if scale_value < 0:
 		var s: float = randf_range(2.0, 3.0)
 		cloud.scale = Vector2(s, s)
