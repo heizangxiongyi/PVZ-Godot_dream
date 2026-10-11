@@ -366,7 +366,7 @@ func jalapeno_bomb_lane_zombie(lane:int):
 			zombie.be_bomb(1800, true)
 
 ## 三叶草吹走空中僵尸
-func blover_blow_away_in_sky_zombie():
+func blover_blow_away_in_sky_zombie(_blover_pos: Vector2 = Vector2.ZERO):
 	for zombie_row:Array in all_zombies_2d:
 		if zombie_row.is_empty():
 			continue

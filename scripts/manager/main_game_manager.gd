@@ -357,6 +357,19 @@ const SNOW_TEXTURE = preload("res://assets/image/particles/snow_dot.png")
 ## 冰雹（F5物理冰雹雨）
 const HAIL_STONE_SCENE = preload("res://scenes/bullet/hail_stone.tscn")
 const HAIL_SPAWN_INTERVAL: float = 0.05   ## 每0.05秒生成一颗（20颗/秒）
+## 三叶草风线特效
+const WIND_LINE_TEXTURE = preload("res://assets/image/particles/wind_line.png")
+const WIND_LINE_DURATION: float = 1.5  ## 风线持续时间（秒）
+var _wind_line_particles: GPUParticles2D = null
+var _wind_line_timer: float = 0.0
+## 三叶草风环特效
+const WIND_RING_TEXTURE = preload("res://assets/image/particles/wind_ring_v2.png")
+var _wind_ring_node: Sprite2D = null
+var _wind_ring_timer: float = 0.0
+const WIND_RING_ROTATE_SPEED: float = 12.0  ## 旋转速度（弧度/秒，约2圈/秒）
+const WIND_RING_TOTAL: float = 2.167  ## 风环总存在时间（0.833秒创建→3.0秒消失）
+const WIND_RING_FADE: float = 1.0  ## 最后1秒渐隐（对应三叶草2.0秒死亡后开始淡出）
+const WIND_RING_ALPHA: float = 0.8  ## 风环基础透明度
 const HAIL_DAMAGE: float = 20.0      ## 每颗伤害20
 ## 云朵剪影飘过效果
 const CLOUD_TEXTURES_75: Array[String] = [
@@ -510,6 +523,75 @@ func _update_day_sun_by_weather() -> void:
 		day_suns_manager.pause_day_sun()
 	else:
 		day_suns_manager.start_day_sun()
+
+## 初始化三叶草风线粒子（全屏随机散布，从左到右）
+func _init_wind_line_particles() -> void:
+	_wind_line_particles = GPUParticles2D.new()
+	_wind_line_particles.name = "WindLineParticles"
+	_wind_line_particles.amount = 80
+	_wind_line_particles.lifetime = 0.8
+	_wind_line_particles.preprocess = 0.0
+	_wind_line_particles.emitting = false
+	_wind_line_particles.texture = WIND_LINE_TEXTURE
+
+	var mat = ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mat.emission_box_extents = Vector3(783, 300, 0)  ## x:-500~1066, y:0~600，左边延伸到屏幕外
+	mat.direction = Vector3(1, 0, 0)  ## 从左到右
+	mat.spread = 3.0  ## 轻微角度随机，模拟风线飘动
+	mat.initial_velocity_min = 600.0
+	mat.initial_velocity_max = 1200.0
+	mat.scale_min = 1.0
+	mat.scale_max = 2.0
+	mat.color = Color(1, 1, 1, 0.4)  ## 半透明白色
+	mat.gravity = Vector3(0, 0, 0)  ## 无风的重力
+	_wind_line_particles.process_material = mat
+
+	add_child(_wind_line_particles)
+	_wind_line_particles.position = Vector2(283, 300)  ## 发射区域中心左移，x:-500~1066 覆盖全屏+左侧外延
+	_wind_line_particles.z_index = 900  ## 在植物上方，云朵下方
+
+## 三叶草释放技能时触发风线+风环特效
+func _on_blover_wind_effect(blover_pos: Vector2 = Vector2.ZERO) -> void:
+	if _wind_line_particles != null:
+		_wind_line_particles.emitting = true
+		_wind_line_timer = WIND_LINE_DURATION
+	## 创建风环（固定在三叶草格子中心，快速旋转，1.5秒后消失）
+	_spawn_wind_ring(blover_pos)
+
+## 在指定位置创建风环特效
+func _spawn_wind_ring(pos: Vector2) -> void:
+	## 如果已有风环，先移除
+	if _wind_ring_node != null and is_instance_valid(_wind_ring_node):
+		_wind_ring_node.queue_free()
+	_wind_ring_node = Sprite2D.new()
+	_wind_ring_node.texture = WIND_RING_TEXTURE
+	_wind_ring_node.position = pos + Vector2(10, -40)  ## 上移40，右移10
+	_wind_ring_node.scale = Vector2(1.2, 1.2)
+	_wind_ring_node.modulate = Color(1, 1, 1, WIND_RING_ALPHA)
+	_wind_ring_node.z_index = -1  ## 在三叶草(z_index=0)下方，风环从植物背后透出
+	add_child(_wind_ring_node)
+	_wind_ring_timer = WIND_RING_TOTAL
+
+## 风环特效每帧更新（旋转+渐隐+倒计时）
+func _wind_ring_process(delta: float) -> void:
+	if _wind_ring_timer > 0 and _wind_ring_node != null and is_instance_valid(_wind_ring_node):
+		_wind_ring_node.rotation += WIND_RING_ROTATE_SPEED * delta
+		_wind_ring_timer -= delta
+		## 最后1秒渐隐（对应三叶草死亡后开始淡出）
+		if _wind_ring_timer < WIND_RING_FADE:
+			var alpha: float = WIND_RING_ALPHA * (_wind_ring_timer / WIND_RING_FADE)
+			_wind_ring_node.modulate = Color(1, 1, 1, alpha)
+		if _wind_ring_timer <= 0:
+			_wind_ring_node.queue_free()
+			_wind_ring_node = null
+
+## 风线特效每帧更新（倒计时结束后停止发射）
+func _wind_line_process(delta: float) -> void:
+	if _wind_line_timer > 0:
+		_wind_line_timer -= delta
+		if _wind_line_timer <= 0 and _wind_line_particles != null:
+			_wind_line_particles.emitting = false
 
 ## 获取雪量等级对应的粒子密度（amount_ratio）
 func _get_snow_amount_ratio(level: int) -> float:
@@ -1408,6 +1490,8 @@ func event_bus_subscribe():
 	EventBus.subscribe("start_next_round_game", start_next_round_game)
 	## 更新阳光收集位置
 	EventBus.subscribe("update_marker_2d_sun_target", update_marker_2d_sun_target)
+	## 三叶草释放技能时触发风线特效
+	EventBus.subscribe("blover_blow_away_in_sky_zombie", _on_blover_wind_effect)
 
 
 ## 更新阳光收集位置
@@ -1428,6 +1512,7 @@ func init_manager():
 	zombie_manager.init_zombie_manager(game_para)
 	lawn_mover_manager.init_lawn_mover_manager(game_para)
 	background_manager.init_background_manager(game_para)
+	_init_wind_line_particles()
 	print("info:管理器初始化完成")
 
 ## 子节点之间信号连接
@@ -1907,6 +1992,10 @@ func _process(_delta: float) -> void:
 	_hail_sky_process(_delta)
 	## 云朵剪影飘过效果
 	_cloud_silhouette_process(_delta)
+	## 三叶草风线特效倒计时
+	_wind_line_process(_delta)
+	## 三叶草风环特效（旋转+倒计时）
+	_wind_ring_process(_delta)
 	## 鼠标灯光：仅雪天/冰雹天气 且 鼠标空载时显示，拿了道具/植物时隐藏
 	if _mouse_highlight != null:
 		var is_hand_empty: bool = (hand_manager.curr_hm_status == HandManager.E_HandManagerStatus.Null)
