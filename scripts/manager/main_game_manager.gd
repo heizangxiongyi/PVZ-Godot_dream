@@ -362,6 +362,8 @@ const WIND_LINE_TEXTURE = preload("res://assets/image/particles/wind_line.png")
 const WIND_LINE_DURATION: float = 1.5  ## 风线持续时间（秒）
 var _wind_line_particles: GPUParticles2D = null
 var _wind_line_timer: float = 0.0
+## 风力系统风线（持续显示，方向随风向）
+var _wind_system_line_particles: GPUParticles2D = null
 ## 三叶草风环特效
 const WIND_RING_TEXTURE = preload("res://assets/image/particles/wind_ring_v2.png")
 var _wind_ring_node: Sprite2D = null
@@ -524,32 +526,66 @@ func _update_day_sun_by_weather() -> void:
 	else:
 		day_suns_manager.start_day_sun()
 
-## 初始化三叶草风线粒子（全屏随机散布，从左到右）
+## 初始化三叶草风线粒子（GPUParticles2D，最后0.2秒线性渐隐）
 func _init_wind_line_particles() -> void:
 	_wind_line_particles = GPUParticles2D.new()
 	_wind_line_particles.name = "WindLineParticles"
 	_wind_line_particles.amount = 80
-	_wind_line_particles.lifetime = 0.8
+	_wind_line_particles.lifetime = 1.0
 	_wind_line_particles.preprocess = 0.0
 	_wind_line_particles.emitting = false
 	_wind_line_particles.texture = WIND_LINE_TEXTURE
 
 	var mat = ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mat.emission_box_extents = Vector3(783, 300, 0)  ## x:-500~1066, y:0~600，左边延伸到屏幕外
-	mat.direction = Vector3(1, 0, 0)  ## 从左到右
-	mat.spread = 0.0  ## 无角度扩散，风线完全水平
+	mat.emission_box_extents = Vector3(783, 300, 0)
+	mat.direction = Vector3(1, 0, 0)
+	mat.spread = 0.0
 	mat.initial_velocity_min = 600.0
 	mat.initial_velocity_max = 1200.0
 	mat.scale_min = 1.0
 	mat.scale_max = 2.0
-	mat.color = Color(1, 1, 1, 0.4)  ## 半透明白色
-	mat.gravity = Vector3(0, 0, 0)  ## 无风的重力
+	mat.color = Color(1, 1, 1, 0.4)
+	mat.gravity = Vector3(0, 0, 0)
+	## 生命周期透明度渐变：前0.8秒保持40%，最后0.2秒线性降到0
+	var color_ramp = Gradient.new()
+	color_ramp.add_point(0.0, Color(1, 1, 1, 1))
+	color_ramp.add_point(0.8, Color(1, 1, 1, 1))
+	color_ramp.add_point(1.0, Color(1, 1, 1, 0))
+	mat.color_ramp = color_ramp
 	_wind_line_particles.process_material = mat
 
 	add_child(_wind_line_particles)
-	_wind_line_particles.position = Vector2(283, 300)  ## 发射区域中心左移，x:-500~1066 覆盖全屏+左侧外延
-	_wind_line_particles.z_index = 900  ## 在植物上方，云朵下方
+	_wind_line_particles.position = Vector2(283, 300)
+	_wind_line_particles.z_index = 900
+
+	## 风力系统风线（GPUParticles2D，参数同上）
+	_wind_system_line_particles = GPUParticles2D.new()
+	_wind_system_line_particles.amount = 80
+	_wind_system_line_particles.lifetime = 1.0
+	_wind_system_line_particles.preprocess = 0.0
+	_wind_system_line_particles.emitting = false
+	_wind_system_line_particles.texture = WIND_LINE_TEXTURE
+	var mat_sys = ParticleProcessMaterial.new()
+	mat_sys.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mat_sys.emission_box_extents = Vector3(783, 300, 0)
+	mat_sys.direction = Vector3(1, 0, 0)
+	mat_sys.spread = 0.0
+	mat_sys.initial_velocity_min = 600.0
+	mat_sys.initial_velocity_max = 1200.0
+	mat_sys.scale_min = 1.0
+	mat_sys.scale_max = 2.0
+	mat_sys.color = Color(1, 1, 1, 0.4)
+	mat_sys.gravity = Vector3(0, 0, 0)
+	var color_ramp_sys = Gradient.new()
+	color_ramp_sys.add_point(0.0, Color(1, 1, 1, 1))
+	color_ramp_sys.add_point(0.8, Color(1, 1, 1, 1))
+	color_ramp_sys.add_point(1.0, Color(1, 1, 1, 0))
+	mat_sys.color_ramp = color_ramp_sys
+	_wind_system_line_particles.process_material = mat_sys
+	add_child(_wind_system_line_particles)
+	_wind_system_line_particles.position = Vector2(283, 300)
+	_wind_system_line_particles.z_index = 900
 
 ## 三叶草释放技能时触发风线+风环特效
 func _on_blover_wind_effect(blover_pos: Vector2 = Vector2.ZERO) -> void:
@@ -592,6 +628,33 @@ func _wind_line_process(delta: float) -> void:
 		_wind_line_timer -= delta
 		if _wind_line_timer <= 0 and _wind_line_particles != null:
 			_wind_line_particles.emitting = false
+
+## 更新风力系统风线（有风时持续发射，方向随风向；无风时停止）
+## 风力分档：1-3级=基础1/4，4-6级=基础1/2，7-9级=基础，10-12级=基础2倍
+func _update_wind_system_line() -> void:
+	if _wind_system_line_particles == null:
+		return
+	if _wind_level > 0 and _wind_direction != 0:
+		_wind_system_line_particles.emitting = true
+		var mat = _wind_system_line_particles.process_material as ParticleProcessMaterial
+		if mat != null:
+			## 右风从左到右，左风从右到左
+			mat.direction = Vector3(_wind_direction, 0, 0)
+			## 根据风力等级调整数量和速度
+			var mult: float = 1.0
+			if _wind_level <= 3:
+				mult = 0.25
+			elif _wind_level <= 6:
+				mult = 0.5
+			elif _wind_level <= 9:
+				mult = 1.0
+			else:
+				mult = 2.0
+			_wind_system_line_particles.amount = int(80 * mult)
+			mat.initial_velocity_min = 600.0 * mult
+			mat.initial_velocity_max = 1200.0 * mult
+	else:
+		_wind_system_line_particles.emitting = false
 
 ## 获取雪量等级对应的粒子密度（amount_ratio）
 func _get_snow_amount_ratio(level: int) -> float:
@@ -842,6 +905,7 @@ func toggle_wind_left() -> void:
 			_wind_direction = 0
 	_apply_wind_to_particles()
 	_update_all_clouds_wind()
+	_update_wind_system_line()
 
 ## 右方向键：右风12级循环（无→1→...→12→无），按反方向则直接切左风1级
 func toggle_wind_right() -> void:
@@ -856,6 +920,7 @@ func toggle_wind_right() -> void:
 			_wind_direction = 0
 	_apply_wind_to_particles()
 	_update_all_clouds_wind()
+	_update_wind_system_line()
 
 ## 更新风力调试标签文字（左上角黄色）
 func _update_wind_debug_label() -> void:
