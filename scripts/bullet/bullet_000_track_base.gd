@@ -60,16 +60,9 @@ func set_next_point(delta):
 
 ## 子弹与敌人碰撞
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
-	## 调试：进入蓝色矩形区域时闪红0.1秒，并标记穿过铁网门（每颗子弹只触发一次）
+	## 进入蓝色矩形区域时标记穿过铁网门（每颗子弹只触发一次）
 	if area.name == "DebugArea" and not has_passed_screendoor:
 		has_passed_screendoor = true
-		var rect = area.get_parent() as Polygon2D
-		if rect:
-			## tween创建在矩形节点上，避免子弹销毁后tween中断
-			var tween = rect.create_tween()
-			tween.tween_property(rect, "color", Color(1, 0, 0, 0.6), 0.01)
-			tween.tween_interval(0.08)
-			tween.tween_property(rect, "color", Color(0, 0, 1, 0.4), 0.01)
 		return
 	## 子弹还有攻击次数
 	if max_attack_num != -1 and curr_attack_num < max_attack_num:
