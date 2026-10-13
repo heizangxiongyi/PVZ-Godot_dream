@@ -1578,6 +1578,8 @@ func init_manager():
 	lawn_mover_manager.init_lawn_mover_manager(game_para)
 	background_manager.init_background_manager(game_para)
 	_init_wind_line_particles()
+	## 初始化时应用一次天气调色（修复启动时背景颜色不对的问题）
+	_apply_weather_modulate()
 	print("info:管理器初始化完成")
 
 ## 子节点之间信号连接
