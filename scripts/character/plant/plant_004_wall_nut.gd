@@ -10,6 +10,13 @@ var _gold_rays: Sprite2D = null
 var _buddha_timer: Timer = null
 var _gold_rot_tween: Tween = null
 
+func _process(delta: float) -> void:
+	## 常驻佛光和窄环脉冲都手动自转（15秒一圈，顺时针），避免tween被GC
+	if is_instance_valid(_buddha_base):
+		_buddha_base.rotation += TAU / 15.0 * delta
+	if is_instance_valid(_buddha_halo):
+		_buddha_halo.rotation += TAU / 15.0 * delta
+
 func ready_norm_signal_connect():
 	super()
 	## 连接信号
@@ -63,10 +70,14 @@ func _trigger_buddha_pulse() -> void:
 	tw.set_parallel(true)
 	## scale: 0.18 → 0.28，0.7秒
 	tw.tween_property(_buddha_halo, "scale", Vector2(0.28, 0.28), 0.7).from(Vector2(0.18, 0.18)).set_ease(Tween.EASE_OUT)
-	## 透明度: 前0.15秒渐入，中间保持，最后0.3秒渐出
-	tw.tween_property(_buddha_halo, "modulate:a", 1.0, 0.15).from(0.0).set_ease(Tween.EASE_IN)
+	## 透明度: 前0.15秒渐入到0.8，中间保持，最后0.3秒渐出到0
+	tw.tween_property(_buddha_halo, "modulate:a", 0.8, 0.15).from(0.0).set_ease(Tween.EASE_IN)
 	tw.tween_property(_buddha_halo, "modulate:a", 0.0, 0.3).set_delay(0.4).set_ease(Tween.EASE_OUT)
-	## 金色光线同步：彩虹扩张瞬间亮到原贴图透明度(1.0)，然后0.7秒内渐暗到0.7
+	## 金色光线同步：彩虹扩张瞬间亮到原贴图透明度(1.0)，然后0.7秒内渐暗到0.9
 	if is_instance_valid(_gold_rays):
 		tw.tween_property(_gold_rays, "modulate:a", 1.0, 0.05).from(_gold_rays.modulate.a).set_ease(Tween.EASE_OUT)
-		tw.tween_property(_gold_rays, "modulate:a", 0.7, 0.7).set_delay(0.05).set_ease(Tween.EASE_IN)
+		tw.tween_property(_gold_rays, "modulate:a", 0.9, 0.7).set_delay(0.05).set_ease(Tween.EASE_IN)
+	## 常驻佛光同步：和金色光线相同参数
+	if is_instance_valid(_buddha_base):
+		tw.tween_property(_buddha_base, "modulate:a", 1.0, 0.05).from(_buddha_base.modulate.a).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_buddha_base, "modulate:a", 0.9, 0.7).set_delay(0.05).set_ease(Tween.EASE_IN)
