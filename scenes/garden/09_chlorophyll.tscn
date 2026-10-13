@@ -20,8 +20,8 @@
 [ext_resource type="Texture2D" path="res://assets/reanim/chlorophyll_ animation/Chlorophyll16.png" id="18_chloro"]
 
 [sub_resource type="Animation" id="Animation_chloro"]
-length = 1.36
-step = 0.08
+length = 0.92
+step = 0.04
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -29,7 +29,7 @@ tracks/0/path = NodePath("Body/Sprite:texture")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.28),
+"times": PackedFloat32Array(0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [ExtResource("2_chloro"), ExtResource("3_chloro"), ExtResource("4_chloro"), ExtResource("5_chloro"), ExtResource("6_chloro"), ExtResource("7_chloro"), ExtResource("8_chloro"), ExtResource("9_chloro"), ExtResource("10_chloro"), ExtResource("11_chloro"), ExtResource("12_chloro"), ExtResource("13_chloro"), ExtResource("14_chloro"), ExtResource("15_chloro"), ExtResource("16_chloro"), ExtResource("17_chloro"), ExtResource("18_chloro")]
