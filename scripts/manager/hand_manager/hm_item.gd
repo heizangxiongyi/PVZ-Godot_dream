@@ -416,6 +416,11 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 	_play_decor_anim(plant)
 	return true
 
+## 叶绿素装饰动画相对「植物自身节点」的锚点偏移
+## x = -35：贴图宽 80 且 Sprite.centered = false（锚点在左上角），回退半张贴图让动画水平对准植物中心后再左移 5
+## y = -80：在「植物节点上方 40 像素」的基础上再上移 40 像素（累计 80），高了/低了只改这一个数
+const CHLOROPHYLL_ANCHOR_OFFSET := Vector2(-35, -80)
+
 ## 在植物位置播放花园道具的使用动画（纯装饰，无增益）
 func _play_decor_anim(plant:Plant000Base) -> void:
 	var scene_path := ""
@@ -441,8 +446,10 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			if is_instance_valid(plant.plant_cell):
 				item.global_position = plant.plant_cell.global_position + Vector2(70, 20)
 		E_HmItemStatus.Chlorophyll:
-			if is_instance_valid(plant.plant_cell):
-				item.global_position = plant.plant_cell.global_position + Vector2(0, 0)
+			## 锚点改用植物自身节点：格子里各容器（PlantNormContainer 等）都是相对格子「底边」定位的，
+			## 而 plant_cell.global_position 是格子「左上角」，会随地图变化（草坪格高 96、泳池/屋顶 83）
+			if is_instance_valid(plant):
+				item.global_position = plant.global_position + CHLOROPHYLL_ANCHOR_OFFSET
 		E_HmItemStatus.WateringCan:
 			## 多高亮时原地播放，位置取点击前水壶所在位置
 			item.global_position = real_watering_can.global_position
