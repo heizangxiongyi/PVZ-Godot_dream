@@ -46,11 +46,17 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	ring.scale = Vector2(RING_SCALE_START, RING_SCALE_START)
 	ring.z_index = RING_Z_INDEX
 	ring.visible = true
-	## 出现动画：0.5秒内从0.1放大到0.8，back.out缓动（末尾轻微回弹）
+	## 出现动画：0.2秒内从0.1放大到0.8，back.out缓动（末尾轻微回弹）
 	var tween := ring.create_tween()
 	tween.tween_property(ring, "scale", Vector2(RING_SCALE, RING_SCALE), RING_APPEAR_DURATION)
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_BACK)
+	## 动画结束后显示左上角的模仿者图标
+	tween.finished.connect(func():
+		var badge = ring.get_node_or_null("ImitaterBadge")
+		if badge != null and is_instance_valid(badge):
+			badge.visible = true
+	)
 
 ## 从植物上移除藤蔓环（没有则静默跳过）
 static func detach_from_plant(plant: Plant000Base) -> void:
