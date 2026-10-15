@@ -419,14 +419,6 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 ## 叶绿素逐帧动画相对「植物自身节点」的锚点偏移（实机已调准，改这个会动动画落点）
 const CHLOROPHYLL_ANCHOR_OFFSET := Vector2(-35, -80)
 
-## 叶绿素常驻藤蔓环：场景 + 挂在植物下的节点名（同一株植物只挂一个）
-const CHLOROPHYLL_VINE_RING_SCENE := "res://scenes/garden/09_chlorophyll_vine.tscn"
-const CHLOROPHYLL_VINE_RING_NODE := "ChlorophyllVineRing"
-
-## 藤蔓环相对「植物节点」的偏移：贴图 Sprite.centered = true，所以 (0,-25) 就是「以植物节点为中心再上移 25」
-## 需要微调时只改这一个数：x 负值向左 / 正值向右，y 负值向上 / 正值向下
-const CHLOROPHYLL_VINE_RING_OFFSET := Vector2(0, -25)
-
 ## 在植物位置播放花园道具的使用动画（纯装饰，无增益）
 func _play_decor_anim(plant:Plant000Base) -> void:
 	var scene_path := ""
@@ -460,7 +452,7 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			item.global_position = real_watering_can.global_position
 	## 叶绿素额外挂一个常驻藤蔓环：与逐帧动画同时显示，且一直留着、不随动画消失
 	if curr_hm_item_status == E_HmItemStatus.Chlorophyll:
-		_attach_chlorophyll_vine_ring(plant)
+		ChlorophyllVineRing.attach_to_plant(plant)
 	## 强制置于最上层，避免被水盆等底部植物遮挡
 	item.z_index = 1000
 	item.visible = true
@@ -516,23 +508,3 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			anim_lib.play("ALL_ANIMS")
 			await anim_lib.animation_finished
 	item.queue_free()
-
-## 叶绿素常驻藤蔓环：挂在「植物节点」下，一直显示（不随逐帧动画消失）
-## 挂在植物下 + z_index = -1 的两个好处：
-##   1. 植物被铲除/消失时藤蔓环跟着一起没，不会留在空格子里
-##   2. z_index 是相对植物根节点的，植物层级变化时环自动跟随，永远压在植物下一层不遮住植物
-func _attach_chlorophyll_vine_ring(plant: Plant000Base) -> void:
-	## 同一株植物只挂一个，反复点叶绿素不会越叠越多
-	if plant.has_node(CHLOROPHYLL_VINE_RING_NODE):
-		return
-	var ring_scene := load(CHLOROPHYLL_VINE_RING_SCENE)
-	if ring_scene == null:
-		return
-	var ring: Node2D = ring_scene.instantiate()
-	ring.name = CHLOROPHYLL_VINE_RING_NODE
-	plant.add_child(ring)
-	## 本地坐标：以植物节点为原点，(0,0) 即「以植物节点为中心」
-	ring.position = CHLOROPHYLL_VINE_RING_OFFSET
-	## 相对植物根节点 -1 → 先于植物绘制，被植物盖住
-	ring.z_index = -1
-	ring.visible = true
