@@ -416,10 +416,16 @@ func _decor_item_click_cell(plant_cell:PlantCell) -> bool:
 	_play_decor_anim(plant)
 	return true
 
-## 叶绿素装饰动画相对「植物自身节点」的锚点偏移
-## x = -35：贴图宽 80 且 Sprite.centered = false（锚点在左上角），回退半张贴图让动画水平对准植物中心后再左移 5
-## y = -80：在「植物节点上方 40 像素」的基础上再上移 40 像素（累计 80），高了/低了只改这一个数
+## 叶绿素逐帧动画相对「植物自身节点」的锚点偏移（实机已调准，改这个会动动画落点）
 const CHLOROPHYLL_ANCHOR_OFFSET := Vector2(-35, -80)
+
+## 叶绿素常驻藤蔓环：场景 + 挂在植物下的节点名（同一株植物只挂一个）
+const CHLOROPHYLL_VINE_RING_SCENE := "res://scenes/garden/09_chlorophyll_vine.tscn"
+const CHLOROPHYLL_VINE_RING_NODE := "ChlorophyllVineRing"
+
+## 藤蔓环相对「植物节点」的偏移：贴图 Sprite.centered = true，所以 (0,0) 就是「以植物节点为中心」
+## 需要微调时只改这一个数：x 负值向左 / 正值向右，y 负值向上 / 正值向下
+const CHLOROPHYLL_VINE_RING_OFFSET := Vector2(0, 0)
 
 ## 在植物位置播放花园道具的使用动画（纯装饰，无增益）
 func _play_decor_anim(plant:Plant000Base) -> void:
@@ -446,13 +452,15 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			if is_instance_valid(plant.plant_cell):
 				item.global_position = plant.plant_cell.global_position + Vector2(70, 20)
 		E_HmItemStatus.Chlorophyll:
-			## 锚点改用植物自身节点：格子里各容器（PlantNormContainer 等）都是相对格子「底边」定位的，
-			## 而 plant_cell.global_position 是格子「左上角」，会随地图变化（草坪格高 96、泳池/屋顶 83）
+			## 逐帧动画的落点：锚点用「植物自身节点」（格高因地图而异，草坪 96 / 泳池·屋顶 83）
 			if is_instance_valid(plant):
 				item.global_position = plant.global_position + CHLOROPHYLL_ANCHOR_OFFSET
 		E_HmItemStatus.WateringCan:
 			## 多高亮时原地播放，位置取点击前水壶所在位置
 			item.global_position = real_watering_can.global_position
+	## 叶绿素额外挂一个常驻藤蔓环：与逐帧动画同时显示，且一直留着、不随动画消失
+	if curr_hm_item_status == E_HmItemStatus.Chlorophyll:
+		_attach_chlorophyll_vine_ring(plant)
 	## 强制置于最上层，避免被水盆等底部植物遮挡
 	item.z_index = 1000
 	item.visible = true
@@ -508,3 +516,23 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 			anim_lib.play("ALL_ANIMS")
 			await anim_lib.animation_finished
 	item.queue_free()
+
+## 叶绿素常驻藤蔓环：挂在「植物节点」下，一直显示（不随逐帧动画消失）
+## 挂在植物下 + z_index = -1 的两个好处：
+##   1. 植物被铲除/消失时藤蔓环跟着一起没，不会留在空格子里
+##   2. z_index 是相对植物根节点的，植物层级变化时环自动跟随，永远压在植物下一层不遮住植物
+func _attach_chlorophyll_vine_ring(plant: Plant000Base) -> void:
+	## 同一株植物只挂一个，反复点叶绿素不会越叠越多
+	if plant.has_node(CHLOROPHYLL_VINE_RING_NODE):
+		return
+	var ring_scene := load(CHLOROPHYLL_VINE_RING_SCENE)
+	if ring_scene == null:
+		return
+	var ring: Node2D = ring_scene.instantiate()
+	ring.name = CHLOROPHYLL_VINE_RING_NODE
+	plant.add_child(ring)
+	## 本地坐标：以植物节点为原点，(0,0) 即「以植物节点为中心」
+	ring.position = CHLOROPHYLL_VINE_RING_OFFSET
+	## 相对植物根节点 -1 → 先于植物绘制，被植物盖住
+	ring.z_index = -1
+	ring.visible = true
