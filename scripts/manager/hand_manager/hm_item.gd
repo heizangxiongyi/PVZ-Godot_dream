@@ -423,9 +423,9 @@ const CHLOROPHYLL_ANCHOR_OFFSET := Vector2(-35, -80)
 const CHLOROPHYLL_VINE_RING_SCENE := "res://scenes/garden/09_chlorophyll_vine.tscn"
 const CHLOROPHYLL_VINE_RING_NODE := "ChlorophyllVineRing"
 
-## 藤蔓环相对「植物节点」的偏移：贴图 Sprite.centered = true，所以 (0,0) 就是「以植物节点为中心」
+## 藤蔓环相对「植物节点」的偏移：贴图 Sprite.centered = true，所以 (0,-25) 就是「以植物节点为中心再上移 25」
 ## 需要微调时只改这一个数：x 负值向左 / 正值向右，y 负值向上 / 正值向下
-const CHLOROPHYLL_VINE_RING_OFFSET := Vector2(0, 0)
+const CHLOROPHYLL_VINE_RING_OFFSET := Vector2(0, -25)
 
 ## 在植物位置播放花园道具的使用动画（纯装饰，无增益）
 func _play_decor_anim(plant:Plant000Base) -> void:

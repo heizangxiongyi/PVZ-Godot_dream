@@ -1,10 +1,12 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/image/particles/vine_300.png" id="1_vine"]
+[ext_resource type="Script" path="res://scripts/garden/vine_ring.gd" id="1_vring"]
+[ext_resource type="Texture2D" path="res://assets/image/particles/vine_300.png" id="2_vine"]
 
 [node name="VineRing" type="Node2D"]
 modulate = Color(1.3, 1.3, 1.3, 1)
+script = ExtResource("1_vring")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-texture = ExtResource("1_vine")
+texture = ExtResource("2_vine")
 centered = true
