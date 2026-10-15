@@ -29,6 +29,10 @@ const RING_Z_INDEX := -1
 ## 藤蔓环缩放比例（1.0 = 贴图原始大小）
 const RING_SCALE := 0.8
 
+## 出现动画：从 RING_SCALE_START 放大到 RING_SCALE，时长 RING_APPEAR_DURATION 秒
+const RING_SCALE_START := 0.1
+const RING_APPEAR_DURATION := 0.2
+
 ## 给植物挂藤蔓环（已挂过则静默跳过，不会越叠越多）
 static func attach_to_plant(plant: Plant000Base) -> void:
 	if plant == null or not is_instance_valid(plant):
@@ -39,9 +43,14 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	ring.name = RING_NODE_NAME
 	plant.add_child(ring)
 	ring.position = RING_OFFSET
-	ring.scale = Vector2(RING_SCALE, RING_SCALE)
+	ring.scale = Vector2(RING_SCALE_START, RING_SCALE_START)
 	ring.z_index = RING_Z_INDEX
 	ring.visible = true
+	## 出现动画：0.5秒内从0.1放大到0.8，back.out缓动（末尾轻微回弹）
+	var tween := ring.create_tween()
+	tween.tween_property(ring, "scale", Vector2(RING_SCALE, RING_SCALE), RING_APPEAR_DURATION)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.set_trans(Tween.TRANS_BACK)
 
 ## 从植物上移除藤蔓环（没有则静默跳过）
 static func detach_from_plant(plant: Plant000Base) -> void:
