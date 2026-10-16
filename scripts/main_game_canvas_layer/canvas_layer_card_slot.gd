@@ -15,21 +15,21 @@ func _on_bg_mouse_entered() -> void:
 	## 记录鼠标是否在卡槽UI上
 	Global.is_mouse_on_card_slot = true
 	if Global.card_slot_top_mouse_focus and Global.main_game.main_game_progress == MainGameManager.E_MainGameProgress.MAIN_GAME:
-		# 鼠标进入时，提高z_index，保证在前面显示
-		layer = 10
+		# 鼠标进入时，提高layer，保证在前面显示
+		layer = 50
 
 func _on_bg_mouse_exited() -> void:
 	## 记录鼠标是否在卡槽UI上
 	Global.is_mouse_on_card_slot = false
 	if Global.card_slot_top_mouse_focus and Global.main_game.main_game_progress == MainGameManager.E_MainGameProgress.MAIN_GAME:
-		# 鼠标离开时，恢复原始
-		layer = -1
+		# 鼠标离开时，保持layer=50，始终在藤蔓环上方
+		layer = 50
 
 ## 修改控制台按钮时
 ## 植物卡槽取消置顶,取消鼠标焦点卡槽置顶时
 func card_slot_top_mouse_focus():
 	if not Global.card_slot_top_mouse_focus and Global.main_game.main_game_progress == MainGameManager.E_MainGameProgress.MAIN_GAME:
-		layer = -1
+		layer = 50
 
 #endregion
 
@@ -39,7 +39,7 @@ func _on_main_game_progress_update(main_game_progress:MainGameManager.E_MainGame
 		MainGameManager.E_MainGameProgress.NONE, MainGameManager.E_MainGameProgress.GAME_OVER:
 			pass
 		MainGameManager.E_MainGameProgress.CHOOSE_CARD,MainGameManager.E_MainGameProgress.PREPARE, MainGameManager.E_MainGameProgress.RE_CHOOSE_CARD:
-			layer = 10
+			layer = 50
 		MainGameManager.E_MainGameProgress.MAIN_GAME:
-			layer = -1
+			layer = 50
 

@@ -306,7 +306,7 @@ theme_override_styles/panel = SubResource("StyleBoxEmpty_ha6fd")
 unique_name_in_owner = true
 
 [node name="CanvasLayerCardSlot" type="CanvasLayer" parent="."]
-layer = 10
+layer = 50
 script = ExtResource("30_b6ai2")
 
 [node name="CardSlotRoot" type="Control" parent="CanvasLayerCardSlot"]
