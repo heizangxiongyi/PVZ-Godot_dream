@@ -23,8 +23,8 @@ const RING_NODE_NAME := "ChlorophyllVineRing"
 ## x 负值向左 / 正值向右，y 负值向上 / 正值向下
 const RING_OFFSET := Vector2(0, -25)
 
-## 相对植物根节点的层级：-1 = 先于植物绘制，被植物盖住
-const RING_Z_INDEX := -1
+## 藤蔓环绝对层级（z_as_relative=false，不受父节点影响）
+const RING_Z_INDEX := 999
 
 ## 藤蔓环缩放比例（1.0 = 贴图原始大小）
 const RING_SCALE := 0.8
@@ -51,11 +51,11 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	tween.tween_property(ring, "scale", Vector2(RING_SCALE, RING_SCALE), RING_APPEAR_DURATION)
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_BACK)
-	## 动画结束后显示左上角的模仿者图标
+	## 动画结束后显示四个方向的相框
 	tween.finished.connect(func():
-		var badge = ring.get_node_or_null("ImitaterBadge")
-		if badge != null and is_instance_valid(badge):
-			badge.visible = true
+		for child in ring.get_children():
+			if child.name.begins_with("相框"):
+				child.visible = true
 	)
 
 ## 从植物上移除藤蔓环（没有则静默跳过）
