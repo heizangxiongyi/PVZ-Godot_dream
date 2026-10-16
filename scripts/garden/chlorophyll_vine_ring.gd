@@ -32,6 +32,37 @@ const RING_SCALE := 0.8
 ## 出现动画：从 RING_SCALE_START 放大到 RING_SCALE，时长 RING_APPEAR_DURATION 秒
 const RING_SCALE_START := 0.1
 const RING_APPEAR_DURATION := 0.2
+## 相框分布半径（距藤蔓环中心的像素距离）
+const BADGE_RADIUS := 120.0
+## 4个相框的节点名（按角度分配顺序）
+const BADGE_NAMES := ["相框_9点", "相框_12点", "相框_3点", "相框_6点"]
+
+## 根据植物所在行，动态分配4个相框的角度位置
+## - 第一行：全在下半圆（9点→7点→5点→3点），避免被选卡槽挡住
+## - 最后一行：全在上半圆（9点→11点→1点→3点），避免超出屏幕底部
+## - 中间行：十字分布（9点→12点→3点→6点）
+static func _assign_badge_positions(ring: Node2D, plant: Plant000Base) -> void:
+	var row: int = plant.row_col.x
+	var lane_count: int = Global.main_game.zombie_manager.all_zombie_rows.size()
+	var angles: Array[float]
+
+	if row == 0:
+		## 第一行：下半圆，从9点(PI)到3点(0)，经过6点(PI/2)，4个点均匀间隔60°
+		## Godot y轴向下：sin>0 是下方，所以 0~PI 是下半圆
+		angles = [PI, 2.0 * PI / 3.0, PI / 3.0, 0.0]
+	elif row == lane_count - 1:
+		## 最后一行：上半圆，从9点(PI)到3点(2PI)，经过12点(3PI/2)，4个点均匀间隔60°
+		## sin<0 是上方，所以 PI~2PI 是上半圆
+		angles = [PI, PI + PI / 3.0, PI + 2.0 * PI / 3.0, 2.0 * PI]
+	else:
+		## 中间行：十字分布
+		angles = [PI, -PI / 2.0, 0.0, PI / 2.0]
+
+	for i in range(BADGE_NAMES.size()):
+		var badge := ring.get_node_or_null(BADGE_NAMES[i])
+		if badge != null and is_instance_valid(badge):
+			var angle: float = angles[i]
+			badge.position = Vector2(cos(angle) * BADGE_RADIUS, sin(angle) * BADGE_RADIUS)
 
 ## 给植物挂藤蔓环（已挂过则静默跳过，不会越叠越多）
 static func attach_to_plant(plant: Plant000Base) -> void:
@@ -46,6 +77,8 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	ring.scale = Vector2(RING_SCALE_START, RING_SCALE_START)
 	ring.z_index = RING_Z_INDEX
 	ring.visible = true
+	## 根据植物行号动态分配相框位置
+	_assign_badge_positions(ring, plant)
 	## 出现动画：0.2秒内从0.1放大到0.8，back.out缓动（末尾轻微回弹）
 	var tween := ring.create_tween()
 	tween.tween_property(ring, "scale", Vector2(RING_SCALE, RING_SCALE), RING_APPEAR_DURATION)
