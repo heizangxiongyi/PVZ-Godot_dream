@@ -37,6 +37,22 @@ const BADGE_RADIUS := 120.0
 ## 4个相框的节点名（按角度分配顺序）
 const BADGE_NAMES := ["相框_9点", "相框_12点", "相框_3点", "相框_6点"]
 
+## 相框节点名前缀（用于遍历所有相框）
+const BADGE_NAME_PREFIX := "相框"
+## 每个相框下的「悬停区」节点名（一个不可见的 Button，鼠标移上去会变成手型光标）
+const BADGE_HIT_NODE := "Button"
+
+
+## 相框统一显隐：相框的 Button 子节点必须跟着一起开关。
+## 否则相框隐藏时，悬停区还在，鼠标移到空位置上光标也会变成手型。
+static func _set_badges_visible(ring: Node2D, p_visible: bool) -> void:
+	for child in ring.get_children():
+		if child.name.begins_with(BADGE_NAME_PREFIX):
+			child.visible = p_visible
+			var hit := child.get_node_or_null(BADGE_HIT_NODE)
+			if hit != null:
+				hit.visible = p_visible
+
 ## 根据植物所在行，动态分配4个相框的角度位置
 ## - 第一行：全在下半圆（9点→7点→5点→3点），避免被选卡槽挡住
 ## - 最后一行：全在上半圆（9点→11点→1点→3点），避免超出屏幕底部
@@ -84,11 +100,9 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	tween.tween_property(ring, "scale", Vector2(RING_SCALE, RING_SCALE), RING_APPEAR_DURATION)
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_BACK)
-	## 动画结束后显示四个方向的相框
+	## 动画结束后显示四个方向的相框（连带各自的悬停区）
 	tween.finished.connect(func():
-		for child in ring.get_children():
-			if child.name.begins_with("相框"):
-				child.visible = true
+		_set_badges_visible(ring, true)
 	)
 
 ## 从植物上移除藤蔓环（没有则静默跳过）

@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3 uid="uid://bk31xjvpytoms"]
 
-[ext_resource type="Script" path="res://scripts/garden/vine_ring.gd" id="1_vring"]
-[ext_resource type="Texture2D" path="res://assets/image/particles/vine_300.png" id="2_vine"]
-[ext_resource type="Texture2D" path="res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92.png" id="3_badge"]
-[ext_resource type="Texture2D" path="res://assets/image/ui/ui_card/close_button_round_90.png" id="4_close"]
+[ext_resource type="Script" uid="uid://dh4j0412dc1ta" path="res://scripts/garden/vine_ring.gd" id="1_vring"]
+[ext_resource type="Texture2D" uid="uid://jxv4mox2tau8" path="res://assets/image/particles/vine_300.png" id="2_vine"]
+[ext_resource type="Texture2D" uid="uid://bcjdo3lvsghse" path="res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92.png" id="3_badge"]
+[ext_resource type="Texture2D" uid="uid://bwqk27j3anw4t" path="res://assets/image/ui/ui_card/close_button_round_90.png" id="4_close"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hover"]
 
 [node name="VineRing" type="Node2D"]
 modulate = Color(1.3, 1.3, 1.3, 1)
@@ -12,40 +14,86 @@ script = ExtResource("1_vring")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture = ExtResource("2_vine")
-centered = true
 
 [node name="相框_9点" type="Sprite2D" parent="."]
-texture = ExtResource("4_close")
-centered = true
-position = Vector2(-120, 0)
-scale = Vector2(1, 1)
 z_index = 1000
 z_as_relative = false
-visible = false
+position = Vector2(-120, 0)
+texture = ExtResource("4_close")
+
+[node name="Button" type="Button" parent="相框_9点"]
+offset_left = -45.0
+offset_top = -45.0
+offset_right = 45.0
+offset_bottom = 45.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_12点" type="Sprite2D" parent="."]
-texture = ExtResource("3_badge")
-centered = true
+z_index = 1000
+z_as_relative = false
 position = Vector2(0, -120)
 scale = Vector2(0.75, 0.75)
-z_index = 1000
-z_as_relative = false
-visible = false
+texture = ExtResource("3_badge")
+
+[node name="Button" type="Button" parent="相框_12点"]
+offset_left = -46.0
+offset_top = -46.0
+offset_right = 46.0
+offset_bottom = 46.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_3点" type="Sprite2D" parent="."]
-texture = ExtResource("3_badge")
-centered = true
+z_index = 1000
+z_as_relative = false
 position = Vector2(120, 0)
 scale = Vector2(0.75, 0.75)
-z_index = 1000
-z_as_relative = false
-visible = false
+texture = ExtResource("3_badge")
+
+[node name="Button" type="Button" parent="相框_3点"]
+offset_left = -46.0
+offset_top = -46.0
+offset_right = 46.0
+offset_bottom = 46.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_6点" type="Sprite2D" parent="."]
-texture = ExtResource("3_badge")
-centered = true
-position = Vector2(0, 120)
-scale = Vector2(0.75, 0.75)
 z_index = 1000
 z_as_relative = false
-visible = false
+position = Vector2(0, 120)
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("3_badge")
+
+[node name="Button" type="Button" parent="相框_6点"]
+offset_left = -46.0
+offset_top = -46.0
+offset_right = 46.0
+offset_bottom = 46.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
