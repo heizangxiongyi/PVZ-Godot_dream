@@ -12,6 +12,13 @@ class_name HailStone
 @export var stay_time: float = 2.1  ## 落地后停留时间（缩短30%优化性能）
 @export var fade_time: float = 1.0  ## 淡出时间
 
+## 大冰雹的反弹系数（乘在 bounce_damping 之上，只对大冰雹生效）
+## 首跳 0.75 折 → 0.3375，大冰雹砸下去很闷
+## 第二跳起 1.1475 折 → 0.5164，不再继续打折
+## 效果：大冰雹弹跳从 33 → 3.8 变成 33 → 8.8（第二跳从几乎看不见变成能看清）
+const HEAVY_FACTOR_FIRST: float = 0.75
+const HEAVY_FACTOR_LATER: float = 1.1475
+
 ## 分裂概率（合计100%）
 const SPLIT_CHANCE_NONE: float = 0.40    ## 40%不分裂
 const SPLIT_CHANCE_2: float = 0.25       ## 25%分裂成2个3/4
@@ -276,8 +283,11 @@ func _physics_process(delta: float) -> void:
 				if has_split and get_parent() != null:
 					queue_free()
 					return
-			## 反弹（大冰雹更笨重，反弹系数为普通的0.75倍）
-			var heavy_factor: float = 0.75 if size_multiplier > 1.0 else 1.0
+			## 反弹：大冰雹只在首次落地更闷（0.75 折），第二跳起不再打折
+			## 否则第二跳只有 3.8px，肉眼基本看不见
+			var heavy_factor: float = 1.0
+			if size_multiplier > 1.0:
+				heavy_factor = HEAVY_FACTOR_FIRST if bounce_count <= 1 else HEAVY_FACTOR_LATER
 			velocity.y = -velocity.y * bounce_damping * heavy_factor
 			velocity.x *= 0.6
 		else:
