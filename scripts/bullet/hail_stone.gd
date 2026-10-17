@@ -15,9 +15,20 @@ class_name HailStone
 ## 大冰雹的反弹系数（乘在 bounce_damping 之上，只对大冰雹生效）
 ## 首跳 0.75 折 → 0.3375，大冰雹砸下去很闷
 ## 第二跳起 1.1475 折 → 0.5164，不再继续打折
-## 效果：大冰雹弹跳从 33 → 3.8 变成 33 → 8.8（第二跳从几乎看不见变成能看清）
 const HEAVY_FACTOR_FIRST: float = 0.75
 const HEAVY_FACTOR_LATER: float = 1.1475
+
+## 首弹高度（px）：1 级 → 12 级 线性下降，中间按风级插值
+## 起因：发射面板是绕圆心旋转的，竖直落差在 25° 附近最大（5 级约 722px），
+## 导致 3~5 级的冰雹弹得像"驼峰"（134/130/121），比 1 级还高，12 级却只有 28。
+## 现在首弹不再由落地速度反推，而是直接给到目标高度，只保留「不超过落地速度」的物理约束。
+## 普通冰雹：126 → 28（每级 -8.9）；大冰雹：70.9 → 15.9（每级 -5.0）
+const BOUNCE_APEX_LEVEL1: float = 126.0
+const BOUNCE_APEX_LEVEL12: float = 28.0
+const BOUNCE_APEX_HEAVY_LEVEL1: float = 70.9
+const BOUNCE_APEX_HEAVY_LEVEL12: float = 15.9
+const BOUNCE_APEX_LEVEL_MIN: int = 1
+const BOUNCE_APEX_LEVEL_MAX: int = 12
 
 ## 分裂概率（合计100%）
 const SPLIT_CHANCE_NONE: float = 0.40    ## 40%不分裂
@@ -100,6 +111,19 @@ func apply_child_size() -> void:
 		body.texture = TEXTURE_1_4
 		damage = 5.0
 		stay_time = 1.05
+
+## 首弹目标高度：按当前风级在 1 级和 12 级之间线性插值
+## 普通冰雹与 1.5 倍大冰雹各有一套端点，互不影响
+## 风级越界（0 级或 13 级以上）按端点值处理
+func get_bounce_apex_target() -> float:
+	var lv: int = clampi(wind_level, BOUNCE_APEX_LEVEL_MIN, BOUNCE_APEX_LEVEL_MAX)
+	var span: int = BOUNCE_APEX_LEVEL_MAX - BOUNCE_APEX_LEVEL_MIN
+	var t: float = 0.0
+	if span > 0:
+		t = float(lv - BOUNCE_APEX_LEVEL_MIN) / float(span)
+	if size_multiplier > 1.0:
+		return lerpf(BOUNCE_APEX_HEAVY_LEVEL1, BOUNCE_APEX_HEAVY_LEVEL12, t)
+	return lerpf(BOUNCE_APEX_LEVEL1, BOUNCE_APEX_LEVEL12, t)
 
 ## 获取当前位置的地面y（屋顶用视觉化斜面，草坪/泳池用固定值）
 const ROOF_GROUND_OFFSET: float = 10.0  ## 屋顶碰撞面统一下移10像素
@@ -283,12 +307,21 @@ func _physics_process(delta: float) -> void:
 				if has_split and get_parent() != null:
 					queue_free()
 					return
-			## 反弹：大冰雹只在首次落地更闷（0.75 折），第二跳起不再打折
-			## 否则第二跳只有 3.8px，肉眼基本看不见
-			var heavy_factor: float = 1.0
-			if size_multiplier > 1.0:
-				heavy_factor = HEAVY_FACTOR_FIRST if bounce_count <= 1 else HEAVY_FACTOR_LATER
-			velocity.y = -velocity.y * bounce_damping * heavy_factor
+			## 首跳（整颗冰雹，普通与大冰雹各有一套线性端点）：直接按目标高度给弹起速度
+			## 分裂碎片不参与，仍按系数算，保持贴地乱滚
+			if bounce_count == 1 and not is_child:
+				var apex: float = get_bounce_apex_target()
+				var bounce_speed: float = sqrt(2.0 * gravity * apex)
+				## 物理约束：弹起速度不能超过落地速度
+				bounce_speed = minf(bounce_speed, absf(velocity.y))
+				velocity.y = -signf(velocity.y) * bounce_speed
+			else:
+				## 后续弹跳 / 分裂碎片：仍按系数逐级衰减
+				var heavy_factor: float = 1.0
+				if size_multiplier > 1.0:
+					## 大冰雹第二跳起不再额外打折；碎片保持 0.75 折的笨重手感
+					heavy_factor = HEAVY_FACTOR_FIRST if is_child else HEAVY_FACTOR_LATER
+				velocity.y = -velocity.y * bounce_damping * heavy_factor
 			velocity.x *= 0.6
 		else:
 			velocity = Vector2.ZERO
