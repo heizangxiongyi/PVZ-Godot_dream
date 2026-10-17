@@ -4,9 +4,9 @@ extends Node2D
 ##   1. 亮度保护 —— 抵消植物施肥大招时的 modulate 提亮
 ##   2. 相框悬停光标 —— 鼠标移上叉号/相框时变成手型
 ##   3. 卡槽遮罩 —— 把环伸进选卡槽区域的那部分像素裁掉（见第三段）
-##   4. 点击叉号收起 —— 反向播放展开动画，然后销毁自己（见第四段）
+##   4. 点击收起 —— 点叉号，或点道具/卡片/植物时收起；点空地、阳光、金币不收起（见第四段）
 ##
-## 另外第五段是临时的「热区调试圈」（DEBUG_SHOW_HIT_CIRCLE），调完关掉即可。
+## 另外第五段是「热区调试圈」（DEBUG_SHOW_HIT_CIRCLE），已调完关闭，需要时再打开。
 ##
 ## 为什么这些都写在这里：前两件都要求「每帧」跑一次，合并到同一个 _process 里，
 ## 不用为光标再挂一个子节点、再开一个 _process；第四件和光标共用同一套命中判定。
@@ -68,7 +68,7 @@ const CIRCLE_RADIUS_SCALE := 35.0 / 45.0
 ## 当前是否处于「鼠标压在相框上」的状态，用于只在状态切换时改动光标
 var _badge_hovering: bool = false
 
-# ============================ 四、点击叉号收起 ============================
+# ============================ 四、点击收起 ============================
 ##
 ## 为什么不用 Button 的 pressed 信号：
 ##   和光标那一段是同一个根因 —— GUI 拾取按节点树顺序走、不看 z_index，
@@ -84,8 +84,16 @@ var _badge_hovering: bool = false
 const COLLAPSE_TO_SCALE := 0.1
 const COLLAPSE_DURATION := 0.2
 
+## 环所在的分组。点任意地方收起时用 call_group 一次性收掉所有环 ——
+## 同一时刻可能有多株植物都挂着环，点一次「别的东西」应该全收，不是只收最近那一株
+const GROUP_NAME := &"chlorophyll_vine_rings"
+
 ## 是否正在收起（防重复触发，也用来让 _process 停下来）
 var _collapsing: bool = false
+
+## 出生帧号。喂叶绿素的那一次点击有可能在同一帧被新挂上的环收到，
+## 不加这层判断会出现「刚展开就立刻收起」
+var _spawn_frame: int = 0
 
 # ============================ 三、卡槽遮罩 ============================
 ##
@@ -121,7 +129,9 @@ var _last_mask_on: bool = false
 ##
 ## ⚠️ 调完把 DEBUG_SHOW_HIT_CIRCLE 改回 false：那时子节点根本不会创建，零开销。
 
-const DEBUG_SHOW_HIT_CIRCLE := true
+## 2026-10-17 已调完（半径 35px / 45px），改成 false。
+## 要复看的时候把它改回 true 即可，子节点会重新创建。
+const DEBUG_SHOW_HIT_CIRCLE := false
 ## 用青色而不是红色：叉号本身就是红的，青色描边压上去才看得清
 const DEBUG_HIT_FILL := Color(0.10, 1.00, 0.85, 0.30)
 const DEBUG_HIT_LINE := Color(0.10, 1.00, 0.85, 0.95)
@@ -133,6 +143,8 @@ var _debug_radius: float = 0.0
 
 func _ready() -> void:
 	_base_modulate = modulate
+	add_to_group(GROUP_NAME)
+	_spawn_frame = Engine.get_process_frames()
 	_collect_mask_sprites()
 	## 相机/窗口缩放变化时也要重算，避免鼠标到相框的映射跑到旧坐标上
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -302,19 +314,87 @@ func _is_in_badge_hit_area(badge: Node) -> bool:
 
 # ---------------------------------------------------------------- 收起
 
-## 鼠标事件在 GUI 拾取之前到达，所以这里能抢在格子 Button 前面消费掉点击
+## 鼠标事件在 GUI 拾取之前到达，所以这里能抢在格子 Button 前面处理点击
+##
+## 收起条件是：**点到了「有东西」的地方**，不是空地。
+##   - 叉号 → 收起，并吃掉这次点击，避免同一次点击又落到下面格子上
+##   - 手持物（铲子/手套/水壶/杀虫剂/肥料/叶绿素/植物卡）、卡槽卡片、植物/墓碑
+##     → 收起，但**不拦事件**，让点击该干啥干啥
+##   - 空草地、屏幕空白、阳光、金币 → **什么都不做**（捡阳光不该顺手把藤蔓收掉）
 func _input(event: InputEvent) -> void:
 	if _collapsing:
+		return
+	## 出生那一帧的点击不算：喂叶绿素本身就是一次点击，
+	## 不加这层保护会出现「刚展开就立刻收起」
+	if Engine.get_process_frames() <= _spawn_frame:
 		return
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if not _is_mouse_over_close():
+	if _is_mouse_over_close():
+		## 必须消费掉：否则同一个点击还会落到底下格子的 Button 上，
+		## 表现就是「藤蔓收起了，顺手把格子也点了一下」
+		get_viewport().set_input_as_handled()
+		get_tree().call_group(GROUP_NAME, "collapse")
 		return
-	## 必须消费掉：否则同一个点击还会落到底下格子的 Button 上，
-	## 表现就是「藤蔓收起了，顺手把格子也点了一下」
-	get_viewport().set_input_as_handled()
-	collapse()
+	## 点空地不收：空地本来就没有任何交互，顺手把藤蔓收掉纯属打扰
+	if not _is_click_on_something():
+		return
+	## 用 call_group 而不是 collapse()：同一时刻可能有多株植物都挂着环，
+	## 点一次别的东西应该把它们一起收掉，而不是只收当前这一株
+	get_tree().call_group(GROUP_NAME, "collapse")
+
+## 当前这次点击是不是落在「有交互意义的东西」上（而不是空地）
+##
+## 判定顺序按照「便宜且确定」优先：
+func _is_click_on_something() -> bool:
+	var game := Global.main_game
+	if game == null:
+		return false
+
+	## 1. 手上有东西（铲子、手套、水壶、杀虫剂、肥料、叶绿素、植物卡…）
+	##    这时点哪儿都会把它用掉/放下，收环完全合理
+	var hm := game.hand_manager
+	if hm != null and hm.curr_hm_status != HandManager.E_HandManagerStatus.Null:
+		return true
+
+	## 2. 鼠标在选卡槽上（点卡片选中、点已选卡片放回）
+	if Global.is_mouse_on_card_slot:
+		return true
+
+	## 3. 剩下的只认「格子里的东西」：植物 / 墓碑 / 弹坑
+	##
+	##    不把「格子以外的控件」一律当有东西 —— 那样阳光、金币也会触发收起，
+	##    而这两样点了纯粹是捡钱，跟藤蔓没关系，收掉纯属多余。
+	##    所以这里反过来：找不到所属格子 → 直接判空地。
+	##
+	##    UI 的几个空容器（UIRemindWord / LevelInfo / All_UI）都是 mouse_filter=IGNORE，
+	##    不会抢 hover，所以这里读到 null 就是真空地。
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered == null:
+		return false
+	return _cell_has_something(_find_plant_cell(hovered))
+
+## 格子里有没有东西（植物 / 墓碑 / 弹坑）
+func _cell_has_something(cell: PlantCell) -> bool:
+	if cell == null:
+		return false
+	for p in cell.plant_in_cell.values():
+		if is_instance_valid(p):
+			return true
+	if is_instance_valid(cell.tombstone) or is_instance_valid(cell.crater):
+		return true
+	return false
+
+## 从控件往上找它所属的植物格子（格子 Button 是 PlantCell 的子节点）
+func _find_plant_cell(node: Node) -> PlantCell:
+	var n := node
+	while n != null:
+		var cell := n as PlantCell
+		if cell != null:
+			return cell
+		n = n.get_parent()
+	return null
 
 ## 收起藤蔓：反向播放展开动画，播完销毁自己
 ## 方向对偶（展开是 0.1 → 0.8，先长环后面相框）：
