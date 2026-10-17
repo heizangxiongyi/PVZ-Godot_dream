@@ -360,6 +360,8 @@ const HAIL_SPAWN_INTERVAL: float = 0.05   ## 每0.05秒生成一颗（20颗/秒�
 ## 三叶草风线特效
 const WIND_LINE_TEXTURE = preload("res://assets/image/particles/wind_line.png")
 const WIND_LINE_DURATION: float = 1.5  ## 风线持续时间（秒）
+const WIND_LINE_MIN_LEVEL: int = 3  ## 风力系统风线的最低显示风级：1~2 级风太弱，不显示风线
+const WIND_LINE_MAX_AMOUNT: int = 160  ## 风线粒子池上限（10~12 级用满），实际发射数由 amount_ratio 控制
 var _wind_line_particles: GPUParticles2D = null
 var _wind_line_timer: float = 0.0
 ## 风力系统风线（持续显示，方向随风向）
@@ -387,6 +389,13 @@ const CLOUD_TEXTURES_50: Array[String] = [
 const CLOUD_SPAWN_INTERVAL_SUNNY: float = 100.0  ## 晴天每100秒生成一朵
 const CLOUD_SPAWN_INTERVAL_CLOUDY: float = 40.0  ## 多云每40秒生成一朵
 const CLOUD_Y_MIN_DISTANCE: float = 100.0  ## 相邻云朵y位置最小距离
+## 云朵速度表：0~5级统一基准值 35，6级跳一档到 50，之后每级 +25
+## 6=50 / 7=75 / 8=100 / 9=125 / 10=150 / 11=175 / 12=200（px/秒）
+## 速度统一由 _get_cloud_speed() 计算，生成新云和风力变化时更新老云共用同一份表，不要在两处各写一份 match
+const CLOUD_SPEED_BASE: float = 35.0
+const CLOUD_SPEED_LEVEL6: float = 50.0  ## 6级的起点速度（不是 BASE+STEP，6级只跳 +15）
+const CLOUD_SPEED_STEP: float = 25.0
+const CLOUD_SPEED_FREE_LEVEL: int = 5  ## 这个等级及以下都用基准速度
 var _cloud_spawn_timer: float = 0.0
 var _last_cloud_tex_index: int = -1  ## 上次用的贴图索引（-1表示无）
 var _last_cloud_y: float = -1.0  ## 上次云朵的y位置（-1表示无）
@@ -560,8 +569,12 @@ func _init_wind_line_particles() -> void:
 	_wind_line_particles.z_index = 900
 
 	## 风力系统风线（GPUParticles2D，参数同上）
+	## ⚠️ amount 固定为粒子池上限，运行时不改它 —— 改 amount 会让 Godot 重建粒子池，
+	##    场上所有已发射的线会被瞬间清空（表现为「升档时风线突然全消失再重新冒出」）
+	##    实际发射数通过 amount_ratio(0~1) 控制，这个属性只增减激活槽位，不会重置已有粒子
 	_wind_system_line_particles = GPUParticles2D.new()
-	_wind_system_line_particles.amount = 80
+	_wind_system_line_particles.amount = WIND_LINE_MAX_AMOUNT
+	_wind_system_line_particles.amount_ratio = 0.5  ## 默认 80 个（对应 7~9 级）
 	_wind_system_line_particles.lifetime = 1.0
 	_wind_system_line_particles.preprocess = 0.0
 	_wind_system_line_particles.emitting = false
@@ -630,29 +643,42 @@ func _wind_line_process(delta: float) -> void:
 			_wind_line_particles.emitting = false
 
 ## 更新风力系统风线（有风时持续发射，方向随风向；无风时停止）
-## 风力分档：1-3级=基础1/4，4-6级=基础1/2，7-9级=基础，10-12级=基础2倍
+## ⚠️ 1~2 级风太弱，不显示风线（emitting = false），从 3 级才开始出现
+## 密度和速度用两个独立乘数，不再强制同步：
+##   密度：3级=基础1/4(20个)，4-6级=基础1/2(40个)，7-9级=基础(80个)，10-12级=基础2倍(160个)
+##   速度：3-6级=基础1/2(300~600)，7-9级=基础(600~1200)，10-12级=基础2倍(1200~2400)
+## 也就是 3 级「最稀疏但速度已经起来」，和 4-6 级同速、只是线少一半
 func _update_wind_system_line() -> void:
 	if _wind_system_line_particles == null:
 		return
-	if _wind_level > 0 and _wind_direction != 0:
-		_wind_system_line_particles.emitting = true
+	if _wind_level >= WIND_LINE_MIN_LEVEL and _wind_direction != 0:
+		## 只在真正需要时点亮，避免每次调风都重复赋值（重复赋 true 有重启粒子系统的风险）
+		if not _wind_system_line_particles.emitting:
+			_wind_system_line_particles.emitting = true
 		var mat = _wind_system_line_particles.process_material as ParticleProcessMaterial
 		if mat != null:
 			## 右风从左到右，左风从右到左
 			mat.direction = Vector3(_wind_direction, 0, 0)
-			## 根据风力等级调整数量和速度
-			var mult: float = 1.0
+			## 根据风力等级调整密度和速度（两个乘数分开算）
+			var density_mult: float = 1.0
+			var speed_mult: float = 1.0
 			if _wind_level <= 3:
-				mult = 0.25
+				density_mult = 0.25
+				speed_mult = 0.5
 			elif _wind_level <= 6:
-				mult = 0.5
+				density_mult = 0.5
+				speed_mult = 0.5
 			elif _wind_level <= 9:
-				mult = 1.0
+				density_mult = 1.0
+				speed_mult = 1.0
 			else:
-				mult = 2.0
-			_wind_system_line_particles.amount = int(80 * mult)
-			mat.initial_velocity_min = 600.0 * mult
-			mat.initial_velocity_max = 1200.0 * mult
+				density_mult = 2.0
+				speed_mult = 2.0
+			## ⚠️ 用 amount_ratio 而不是 amount：改 amount 会重建粒子池、把场上的线全清空
+			##   density_mult 最大是 2.0（10~12级），对应 ratio 1.0，所以乘 0.5
+			_wind_system_line_particles.amount_ratio = density_mult * 0.5
+			mat.initial_velocity_min = 600.0 * speed_mult
+			mat.initial_velocity_max = 1200.0 * speed_mult
 	else:
 		_wind_system_line_particles.emitting = false
 
@@ -1239,6 +1265,7 @@ func _spawn_hail_bullet() -> void:
 	bullets.add_child(hail)
 
 ## 云朵剪影飘过效果：晴天每100秒一朵，多云每40秒一朵，阴天及雨雪冰雹无云，9级以上大风无云
+## 9级以上只是停止「新生」，已在场的老云仍按 _get_cloud_speed() 继续加速飘走
 func _cloud_silhouette_process(delta: float) -> void:
 	## 9级及以上大风不生成云朵
 	if _wind_level >= 9:
@@ -1316,12 +1343,8 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 	## 创建云朵节点
 	var cloud = CloudSilhouette.new()
 	add_child(cloud)
-	## 根据风力等级决定云朵速度：无风~5级=35，6级=50，7级=75，8级=100
-	var speed: float = 35.0
-	match _wind_level:
-		6: speed = 50.0
-		7: speed = 75.0
-		8: speed = 100.0
+	## 根据风力等级决定云朵速度（0~5级=35，6级起每级+25）
+	var speed: float = _get_cloud_speed()
 	## 根据风向决定云朵方向：无风或右风从左向右，左风从右向左
 	var cloud_dir: int = 1 if _wind_direction >= 0 else -1
 	cloud.setup(tex, pos_y, speed, is_cloud1, cloud_dir)
@@ -1339,13 +1362,18 @@ func _spawn_cloud(scale_value: float = -1.0, texture_list: Array[String] = [], t
 func _on_cloud_exited(cloud: CloudSilhouette) -> void:
 	_active_clouds.erase(cloud)
 
+## 云朵速度：0~5级用基准 35，6级=50，之后每级 +25
+## 6=50 / 7=75 / 8=100 / 9=125 / 10=150 / 11=175 / 12=200（px/秒）
+## ⚠️ 生成新云(_spawn_cloud)和风力变化时更新老云(_update_all_clouds_wind)都调这里，
+##    不要再各写一份 match —— 之前两份只写到 8 级，导致 9 级以上老云速度掉回 35
+func _get_cloud_speed() -> float:
+	if _wind_level <= CLOUD_SPEED_FREE_LEVEL:
+		return CLOUD_SPEED_BASE
+	return CLOUD_SPEED_LEVEL6 + CLOUD_SPEED_STEP * float(_wind_level - 6)
+
 ## 风力变化时，更新场上所有云朵的方向、速度和翻转
 func _update_all_clouds_wind() -> void:
-	var speed: float = 35.0
-	match _wind_level:
-		6: speed = 50.0
-		7: speed = 75.0
-		8: speed = 100.0
+	var speed: float = _get_cloud_speed()
 	var cloud_dir: int = 1 if _wind_direction >= 0 else -1
 	for cloud in _active_clouds:
 		if is_instance_valid(cloud):
