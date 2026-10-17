@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## 架构说明：
 ## - 藤蔓环挂在「植物节点」下作为子节点 → 植物消失时自动清理，无需手动管内存
-## - z_index = -1 → 压在植物下一层，不遮住植物
+## - 层级用「绝对值」：环 999、相框 1000，都设 z_as_relative = false，
+##   不叠加行容器(row*50+10)和植物根的 z_index → 看到的数字就是最终值
 ## - 场景脚本 vine_ring.gd 负责亮度保护（抵消植物施肥大招时的 modulate 提亮）
 ## - 本类只负责「挂不挂、挂在哪、怎么配」，不负责每帧渲染逻辑
 
@@ -23,7 +24,9 @@ const RING_NODE_NAME := "ChlorophyllVineRing"
 ## x 负值向左 / 正值向右，y 负值向上 / 正值向下
 const RING_OFFSET := Vector2(0, -25)
 
-## 藤蔓环绝对层级（z_as_relative=false，不受父节点影响）
+## 藤蔓环层级（绝对值，配 z_as_relative = false 使用）
+## 999 = 高于所有植物(10~260)与僵尸(30~280)，低于子弹(4001) / 阳光(4002) / 手持(9999)
+## 相框是 1000（在 09_chlorophyll_vine.tscn 里写死），永远压在环之上
 const RING_Z_INDEX := 999
 
 ## 藤蔓环缩放比例（1.0 = 贴图原始大小）
@@ -91,6 +94,7 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	plant.add_child(ring)
 	ring.position = RING_OFFSET
 	ring.scale = Vector2(RING_SCALE_START, RING_SCALE_START)
+	ring.z_as_relative = false
 	ring.z_index = RING_Z_INDEX
 	ring.visible = true
 	## 根据植物行号动态分配相框位置
