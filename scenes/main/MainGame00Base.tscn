@@ -1,4 +1,4 @@
-[gd_scene load_steps=80 format=3 uid="uid://b2soejmoqi7wd"]
+[gd_scene load_steps=81 format=3 uid="uid://b2soejmoqi7wd"]
 
 [ext_resource type="Script" uid="uid://c7dr2016dfdoo" path="res://scripts/manager/main_game_manager.gd" id="1_7dde3"]
 [ext_resource type="Script" uid="uid://b2rst408m72au" path="res://scripts/manager/hand_manager/hand_manager.gd" id="3_acpf0"]
@@ -71,6 +71,7 @@
 [ext_resource type="Script" uid="uid://5unqafehbil7" path="res://scripts/fx/other_effect/canvas_layer_effect.gd" id="51_qfhda"]
 [ext_resource type="Script" uid="uid://pqbu71xw5ngn" path="res://scripts/character/components/detect_component/component_detect_global.gd" id="55_l4e4o"]
 [ext_resource type="Script" uid="uid://l5xf5880s78e" path="res://scripts/ui/main_game_ui/label_zombie_sum.gd" id="59_b2sx0"]
+[ext_resource type="Script" path="res://scripts/garden/card_slot_vine_mask.gd" id="56_vmask"]
 [ext_resource type="PackedScene" path="res://scenes/main/WeatherStation.tscn" id="77_weather"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_yy6tc"]
@@ -540,6 +541,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_ybhi1")
 [node name="CanvasLayerUI" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 layer = 50
+
+[node name="CardSlotVineMask" type="Node" parent="CanvasLayerUI"]
+script = ExtResource("56_vmask")
 
 [node name="CoinBankLabel" parent="CanvasLayerUI" instance=ExtResource("30_xh73d")]
 unique_name_in_owner = true

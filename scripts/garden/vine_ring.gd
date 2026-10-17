@@ -1,10 +1,11 @@
 extends Node2D
 
-## 叶绿素藤蔓环（常驻装饰）的两件事：
+## 叶绿素藤蔓环（常驻装饰）的三件事：
 ##   1. 亮度保护 —— 抵消植物施肥大招时的 modulate 提亮
 ##   2. 相框悬停光标 —— 鼠标移上叉号/相框时变成手型
+##   3. 卡槽遮罩 —— 把环伸进选卡槽区域的那部分像素裁掉（见第三段）
 ##
-## 为什么这两件事都写在这里：它们都要求「每帧」跑一次，合并到同一个 _process 里，
+## 为什么这三件事都写在这里：它们都要求「每帧」跑一次，合并到同一个 _process 里，
 ## 不用为光标再挂一个子节点、再开一个 _process。
 
 # ============================ 一、亮度保护 ============================
@@ -48,8 +49,32 @@ const BADGE_HIT_NODE := "Button"
 ## 当前是否处于「鼠标压在相框上」的状态，用于只在状态切换时改动光标
 var _badge_hovering: bool = false
 
+# ============================ 三、卡槽遮罩 ============================
+##
+## 问题：环的 z_index 是 999，而卡槽所在画布游戏中是 layer = -1，
+## 所以第一行植物上的环会压在卡槽木板上。
+##
+## 做法：不降层级（降了就全被植物/僵尸挡住），改成让环「自己少画一块」——
+## 像素落在卡槽屏幕矩形里就丢弃，看起来像钻进了卡槽底下。
+## 僵尸、植物、卡槽完全不受影响，因为它们的绘制没经过这个材质。
+##
+## 真正裁像素的是 shaders/my_shader/vine_card_slot_mask.gdshader，
+## 这里只负责每帧把 CardSlotVineMask 算好的矩形推进材质（值没变就不推）。
+##
+## 注意：环体和 4 个相框共用同一个 ShaderMaterial（场景里的 SubResource），
+## 所以四个相框也会一起被裁 —— 视觉上才是「整串藤蔓都钻到卡槽底下」，
+## 不会出现「环没了但相框浮在卡槽上面」的怪画面。
+
+## 需要写入遮罩参数的 Sprite（环体 + 4 个相框）
+var _mask_sprites: Array[Sprite2D] = []
+## 上一次写进材质的参数，用于跳过重复写入
+var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
+var _last_mask_on: bool = false
+
+
 func _ready() -> void:
 	_base_modulate = modulate
+	_collect_mask_sprites()
 	## 相机/窗口缩放变化时也要重算，避免鼠标到相框的映射跑到旧坐标上
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 
@@ -64,8 +89,56 @@ func _on_viewport_size_changed() -> void:
 	_badge_hovering = false
 
 func _process(_delta: float) -> void:
+	_update_mask()
 	_update_badge_cursor()
 	_update_modulate_guard()
+
+# ---------------------------------------------------------------- 卡槽遮罩
+
+func _collect_mask_sprites() -> void:
+	_mask_sprites.clear()
+	var self_sprite := get_node_or_null("Sprite") as Sprite2D
+	if self_sprite != null and self_sprite.material is ShaderMaterial:
+		_mask_sprites.append(self_sprite)
+	for child in get_children():
+		if not child.name.begins_with(BADGE_NAME_PREFIX):
+			continue
+		var badge := child as Sprite2D
+		if badge != null and badge.material is ShaderMaterial:
+			_mask_sprites.append(badge)
+
+
+func _update_mask() -> void:
+	if _mask_sprites.is_empty():
+		return
+	var on: bool = CardSlotVineMask.mask_on
+	var uv: Vector4 = CardSlotVineMask.mask_uv
+	## 值没变就跳过：稳定状态下这里每帧只做一次比较，零 shader 写入
+	if on == _last_mask_on and (not on or uv == _last_mask_uv):
+		return
+	_last_mask_on = on
+	_last_mask_uv = uv
+	for sp in _mask_sprites:
+		var mat := sp.material as ShaderMaterial
+		if mat == null:
+			continue
+		mat.set_shader_parameter("mask_enabled", on)
+		if on:
+			mat.set_shader_parameter("mask_rect_uv", uv)
+
+
+## 屏幕坐标点是否落在卡槽遮罩矩形内（UV 空间比较）
+func _is_in_card_slot_mask() -> bool:
+	if not CardSlotVineMask.mask_on:
+		return false
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return false
+	var p: Vector2 = get_viewport().get_mouse_position()
+	var u: float = p.x / vp.x
+	var v: float = p.y / vp.y
+	var m: Vector4 = CardSlotVineMask.mask_uv
+	return u >= m.x and u <= m.z and v >= m.y and v <= m.w
 
 # ---------------------------------------------------------------- 光标
 
@@ -93,6 +166,10 @@ func _restore_cursor() -> void:
 
 ## 鼠标是否压在任意一个相框（叉号 + 三个相框）上
 func _is_mouse_over_badge() -> bool:
+	## 被卡槽遮罩裁掉的相框是「看不见的」，不能再让光标变手型，
+	## 否则会出现「鼠标在卡槽上却显示手型、但什么都点不到」的幽灵热区
+	if _is_in_card_slot_mask():
+		return false
 	for child in get_children():
 		if not child.name.begins_with(BADGE_NAME_PREFIX):
 			continue

@@ -1,11 +1,15 @@
-[gd_scene load_steps=6 format=3 uid="uid://bk31xjvpytoms"]
+[gd_scene load_steps=8 format=3 uid="uid://bk31xjvpytoms"]
 
 [ext_resource type="Script" uid="uid://dh4j0412dc1ta" path="res://scripts/garden/vine_ring.gd" id="1_vring"]
 [ext_resource type="Texture2D" uid="uid://jxv4mox2tau8" path="res://assets/image/particles/vine_300.png" id="2_vine"]
 [ext_resource type="Texture2D" uid="uid://bcjdo3lvsghse" path="res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92.png" id="3_badge"]
 [ext_resource type="Texture2D" uid="uid://bwqk27j3anw4t" path="res://assets/image/ui/ui_card/close_button_round_90.png" id="4_close"]
+[ext_resource type="Shader" path="res://shaders/my_shader/vine_card_slot_mask.gdshader" id="5_mask"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hover"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mask"]
+shader = ExtResource("5_mask")
 
 [node name="VineRing" type="Node2D"]
 modulate = Color(1.3, 1.3, 1.3, 1)
@@ -14,9 +18,11 @@ z_as_relative = false
 script = ExtResource("1_vring")
 
 [node name="Sprite" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_mask")
 texture = ExtResource("2_vine")
 
 [node name="相框_9点" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
 position = Vector2(-120, 0)
@@ -37,6 +43,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_12点" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
 position = Vector2(0, -120)
@@ -58,6 +65,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_3点" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
 position = Vector2(120, 0)
@@ -79,6 +87,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_6点" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
 position = Vector2(0, 120)
