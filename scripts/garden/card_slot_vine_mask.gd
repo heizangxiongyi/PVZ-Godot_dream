@@ -29,7 +29,7 @@ const MASK_ENABLED := true
 
 ## 是否显示蓝色参考矩形。位置/大小确认好之后改成 false 即可隐藏。
 ## 它只是一块 mouse_filter = IGNORE 的纯视觉色块，不挡任何点击。
-const SHOW_DEBUG_RECT := true
+const SHOW_DEBUG_RECT := false
 
 ## 参考矩形颜色（蓝色半透明）
 const DEBUG_RECT_COLOR := Color(0.20, 0.55, 1.0, 0.28)
