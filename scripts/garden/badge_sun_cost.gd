@@ -29,10 +29,11 @@ const BG_COLOR := Color(185.0 / 255.0, 165.0 / 255.0, 134.0 / 255.0, 1.0)
 const EDGE_COLOR := Color(90.0 / 255.0, 46.0 / 255.0, 20.0 / 255.0, 1.0)
 const EDGE_HEIGHT := 1.0
 
-## 数字：和种子卡同款字体、同款深棕、1px 同色描边（当加粗用）
-const FONT_FILE := preload("res://assets/fonts/SIMSUN.TTC")
+## 数字：和种子卡同款字体、1px 同色描边（当加粗用）
+## 颜色从常量改成变量：阳光不足时 vine_ring.gd 会把它设成红色
+const FONT_FILE := preload("res://assets/fonts/simhei.ttf")
 const FONT_SIZE := 14
-const TEXT_COLOR := Color(33.0 / 255.0, 18.0 / 255.0, 9.0 / 255.0, 1.0)
+var text_color: Color = Color(33.0 / 255.0, 18.0 / 255.0, 9.0 / 255.0, 1.0)
 const TEXT_OUTLINE_SIZE := 1
 
 ## 太阳图标（从卡背 SeedPacket_Larger.png 抠出来的透明底版本）
@@ -47,6 +48,13 @@ func setup(text: String) -> void:
 	if _text == text:
 		return
 	_text = text
+	queue_redraw()
+
+## 设置字体颜色（阳光不足时 vine_ring.gd 会把它设成红色）
+func set_text_color(color: Color) -> void:
+	if text_color == color:
+		return
+	text_color = color
 	queue_redraw()
 
 func _draw() -> void:
@@ -74,9 +82,9 @@ func _draw() -> void:
 	## 先画描边再画本体，避免描边盖住字芯
 	draw_string_outline(
 		font, text_pos, _text,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_OUTLINE_SIZE, TEXT_COLOR
+		HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_OUTLINE_SIZE, text_color
 	)
-	draw_string(font, text_pos, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_COLOR)
+	draw_string(font, text_pos, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, text_color)
 
 	## ④ 太阳图标：紧贴数字右边界之后，垂直居中
 	var icon_rect := Rect2(

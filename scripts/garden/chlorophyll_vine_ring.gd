@@ -19,6 +19,12 @@ const RING_SCENE := preload("res://scenes/garden/09_chlorophyll_vine.tscn")
 ## 挂在植物下的节点名（用于防重复判断和定位）
 const RING_NODE_NAME := "ChlorophyllVineRing"
 
+## 叶绿素藤蔓环支持的植物白名单（只有这些植物被叶绿素点击时才展开环）
+const SUPPORTED_PLANT_TYPES := [
+	Global.PlantType.P001PeaShooterSingle,	## 豌豆射手
+	Global.PlantType.P040MelonPult,		## 西瓜投手
+]
+
 ## 藤蔓环相对「植物节点」的偏移
 ## 贴图 Sprite.centered = true，所以 (0,0) 即植物节点中心
 ## x 负值向左 / 正值向右，y 负值向上 / 正值向下
@@ -298,6 +304,9 @@ static func _attach_badge_deco(ring: Node2D, badge_index: int, sun_cost: int) ->
 static func attach_to_plant(plant: Plant000Base) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
+	## 白名单：只有豌豆射手和西瓜投手才展开藤蔓环，其他植物点了没用
+	if not SUPPORTED_PLANT_TYPES.has(plant.plant_type):
+		return
 	if plant.has_node(RING_NODE_NAME):
 		return
 	var ring: Node2D = RING_SCENE.instantiate()
@@ -328,3 +337,109 @@ static func has_ring(plant: Plant000Base) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return false
 	return plant.has_node(RING_NODE_NAME)
+
+# ============================ 五、叶绿素进化 ============================
+##
+## 点击相框里的辣椒/寒冰菇，消耗阳光把植物进化成火焰/寒冰版本。
+## 进化路线：
+##   豌豆射手 P001 → 火焰豌豆 P059（125阳光）/ 寒冰射手 P006（75阳光）
+##   西瓜投手 P040 → 火焰西瓜 P061（125阳光）/ 冰西瓜 P045（75阳光）
+## 阳光不足时：相框里的植物变灰（模仿者材质）、条带字体变红、点击播放 buzzer 音效。
+## 进化后：血量重置为满血、藤蔓环自动收起。
+
+## 进化类型
+enum E_EvolveType {
+	Fire,  ## 火焰进化（12点相框，辣椒）
+	Ice,   ## 寒冰进化（3点相框，寒冰菇）
+}
+
+## 每种支持进化的植物对应的进化目标和阳光消耗
+## key: 原植物类型
+## value: { "fire": 火焰进化目标, "ice": 寒冰进化目标, "fire_cost": 125, "ice_cost": 75 }
+const EVOLVE_MAP := {
+	Global.PlantType.P001PeaShooterSingle: {
+		"fire": Global.PlantType.P059FirePea,
+		"ice": Global.PlantType.P006SnowPea,
+		"fire_cost": 125,
+		"ice_cost": 75,
+	},
+	Global.PlantType.P040MelonPult: {
+		"fire": Global.PlantType.P061FireMelonPult,
+		"ice": Global.PlantType.P045WinterMelon,
+		"fire_cost": 125,
+		"ice_cost": 75,
+	},
+}
+
+## 阳光不足时条带字体的颜色（红色）
+const INSUFFICIENT_TEXT_COLOR := Color(1.0, 0.2, 0.2, 1.0)
+## 正常时条带字体的颜色（深棕，和 badge_sun_cost.gd 默认值一致）
+const NORMAL_TEXT_COLOR := Color(33.0 / 255.0, 18.0 / 255.0, 9.0 / 255.0, 1.0)
+
+## 获取植物的进化配置（不支持进化的植物返回空字典）
+static func get_evolve_config(plant_type: Global.PlantType) -> Dictionary:
+	if EVOLVE_MAP.has(plant_type):
+		return EVOLVE_MAP[plant_type]
+	return {}
+
+## 获取当前阳光值
+static func get_current_sun() -> int:
+	if Global.main_game == null or Global.main_game.card_manager == null:
+		return 0
+	return Global.main_game.card_manager.card_slot_battle.sun_value
+
+## 扣除阳光
+static func spend_sun(amount: int) -> void:
+	if Global.main_game == null or Global.main_game.card_manager == null:
+		return
+	Global.main_game.card_manager.card_slot_battle.sun_value -= amount
+
+## 执行植物进化
+## plant: 原植物节点
+## evolve_type: 进化类型（Fire / Ice）
+## 返回: 是否进化成功（阳光不足时返回 false，并播放 buzzer 音效）
+static func evolve_plant(plant: Plant000Base, evolve_type: E_EvolveType) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+
+	var config := get_evolve_config(plant.plant_type)
+	if config.is_empty():
+		return false
+
+	var cost_key := "fire_cost" if evolve_type == E_EvolveType.Fire else "ice_cost"
+	var target_key := "fire" if evolve_type == E_EvolveType.Fire else "ice"
+	var cost: int = config[cost_key]
+	var target_type: Global.PlantType = config[target_key]
+
+	## 检查阳光是否足够
+	if get_current_sun() < cost:
+		SoundManager.play_other_SFX("buzzer")
+		return false
+
+	## 扣除阳光
+	spend_sun(cost)
+
+	## 获取植物格子
+	var plant_cell = plant.plant_cell
+	if plant_cell == null:
+		return false
+
+	## 收起所有藤蔓环（在删除植物之前）
+	var tree := plant.get_tree()
+	if tree != null:
+		tree.call_group("chlorophyll_vine_rings", "collapse")
+
+	## 替换植物：先删旧的，再建新的
+	## 主游戏用 PlantCell（不是花园的 PlantCellGarden）：
+	##   - 删除：one_plant_free() 清理状态 + queue_free() 删节点
+	##   - 创建：create_plant(type)
+	## ⚠️ 关键：必须先清空 plant_in_cell 里的引用，否则非紫卡植物的
+	##    create_plant 会检测到"当前位置已有植物"直接 return（紫卡不检查所以冰西瓜能成功）
+	var old_condition: Resource = Global.get_plant_info(plant.plant_type, Global.PlantInfoAttribute.PlantConditionResource)
+	var old_place = old_condition.place_plant_in_cell
+	plant_cell.one_plant_free(plant)
+	plant_cell.plant_in_cell[old_place] = null
+	plant.queue_free()
+	plant_cell.call_deferred("create_plant", target_type)
+
+	return true

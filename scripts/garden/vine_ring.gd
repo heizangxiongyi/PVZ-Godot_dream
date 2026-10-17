@@ -82,6 +82,9 @@ const CIRCLE_RADIUS_SCALE := 35.0 / 45.0
 ## 当前是否处于「鼠标压在相框上」的状态，用于只在状态切换时改动光标
 var _badge_hovering: bool = false
 
+## 上一次的阳光不足状态（badge_name → bool），只在变化时才更新视觉，避免每帧设材质
+var _last_insufficient_state: Dictionary = {}
+
 # ============================ 四、点击收起 ============================
 ##
 ## 为什么不用 Button 的 pressed 信号：
@@ -205,6 +208,7 @@ func _process(_delta: float) -> void:
 	_update_mask()
 	_update_badge_cursor()
 	_update_modulate_guard()
+	_update_evolve_visual_state()
 
 # ---------------------------------------------------------------- 展开
 
@@ -338,6 +342,63 @@ func _is_mouse_over_close() -> bool:
 		return false
 	return _is_in_badge_hit_area(close_badge)
 
+## 鼠标是否压在进化按钮相框上
+## evolve_type: Fire = 12点相框（辣椒），Ice = 3点相框（寒冰菇）
+func _is_mouse_over_evolve_badge(evolve_type: int) -> bool:
+	if _is_in_card_slot_mask():
+		return false
+	var badge_name := "相框_12点" if evolve_type == ChlorophyllVineRing.E_EvolveType.Fire else "相框_3点"
+	var badge := get_node_or_null(badge_name)
+	if badge == null:
+		return false
+	return _is_in_badge_hit_area(badge)
+
+## 更新进化按钮的视觉状态：阳光不足时植物变灰、条带字体变红
+## 只在状态变化时才更新，避免每帧都设材质/颜色
+func _update_evolve_visual_state() -> void:
+	var plant := get_parent() as Plant000Base
+	if plant == null or not is_instance_valid(plant):
+		return
+	var config := ChlorophyllVineRing.get_evolve_config(plant.plant_type)
+	if config.is_empty():
+		return
+	var current_sun := ChlorophyllVineRing.get_current_sun()
+	## 12点相框（辣椒，火焰进化）
+	_set_badge_insufficient_state("相框_12点", current_sun < config["fire_cost"])
+	## 3点相框（寒冰菇，寒冰进化）
+	_set_badge_insufficient_state("相框_3点", current_sun < config["ice_cost"])
+
+## 设置单个相框的「阳光不足」视觉状态
+## insufficient=true: 植物变灰（模仿者材质）、条带字体变红
+## insufficient=false: 恢复正常
+func _set_badge_insufficient_state(badge_name: String, insufficient: bool) -> void:
+	## 状态没变化就跳过，避免每帧都设材质/颜色
+	if _last_insufficient_state.get(badge_name, false) == insufficient:
+		return
+	_last_insufficient_state[badge_name] = insufficient
+
+	var badge := get_node_or_null(badge_name)
+	if badge == null:
+		return
+
+	## ① 相框里的展示植物：变灰 / 恢复
+	var show_plant := badge.get_node_or_null("BadgeShowPlant") as Plant000Base
+	if show_plant != null and show_plant.body != null:
+		if insufficient:
+			## 效仿模仿者：给 body 设 imitater 材质
+			show_plant.body.imitater_update_material()
+		else:
+			## 恢复正常材质：展示植物是 IsShow 类型，原本没有特殊材质，设回 null
+			show_plant.body.material = null
+
+	## ② 条带字体：变红 / 恢复深棕
+	var strip := badge.get_node_or_null("SunCost")
+	if strip != null and strip.has_method("set_text_color"):
+		if insufficient:
+			strip.set_text_color(ChlorophyllVineRing.INSUFFICIENT_TEXT_COLOR)
+		else:
+			strip.set_text_color(ChlorophyllVineRing.NORMAL_TEXT_COLOR)
+
 ## 某个相框是否被鼠标命中（纯几何，不看 GUI 拾取顺序）
 func _is_in_badge_hit_area(badge: Node) -> bool:
 	var hit := badge.get_node_or_null(BADGE_HIT_NODE) as Control
@@ -398,6 +459,20 @@ func _input(event: InputEvent) -> void:
 		## 表现就是「藤蔓收起了，顺手把格子也点了一下」
 		get_viewport().set_input_as_handled()
 		get_tree().call_group(GROUP_NAME, "collapse")
+		return
+	## 点击12点相框（辣椒）→ 火焰进化
+	if _is_mouse_over_evolve_badge(ChlorophyllVineRing.E_EvolveType.Fire):
+		get_viewport().set_input_as_handled()
+		var plant_fire := get_parent() as Plant000Base
+		if plant_fire != null:
+			ChlorophyllVineRing.evolve_plant(plant_fire, ChlorophyllVineRing.E_EvolveType.Fire)
+		return
+	## 点击3点相框（寒冰菇）→ 寒冰进化
+	if _is_mouse_over_evolve_badge(ChlorophyllVineRing.E_EvolveType.Ice):
+		get_viewport().set_input_as_handled()
+		var plant_ice := get_parent() as Plant000Base
+		if plant_ice != null:
+			ChlorophyllVineRing.evolve_plant(plant_ice, ChlorophyllVineRing.E_EvolveType.Ice)
 		return
 	## 不在白名单里就不收（草坪格子、空地、阳光、金币都走这里）
 	if not _is_click_on_trigger():
