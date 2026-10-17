@@ -49,6 +49,20 @@ const BADGE_NAME_PREFIX := "相框"
 ## 否则它那个方形按钮会在圆形热区的四角「吃掉」本该落到格子上的点击
 const BADGE_HIT_NODE := "Button"
 
+## 相框里那个展示植物的节点名（和 chlorophyll_vine_ring.gd 的 BADGE_PLANT_NODE_NAME 一致）
+const BADGE_PLANT_NODE := "BadgeShowPlant"
+## 相框底部阳光条带的节点名（和 chlorophyll_vine_ring.gd 的 COST_STRIP_NODE_NAME 一致）
+const BADGE_COST_STRIP_NODE := "SunCostStrip"
+
+## 是否让相框里的展示植物保持「原始配色」
+##
+## 环的 modulate 在场景里是 1.3（提亮，让藤蔓看着发光），而 modulate 是**向下乘给
+## 所有子节点**的 —— 于是相框里的辣椒、寒冰菇也被一起提亮 1.3 倍，颜色整体发白，
+## 和游戏里同一株植物对不上。
+## 打开这个开关：给展示植物补一个反向 modulate，让「环 × 相框 × 植物」的最终亮度恒为 1.0。
+## 想让它跟着一起亮（当成魔法特效）就改成 false，改一行就回去。
+const BADGE_PLANT_TRUE_COLOR := true
+
 ## 决定「收起藤蔓」的那个相框：9 点方向那个叉号（贴图是 close_button_round_90）
 ## 用节点名而不是位置，因为位置会按植物所在行动态分配，名字不会变
 const BADGE_CLOSE_NAME := "相框_9点"
@@ -495,3 +509,39 @@ func _update_modulate_guard() -> void:
 		_base_modulate.b / maxf(pm.b, 0.0001),
 		_base_modulate.a / maxf(pm.a, 0.0001),
 	)
+	## 环自己的亮度定了，顺手把相框里展示植物的补偿值也刷新一次
+	_update_badge_content_tint()
+
+## 给相框里的展示植物 / 阳光条带补反向 modulate，抵消掉环的提亮
+##
+## 推导（一步步来，别漏乘）：
+##   modulate 是逐层相乘的，最终亮度 = 宿主植物 × 环 × 相框 × 内容
+##   环的 modulate = _base_modulate / 宿主植物 modulate（上面那段算式）
+##   ⇒ 宿主植物 × 环 = _base_modulate（**恒定**，宿主怎么变都被环除掉了）
+##   ⇒ 内容只要乘一个固定的 1 / _base_modulate，最终就是恒定的 1.0（原始配色）
+##
+## 所以这里不需要看 parent_modulate —— 施肥放大招时宿主变成 1.5，
+## 环会同步降到 1.3/1.5 抵消掉，内容的补偿值一点都不用动。
+## 这也和环本身「亮度不随宿主变化」的设计保持了一致。
+##
+## ⚠️ 只补偿「内容的根」：条带只设 Panel 自己的 modulate，Label 是 Panel 的子节点，
+##    modulate 会自己乘下去；两边都设就变成 0.7692² 了，字会明显发暗。
+##
+## ⚠️ 依赖前提：展示植物和条带是在 attach_to_plant 里同步挂上的，早于本节点第一次 _process，
+##    所以第一次走到这里时相框里肯定已经有这两个节点了。
+func _update_badge_content_tint() -> void:
+	var target: Color = Color.WHITE
+	if BADGE_PLANT_TRUE_COLOR:
+		target = Color(
+			1.0 / maxf(_base_modulate.r, 0.0001),
+			1.0 / maxf(_base_modulate.g, 0.0001),
+			1.0 / maxf(_base_modulate.b, 0.0001),
+			1.0,
+		)
+	for child in get_children():
+		if not child.name.begins_with(BADGE_NAME_PREFIX):
+			continue
+		for node_name in [BADGE_PLANT_NODE, BADGE_COST_STRIP_NODE]:
+			var item := child.get_node_or_null(node_name) as CanvasItem
+			if item != null and not item.modulate.is_equal_approx(target):
+				item.modulate = target
