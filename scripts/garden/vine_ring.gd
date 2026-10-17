@@ -6,6 +6,8 @@ extends Node2D
 ##   3. 卡槽遮罩 —— 把环伸进选卡槽区域的那部分像素裁掉（见第三段）
 ##   4. 点击叉号收起 —— 反向播放展开动画，然后销毁自己（见第四段）
 ##
+## 另外第五段是临时的「热区调试圈」（DEBUG_SHOW_HIT_CIRCLE），调完关掉即可。
+##
 ## 为什么这些都写在这里：前两件都要求「每帧」跑一次，合并到同一个 _process 里，
 ## 不用为光标再挂一个子节点、再开一个 _process；第四件和光标共用同一套命中判定。
 
@@ -44,12 +46,24 @@ var _last_parent_modulate: Color = Color(-1, -1, -1, -1)
 
 ## 相框节点名前缀（和 chlorophyll_vine_ring.gd 里的保持一致）
 const BADGE_NAME_PREFIX := "相框"
-## 每个相框下的空心 Button（尺寸 = 贴图尺寸），只用来提供矩形/将来接点击
+## 每个相框下的空心 Button（尺寸 = 贴图尺寸，只用来量尺寸，不参与 GUI 拾取）
+## 场景里已把它设成 mouse_filter = IGNORE：命中判定全由下面这套几何计算负责，
+## 否则它那个方形按钮会在圆形热区的四角「吃掉」本该落到格子上的点击
 const BADGE_HIT_NODE := "Button"
 
 ## 决定「收起藤蔓」的那个相框：9 点方向那个叉号（贴图是 close_button_round_90）
 ## 用节点名而不是位置，因为位置会按植物所在行动态分配，名字不会变
 const BADGE_CLOSE_NAME := "相框_9点"
+
+## 热区形状为「圆」的相框：贴图本身是圆的，方形热区会在四个角出现
+## 「明明没压到按钮却变成手型」的假热区（方形 90×90 的四角离圆心 63px，远超半径 45）
+## 三个相框是方的（SeedChooser_ImitaterAddOn），保持方形热区更贴合
+const CIRCULAR_HIT_BADGES := ["相框_9点"]
+
+## 圆形热区的半径系数：1.0 = 内切于方形热区（直径 = 短边）
+## 贴图 90×90 → 满半径 45；实测 45 偏大，按需求定成 35px（35/45 ≈ 0.778）
+## 换算到屏幕：35 × 环缩放 0.8 = 28px 半径（图标外缘是 36px，内收约 8px）
+const CIRCLE_RADIUS_SCALE := 35.0 / 45.0
 
 ## 当前是否处于「鼠标压在相框上」的状态，用于只在状态切换时改动光标
 var _badge_hovering: bool = false
@@ -95,6 +109,27 @@ var _mask_sprites: Array[Sprite2D] = []
 var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 var _last_mask_on: bool = false
 
+# ============================ 五、热区调试（调完关掉） ============================
+##
+## 目的：在实机里直接看到「叉号的圆形热区到底多大」，跟贴图比一比就知道半径合不合适。
+##
+## 做法：在环下面挂一个 z = 1001 的子节点（压在相框 1000 之上），
+##       每帧把位置/缩放同步成叉号的，然后在它自己的 draw 回调里画一个圆。
+##
+## 为什么不在本节点的 _draw() 里画：本节点的绘制发生在子节点之前，
+## 画出来的圆会被叉号贴图整个盖住 —— 而这个圆半径正好等于贴图半径，等于看不见。
+##
+## ⚠️ 调完把 DEBUG_SHOW_HIT_CIRCLE 改回 false：那时子节点根本不会创建，零开销。
+
+const DEBUG_SHOW_HIT_CIRCLE := true
+## 用青色而不是红色：叉号本身就是红的，青色描边压上去才看得清
+const DEBUG_HIT_FILL := Color(0.10, 1.00, 0.85, 0.30)
+const DEBUG_HIT_LINE := Color(0.10, 1.00, 0.85, 0.95)
+const DEBUG_HIT_LINE_WIDTH := 2.0
+
+var _debug_circle: Node2D = null
+var _debug_radius: float = 0.0
+
 
 func _ready() -> void:
 	_base_modulate = modulate
@@ -120,6 +155,40 @@ func _process(_delta: float) -> void:
 	_update_mask()
 	_update_badge_cursor()
 	_update_modulate_guard()
+	if DEBUG_SHOW_HIT_CIRCLE:
+		_update_debug_circle()
+
+# ---------------------------------------------------------------- 热区调试
+
+func _update_debug_circle() -> void:
+	if _debug_circle == null:
+		_debug_circle = Node2D.new()
+		_debug_circle.name = "DebugHitCircle"
+		## 绝对值层级：越过 4 个相框(1000)，否则会被叉号贴图压住
+		_debug_circle.z_as_relative = false
+		_debug_circle.z_index = 1001
+		_debug_circle.draw.connect(_on_debug_circle_draw)
+		add_child(_debug_circle)
+	var badge := get_node_or_null(BADGE_CLOSE_NAME) as Node2D
+	if badge == null or not badge.visible:
+		_debug_circle.visible = false
+		return
+	var hit := badge.get_node_or_null(BADGE_HIT_NODE) as Control
+	if hit == null:
+		_debug_circle.visible = false
+		return
+	## 和 _is_in_badge_hit_area() 用的是同一个公式，改那边这里自动跟着变
+	_debug_radius = minf(hit.size.x, hit.size.y) * 0.5 * CIRCLE_RADIUS_SCALE
+	_debug_circle.visible = true
+	_debug_circle.position = badge.position
+	_debug_circle.scale = badge.scale
+	_debug_circle.queue_redraw()
+
+func _on_debug_circle_draw() -> void:
+	if _debug_circle == null:
+		return
+	_debug_circle.draw_circle(Vector2.ZERO, _debug_radius, DEBUG_HIT_FILL)
+	_debug_circle.draw_arc(Vector2.ZERO, _debug_radius, 0.0, TAU, 64, DEBUG_HIT_LINE, DEBUG_HIT_LINE_WIDTH)
 
 # ---------------------------------------------------------------- 卡槽遮罩
 
@@ -225,6 +294,10 @@ func _is_in_badge_hit_area(badge: Node) -> bool:
 	## 直接拿去比本地鼠标会错位（这是个很容易踩的坑）。
 	var lm: Vector2 = hit.get_local_mouse_position()
 	var sz: Vector2 = hit.size
+	## 圆形热区：比「到中心的距离」，不是比矩形边界
+	if CIRCULAR_HIT_BADGES.has(String(badge.name)):
+		var radius: float = minf(sz.x, sz.y) * 0.5 * CIRCLE_RADIUS_SCALE
+		return lm.distance_to(sz * 0.5) <= radius
 	return lm.x >= 0.0 and lm.y >= 0.0 and lm.x <= sz.x and lm.y <= sz.y
 
 # ---------------------------------------------------------------- 收起
