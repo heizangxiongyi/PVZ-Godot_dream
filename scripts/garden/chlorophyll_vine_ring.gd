@@ -55,13 +55,6 @@ const BADGE_SHOW_INDEX_ICE_SHROOM := 2
 const BADGE_PLANT_SCENE_JALAPENO := preload("res://scenes/character/plant/plant_021_jalapeno.tscn")
 const BADGE_PLANT_SCENE_ICE_SHROOM := preload("res://scenes/character/plant/plant_015_ice_shroom.tscn")
 
-## 阳光消耗（写在条带上的数字）
-## ⚠️ 和 scripts/autoload/global.gd 的 PlantInfo[PlantType.P0xx][SunCost] 保持一致，
-##    那边改了这里要跟着改（不直接查 Global 是因为本类是 RefCounted 的静态方法，
-##    没必要为了一个固定数字去依赖运行时单例）
-const BADGE_PLANT_COST_JALAPENO := 125
-const BADGE_PLANT_COST_ICE_SHROOM := 75
-
 ## 植物可用的区域（相框本地坐标）——条带上方，顶部允许少量溢到边框上
 ##   高 61：-40 ~ 21，条带顶 22 → 植物「站在」条带上，中间留 1px
 ##   宽 72：-36 ~ 36，比内区 73 略窄
@@ -80,6 +73,23 @@ const BADGE_PLANT_SCALE_ICE_SHROOM := 1.0
 
 ## 相框内植物节点名（防重复用；各相框下各自一个，同名不冲突）
 const BADGE_PLANT_NODE_NAME := "BadgeShowPlant"
+
+## ===== 相框底部的阳光条带 + 前景木框（全部运行时用 Node2D 画，场景里没有）=====
+## 条带是一个纯自绘脚本（scripts/garden/badge_sun_cost.gd），
+## 用 draw_rect / draw_string / draw_texture_rect 直接往画布上画，
+## 坐标就是像素 —— 没有 Control、没有 offset/anchor/size、没有布局方向，
+## 也就不存在「编辑器里看到的位置和运行时不一样」这种事。
+## 木框是 Sprite2D，z_index = 1（相框 4002 + 1 = 4003），压在条带左/右/底边上。
+const BADGE_SUN_STRIP_SCRIPT := preload("res://scripts/garden/badge_sun_cost.gd")
+const BADGE_SUN_STRIP_NODE_NAME := "SunCost"
+## 条带整体相对相框中心的偏移（相框本地坐标，y 正值向下）
+const BADGE_SUN_STRIP_OFFSET := Vector2(0, 22)
+const BADGE_FRAME_NODE_NAME := "FrameFront"
+const BADGE_FRAME_TEXTURE := preload("res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92_FrameFront.png")
+const BADGE_FRAME_Z_INDEX := 1
+## 阳光消耗（和 global.gd 的 PlantInfo[SunCost] 保持一致；改这里就是改条带上的数字）
+const BADGE_SUN_COST_JALAPENO := 125
+const BADGE_SUN_COST_ICE_SHROOM := 75
 
 ## 是否隐藏植物自带的落地阴影（相框里不需要"站在地上"的感觉）
 const BADGE_PLANT_HIDE_SHADOW := true
@@ -178,12 +188,11 @@ static func _measure_body_rect(badge: Node2D, plant: Plant000Base) -> Rect2:
 ## 把展示植物塞进指定的相框
 ## 用图鉴同款方式：实例化植物 + init_plant(IsShow)，会自己播 idle 动画，不参与游戏逻辑
 ## badge_index 对应 BADGE_NAMES 的下标
-## sun_cost 写到相框底部的条带上；plant_scale 是「自动适配之后再乘」的微调系数
+## plant_scale 是「自动适配之后再乘」的微调系数
 static func _attach_badge_plant(
 	ring: Node2D,
 	badge_index: int,
 	plant_scene: PackedScene,
-	sun_cost: int,
 	plant_scale: float,
 ) -> void:
 	if plant_scene == null:
@@ -229,21 +238,61 @@ static func _attach_badge_plant(
 		BADGE_PLANT_BOX.get_center().y - body_rect.get_center().y * s
 	)
 
-	## ④ 条带和前景木框已在场景文件里静态定义，这里只设置阳光数字
-	var cost_label := badge.get_node_or_null("SunCostStrip/CostLabel") as Label
-	if cost_label != null:
-		cost_label.text = str(sun_cost)
-
 ## 按配置把所有展示植物摆进相框
 static func _attach_all_badge_plants(ring: Node2D) -> void:
 	_attach_badge_plant(
 		ring, BADGE_SHOW_INDEX_JALAPENO,
-		BADGE_PLANT_SCENE_JALAPENO, BADGE_PLANT_COST_JALAPENO, BADGE_PLANT_SCALE_JALAPENO
+		BADGE_PLANT_SCENE_JALAPENO, BADGE_PLANT_SCALE_JALAPENO
 	)
 	_attach_badge_plant(
 		ring, BADGE_SHOW_INDEX_ICE_SHROOM,
-		BADGE_PLANT_SCENE_ICE_SHROOM, BADGE_PLANT_COST_ICE_SHROOM, BADGE_PLANT_SCALE_ICE_SHROOM
+		BADGE_PLANT_SCENE_ICE_SHROOM, BADGE_PLANT_SCALE_ICE_SHROOM
 	)
+	## 条带和木框在植物之后挂，所以同 z_index 下压在植物底部（树序决定）
+	_attach_badge_deco(ring, BADGE_SHOW_INDEX_JALAPENO, BADGE_SUN_COST_JALAPENO)
+	_attach_badge_deco(ring, BADGE_SHOW_INDEX_ICE_SHROOM, BADGE_SUN_COST_ICE_SHROOM)
+
+
+## 取藤蔓环「环体 Sprite」上那个卡槽遮罩材质实例
+## 环体、4 个相框、条带、木框共用同一个实例，所以 uniform 只要在环体上写一次，
+## 其余全跟着变；新加的节点不用再单独注册到 _mask_sprites 里
+static func _shared_mask_material(ring: Node2D) -> ShaderMaterial:
+	var sp := ring.get_node_or_null("Sprite") as Sprite2D
+	if sp != null and sp.material is ShaderMaterial:
+		return sp.material as ShaderMaterial
+	return null
+
+
+## 给指定相框挂「阳光条带 + 前景木框」
+## 全部在运行时创建，场景文件里没有这两个节点
+## sun_cost 就是写在条带上的数字
+static func _attach_badge_deco(ring: Node2D, badge_index: int, sun_cost: int) -> void:
+	if badge_index < 0 or badge_index >= BADGE_NAMES.size():
+		return
+	var badge := ring.get_node_or_null(BADGE_NAMES[badge_index]) as Node2D
+	if badge == null or not is_instance_valid(badge):
+		return
+	var mask_mat := _shared_mask_material(ring)
+
+	## ① 阳光条带（自绘 Node2D）
+	if not badge.has_node(BADGE_SUN_STRIP_NODE_NAME):
+		var strip: Node2D = BADGE_SUN_STRIP_SCRIPT.new()
+		strip.name = BADGE_SUN_STRIP_NODE_NAME
+		strip.position = BADGE_SUN_STRIP_OFFSET
+		if mask_mat != null:
+			strip.material = mask_mat
+		badge.add_child(strip)
+		strip.call("setup", str(sun_cost))
+
+	## ② 前景木框（Sprite2D），压住条带的左/右/底边，做出「条带塞进框里」的效果
+	if not badge.has_node(BADGE_FRAME_NODE_NAME):
+		var frame := Sprite2D.new()
+		frame.name = BADGE_FRAME_NODE_NAME
+		frame.texture = BADGE_FRAME_TEXTURE
+		frame.z_index = BADGE_FRAME_Z_INDEX
+		if mask_mat != null:
+			frame.material = mask_mat
+		badge.add_child(frame)
 
 ## 给植物挂藤蔓环（已挂过则静默跳过，不会越叠越多）
 static func attach_to_plant(plant: Plant000Base) -> void:

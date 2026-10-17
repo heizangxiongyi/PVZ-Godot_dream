@@ -51,8 +51,10 @@ const BADGE_HIT_NODE := "Button"
 
 ## 相框里那个展示植物的节点名（和 chlorophyll_vine_ring.gd 的 BADGE_PLANT_NODE_NAME 一致）
 const BADGE_PLANT_NODE := "BadgeShowPlant"
-## 相框底部阳光条带的节点名（和 chlorophyll_vine_ring.gd 的 COST_STRIP_NODE_NAME 一致）
-const BADGE_COST_STRIP_NODE := "SunCostStrip"
+## 相框底部阳光条带的节点名（Node2D，由 chlorophyll_vine_ring.gd 运行时创建，
+## 脚本 scripts/garden/badge_sun_cost.gd 用 draw_* 自绘，没有子节点）
+## 给这个节点设 modulate，整个条带一次补全
+const BADGE_COST_STRIP_NODE := "SunCost"
 
 ## 是否让相框里的展示植物保持「原始配色」
 ##
@@ -524,8 +526,8 @@ func _update_modulate_guard() -> void:
 ## 环会同步降到 1.3/1.5 抵消掉，内容的补偿值一点都不用动。
 ## 这也和环本身「亮度不随宿主变化」的设计保持了一致。
 ##
-## ⚠️ 只补偿「内容的根」：条带只设 Panel 自己的 modulate，Label 是 Panel 的子节点，
-##    modulate 会自己乘下去；两边都设就变成 0.7692² 了，字会明显发暗。
+## ⚠️ 只补偿「内容的根」：条带是单个自绘 Node2D，只设它自己的 modulate 就够了；
+##    两边都设就变成 0.7692² 了，条带和字会明显发暗。
 ##
 ## ⚠️ 依赖前提：展示植物和条带是在 attach_to_plant 里同步挂上的，早于本节点第一次 _process，
 ##    所以第一次走到这里时相框里肯定已经有这两个节点了。
