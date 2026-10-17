@@ -4,9 +4,7 @@ extends Node2D
 ##   1. 亮度保护 —— 抵消植物施肥大招时的 modulate 提亮
 ##   2. 相框悬停光标 —— 鼠标移上叉号/相框时变成手型
 ##   3. 卡槽遮罩 —— 把环伸进选卡槽区域的那部分像素裁掉（见第三段）
-##   4. 点击收起 —— 点叉号，或点道具/卡片/植物时收起；点空地、阳光、金币不收起（见第四段）
-##
-## 另外第五段是「热区调试圈」（DEBUG_SHOW_HIT_CIRCLE），已调完关闭，需要时再打开。
+##   4. 点击收起 —— 白名单：叉号 / 卡槽卡片 / 铲子·手套·水壶·肥料·杀虫剂·叶绿素（见第四段）
 ##
 ## 为什么这些都写在这里：前两件都要求「每帧」跑一次，合并到同一个 _process 里，
 ## 不用为光标再挂一个子节点、再开一个 _process；第四件和光标共用同一套命中判定。
@@ -79,8 +77,54 @@ var _badge_hovering: bool = false
 ##   放在 _input 里才能在格子 Button 之前拿到，并 set_input_as_handled() 截住它，
 ##   否则「收起藤蔓」的同时还会顺手点一下底下的格子。
 
-## 收起动画参数：与展开（1 → 0.8，0.2 秒，TRANS_BACK + EASE_OUT）完全对偶
-## 数值必须和 chlorophyll_vine_ring.gd 里的 RING_SCALE_START / RING_APPEAR_DURATION 保持一致
+## 展开动画参数：与收起（0.8 → 0.1，0.2 秒，TRANS_BACK + EASE_IN）完全对偶
+const APPEAR_FROM_SCALE := 0.1
+const APPEAR_DURATION := 0.2
+
+## 展开动画的 tween 句柄。
+## 必须留着引用，否则收起时 kill 不掉 —— 两个 tween 抢同一个 scale 会打架，
+## 而且展开 tween 的 finished 还会在节点被释放之后访问 self 直接报错。
+var _appear_tween: Tween = null
+
+## 是否正在播展开动画（0.2 秒）。
+## 这段时间内**强制保护、不响应收起**：环还没长全、相框也还没显示，
+## 这时候被别的点击缩回去既突兀，又容易和展开 tween 抢 scale。
+var _appearing: bool = false
+
+## 叶绿素道具按钮的节点名（三个主场景 Front/Back/Roof 都叫这个）。
+## 锁期间要吞掉落在它身上的点击，所以得能找到它。
+const CHLOROPHYLL_BTN_NAME := "ChlorophyllBtn"
+
+## ===== 收起藤蔓的「唯一白名单」=====
+##
+## 只有点在这几个节点上才会收起（点在它们的子节点上也算，因为用的是矩形判定）。
+## 故意写成枚举，不再推导「手上有东西」「格子里有东西」——
+## 那种推导的边界会随着新道具、新格子状态一直变，很难说清「到底什么会收」。
+## 现在想知道会触发什么，扫一眼这个数组就够了。
+##
+## 三个主场景各自挂了一份，节点名完全一致：
+##   铲子/手套  → MainGame00Base 的 CardSlotRoot/CardSlotContainer/ShovelContainer
+##   水壶/肥料/杀虫剂/叶绿素 → Front/Back/Roof 的 GardenToolsUI/ToolsContainer
+const COLLAPSE_TRIGGER_NODES := [
+	"UIShovel",        # 铲子
+	"UIGlove",         # 手套
+	"WateringCanBtn",  # 水壶
+	"FertilizerBtn",   # 肥料
+	"BugSprayBtn",     # 杀虫剂
+	"ChlorophyllBtn",  # 叶绿素
+]
+## 找过的触发节点缓存（节点名 → Control），避免每次点击都全树搜一遍
+var _trigger_nodes: Dictionary = {}
+## 叶绿素按钮的冻结时长（秒）——和藤蔓的 0.2 秒锁**不是同一个长度**。
+## 0.92 = 道具自己的逐帧动画总时长，取自 scenes/garden/09_chlorophyll.tscn 里
+## `Animation "ALL_ANIMS" → length = 0.92`（17 帧：前 12 帧每 0.04s，后 5 帧每 0.08s）。
+## 也就是说：环 0.2 秒就长完了，但按钮要等整瓶倒完（0.92 秒）才能再点。
+## ⚠️ 改了那边的动画长度，这里要跟着改。
+const CHLOROPHYLL_BTN_FREEZE_TIME := 0.92
+## 按钮冻结到什么时候（毫秒时间戳）。0 表示没在冻结。
+var _btn_freeze_until_msec: int = 0
+
+## 收起动画参数：与展开（APPEAR_FROM_SCALE → 目标缩放，APPEAR_DURATION 秒，TRANS_BACK + EASE_OUT）对偶
 const COLLAPSE_TO_SCALE := 0.1
 const COLLAPSE_DURATION := 0.2
 
@@ -117,28 +161,6 @@ var _mask_sprites: Array[Sprite2D] = []
 var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 var _last_mask_on: bool = false
 
-# ============================ 五、热区调试（调完关掉） ============================
-##
-## 目的：在实机里直接看到「叉号的圆形热区到底多大」，跟贴图比一比就知道半径合不合适。
-##
-## 做法：在环下面挂一个 z = 1001 的子节点（压在相框 1000 之上），
-##       每帧把位置/缩放同步成叉号的，然后在它自己的 draw 回调里画一个圆。
-##
-## 为什么不在本节点的 _draw() 里画：本节点的绘制发生在子节点之前，
-## 画出来的圆会被叉号贴图整个盖住 —— 而这个圆半径正好等于贴图半径，等于看不见。
-##
-## ⚠️ 调完把 DEBUG_SHOW_HIT_CIRCLE 改回 false：那时子节点根本不会创建，零开销。
-
-## 2026-10-17 已调完（半径 35px / 45px），改成 false。
-## 要复看的时候把它改回 true 即可，子节点会重新创建。
-const DEBUG_SHOW_HIT_CIRCLE := false
-## 用青色而不是红色：叉号本身就是红的，青色描边压上去才看得清
-const DEBUG_HIT_FILL := Color(0.10, 1.00, 0.85, 0.30)
-const DEBUG_HIT_LINE := Color(0.10, 1.00, 0.85, 0.95)
-const DEBUG_HIT_LINE_WIDTH := 2.0
-
-var _debug_circle: Node2D = null
-var _debug_radius: float = 0.0
 
 
 func _ready() -> void:
@@ -167,40 +189,45 @@ func _process(_delta: float) -> void:
 	_update_mask()
 	_update_badge_cursor()
 	_update_modulate_guard()
-	if DEBUG_SHOW_HIT_CIRCLE:
-		_update_debug_circle()
 
-# ---------------------------------------------------------------- 热区调试
+# ---------------------------------------------------------------- 展开
 
-func _update_debug_circle() -> void:
-	if _debug_circle == null:
-		_debug_circle = Node2D.new()
-		_debug_circle.name = "DebugHitCircle"
-		## 绝对值层级：越过 4 个相框(1000)，否则会被叉号贴图压住
-		_debug_circle.z_as_relative = false
-		_debug_circle.z_index = 1001
-		_debug_circle.draw.connect(_on_debug_circle_draw)
-		add_child(_debug_circle)
-	var badge := get_node_or_null(BADGE_CLOSE_NAME) as Node2D
-	if badge == null or not badge.visible:
-		_debug_circle.visible = false
-		return
-	var hit := badge.get_node_or_null(BADGE_HIT_NODE) as Control
-	if hit == null:
-		_debug_circle.visible = false
-		return
-	## 和 _is_in_badge_hit_area() 用的是同一个公式，改那边这里自动跟着变
-	_debug_radius = minf(hit.size.x, hit.size.y) * 0.5 * CIRCLE_RADIUS_SCALE
-	_debug_circle.visible = true
-	_debug_circle.position = badge.position
-	_debug_circle.scale = badge.scale
-	_debug_circle.queue_redraw()
+## 播放展开动画：从 APPEAR_FROM_SCALE 放到 target_scale，播完显示相框
+##
+## 为什么这段放在环自己的脚本里，而不是调用方 attach 的时候创建 tween：
+##   tween 必须能被 collapse() kill 掉。放在调用方就是个局部变量，
+##   收起来的时候前一个展开动画还在跑，两边抢 scale。
+func play_appear(target_scale: Vector2) -> void:
+	if _appear_tween != null and _appear_tween.is_valid():
+		_appear_tween.kill()
+	_appearing = true
+	## 叶绿素按钮的冻结窗口从这一刻开始计时，长度 0.92s（= 道具动画全长），
+	## 比上面这 0.2 秒的展开动画长得多，两者互不影响
+	_btn_freeze_until_msec = Time.get_ticks_msec() + int(CHLOROPHYLL_BTN_FREEZE_TIME * 1000.0)
+	scale = Vector2(APPEAR_FROM_SCALE, APPEAR_FROM_SCALE)
+	_appear_tween = create_tween()
+	_appear_tween.tween_property(self, "scale", target_scale, APPEAR_DURATION)
+	_appear_tween.set_ease(Tween.EASE_OUT)
+	_appear_tween.set_trans(Tween.TRANS_BACK)
+	_appear_tween.finished.connect(_on_appear_finished)
 
-func _on_debug_circle_draw() -> void:
-	if _debug_circle == null:
+func _on_appear_finished() -> void:
+	_appearing = false
+	## 万一真被收了（比如外部直接调 collapse 绕过了锁），相框就不显示
+	if _collapsing:
 		return
-	_debug_circle.draw_circle(Vector2.ZERO, _debug_radius, DEBUG_HIT_FILL)
-	_debug_circle.draw_arc(Vector2.ZERO, _debug_radius, 0.0, TAU, 64, DEBUG_HIT_LINE, DEBUG_HIT_LINE_WIDTH)
+	set_badges_visible(true)
+
+## 统一开关四个相框（连同各自的 Button）。
+## Button 必须跟着一起开关，否则相框藏了悬停区还在，鼠标移过去光标照样变手型。
+func set_badges_visible(v: bool) -> void:
+	for child in get_children():
+		if not child.name.begins_with(BADGE_NAME_PREFIX):
+			continue
+		child.visible = v
+		var hit := child.get_node_or_null(BADGE_HIT_NODE)
+		if hit != null:
+			hit.visible = v
 
 # ---------------------------------------------------------------- 卡槽遮罩
 
@@ -316,20 +343,39 @@ func _is_in_badge_hit_area(badge: Node) -> bool:
 
 ## 鼠标事件在 GUI 拾取之前到达，所以这里能抢在格子 Button 前面处理点击
 ##
-## 收起条件是：**点到了「有东西」的地方**，不是空地。
-##   - 叉号 → 收起，并吃掉这次点击，避免同一次点击又落到下面格子上
-##   - 手持物（铲子/手套/水壶/杀虫剂/肥料/叶绿素/植物卡）、卡槽卡片、植物/墓碑
-##     → 收起，但**不拦事件**，让点击该干啥干啥
-##   - 空草地、屏幕空白、阳光、金币 → **什么都不做**（捡阳光不该顺手把藤蔓收掉）
+## 收起条件就是一张白名单（COLLAPSE_TRIGGER_NODES），一共三种：
+##   1. 点叉号（9 点方向那个相框）→ 收起，并吃掉这次点击，别漏到下面的格子上
+##   2. 点选卡槽里的卡片
+##   3. 点道具按钮：铲子 / 手套 / 水壶 / 肥料 / 杀虫剂 / 叶绿素
+## 其余一切 —— 草坪格子（植物、墓碑、弹坑）、空地、屏幕空白、阳光、金币 —— 都不收。
+##
+## 两个「锁」长度不同，别混：
+##   藤蔓展开锁 APPEAR_DURATION = 0.2s  → 环长完就解除
+##   叶绿素按钮冻结 CHLOROPHYLL_BTN_FREEZE_TIME = 0.92s → 道具动画整瓶倒完才解除
+## 冻结期间点叶绿素按钮，点击被吞（拿不起来、也不收环）；
+## 冻结结束后再点叶绿素按钮就是正常行为（拿起叶绿素 + 收起藤蔓）。
 func _input(event: InputEvent) -> void:
 	if _collapsing:
+		return
+	var mb := event as InputEventMouseButton
+	var is_left_press: bool = mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	## 🔒 叶绿素按钮的冻结窗口（0.92 秒，比藤蔓自己的 0.2 秒锁长）：
+	## 这段时间里点它，这次点击直接吞掉 —— 既拿不起叶绿素，也不会让环收起。
+	## 为什么要吞：喂完叶绿素后整瓶还在往下滴，这期间再点一次多半是手快连点了，
+	## 让它生效只会让人手上莫名其妙多一支，还得再点一次取消。
+	## 注意要放在 _appearing 判断**之前**：按钮的冻结比展开动画结束得晚。
+	if is_left_press and _is_chlorophyll_btn_frozen() and _is_mouse_over_chlorophyll_btn():
+		get_viewport().set_input_as_handled()
+		return
+	## 🔒 展开动画期间强制保护：这 0.2 秒里点什么都不收，
+	## 连叉号都不判（相框这时候本来也还没显示，点不到）
+	if _appearing:
 		return
 	## 出生那一帧的点击不算：喂叶绿素本身就是一次点击，
 	## 不加这层保护会出现「刚展开就立刻收起」
 	if Engine.get_process_frames() <= _spawn_frame:
 		return
-	var mb := event as InputEventMouseButton
-	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+	if not is_left_press:
 		return
 	if _is_mouse_over_close():
 		## 必须消费掉：否则同一个点击还会落到底下格子的 Button 上，
@@ -337,76 +383,90 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		get_tree().call_group(GROUP_NAME, "collapse")
 		return
-	## 点空地不收：空地本来就没有任何交互，顺手把藤蔓收掉纯属打扰
-	if not _is_click_on_something():
+	## 不在白名单里就不收（草坪格子、空地、阳光、金币都走这里）
+	if not _is_click_on_trigger():
 		return
 	## 用 call_group 而不是 collapse()：同一时刻可能有多株植物都挂着环，
 	## 点一次别的东西应该把它们一起收掉，而不是只收当前这一株
 	get_tree().call_group(GROUP_NAME, "collapse")
 
-## 当前这次点击是不是落在「有交互意义的东西」上（而不是空地）
-##
-## 判定顺序按照「便宜且确定」优先：
-func _is_click_on_something() -> bool:
-	var game := Global.main_game
-	if game == null:
-		return false
+## 叶绿素按钮现在还处在冻结窗口里吗（从环开始展开那一刻算起 0.92 秒）
+## 用毫秒时间戳比较，不另外挂 Timer / tween：这个判断每帧最多被点一次，
+## 一个整数比较比多一个节点便宜，也不会在环被 free 时留下未触发的回调。
+func _is_chlorophyll_btn_frozen() -> bool:
+	return _btn_freeze_until_msec > 0 and Time.get_ticks_msec() < _btn_freeze_until_msec
 
-	## 1. 手上有东西（铲子、手套、水壶、杀虫剂、肥料、叶绿素、植物卡…）
-	##    这时点哪儿都会把它用掉/放下，收环完全合理
-	var hm := game.hand_manager
-	if hm != null and hm.curr_hm_status != HandManager.E_HandManagerStatus.Null:
-		return true
+## 鼠标是不是压在「叶绿素道具按钮」上（锁期间要用它决定吞不吞点击）
+func _is_mouse_over_chlorophyll_btn() -> bool:
+	return _is_mouse_over_trigger_node(CHLOROPHYLL_BTN_NAME)
 
-	## 2. 鼠标在选卡槽上（点卡片选中、点已选卡片放回）
+# ---------------------------------------------------------------- 收起触发白名单
+
+## 这次点击是不是落在白名单里的东西上
+## （叉号也是白名单的一项，但它在 _input 里先单独处理了 —— 因为要额外消费掉事件）
+func _is_click_on_trigger() -> bool:
+	## 1. 选卡槽里的卡片（这个标志由 canvas_layer_card_slot.gd 的
+	##    mouse_entered/exited 维护，比自己去卡片上算矩形稳）
 	if Global.is_mouse_on_card_slot:
 		return true
-
-	## 3. 剩下的只认「格子里的东西」：植物 / 墓碑 / 弹坑
-	##
-	##    不把「格子以外的控件」一律当有东西 —— 那样阳光、金币也会触发收起，
-	##    而这两样点了纯粹是捡钱，跟藤蔓没关系，收掉纯属多余。
-	##    所以这里反过来：找不到所属格子 → 直接判空地。
-	##
-	##    UI 的几个空容器（UIRemindWord / LevelInfo / All_UI）都是 mouse_filter=IGNORE，
-	##    不会抢 hover，所以这里读到 null 就是真空地。
-	var hovered := get_viewport().gui_get_hovered_control()
-	if hovered == null:
-		return false
-	return _cell_has_something(_find_plant_cell(hovered))
-
-## 格子里有没有东西（植物 / 墓碑 / 弹坑）
-func _cell_has_something(cell: PlantCell) -> bool:
-	if cell == null:
-		return false
-	for p in cell.plant_in_cell.values():
-		if is_instance_valid(p):
+	## 2. 道具按钮白名单
+	for node_name in COLLAPSE_TRIGGER_NODES:
+		if _is_mouse_over_trigger_node(node_name):
 			return true
-	if is_instance_valid(cell.tombstone) or is_instance_valid(cell.crater):
-		return true
 	return false
 
-## 从控件往上找它所属的植物格子（格子 Button 是 PlantCell 的子节点）
-func _find_plant_cell(node: Node) -> PlantCell:
-	var n := node
-	while n != null:
-		var cell := n as PlantCell
-		if cell != null:
-			return cell
-		n = n.get_parent()
-	return null
+## 鼠标是不是压在这个名字的触发节点上
+##
+## 为什么自己算矩形、不用 gui_get_hovered_control()：
+##   _input 阶段 GUI 的 hover 状态不保证已经刷新（鼠标没动过时可能是旧值），
+##   而这里必须确定 —— 判错的结果就是「该收的没收」或「把别的点击当成收起」。
+func _is_mouse_over_trigger_node(node_name: String) -> bool:
+	var ctrl := _get_trigger_node(node_name)
+	if ctrl == null or not is_instance_valid(ctrl):
+		return false
+	## 按钮隐藏时（例如工具 UI 只在特定关卡打开）它本来也点不到，
+	## 这里一起排除，避免拿残留矩形误判
+	if not ctrl.is_visible_in_tree():
+		return false
+	## 两边都用节点自己所在 canvas 的坐标：
+	## CanvasLayer 带变换时，get_viewport().get_mouse_position() 会和 get_global_rect() 错开，
+	## get_global_mouse_position() 才是同一套坐标系
+	return ctrl.get_global_rect().has_point(ctrl.get_global_mouse_position())
+
+## 按名字取触发节点（带缓存）
+##
+## 为什么用 find_child 而不是写死路径：三个主场景（Front/Back/Roof）各挂一份 UI，
+##   节点名一样但整套 UI 的父级层级不同，按名字找最稳。
+## 为什么 owned = false：这些节点属于被实例化的子场景，owner 不是当前场景根，
+##   用默认的 true 永远搜不到（整段判定会静默失效）。
+func _get_trigger_node(node_name: String) -> Control:
+	var cached: Control = _trigger_nodes.get(node_name)
+	if cached != null and is_instance_valid(cached):
+		return cached
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return null
+	var found := scene.find_child(node_name, true, false) as Control
+	if found != null:
+		_trigger_nodes[node_name] = found
+	return found
 
 ## 收起藤蔓：反向播放展开动画，播完销毁自己
 ## 方向对偶（展开是 0.1 → 0.8，先长环后面相框）：
 ##   收起 = 先收相框，再把环缩回 0.1，缓动从 EASE_OUT 换成 EASE_IN，回弹方向相反
 func collapse() -> void:
+	## 🔒 展开动画期间强制保护：环还没长全、相框也没显示，
+	## 这时候点任何东西都不收 —— 让 0.2 秒动画完整播完
+	if _appearing:
+		return
 	if _collapsing:
 		return
 	_collapsing = true
-	for child in get_children():
-		if child.name.begins_with(BADGE_NAME_PREFIX):
-			## 只关相框本身：它下面的 Button 是子节点，会跟着一起失效
-			child.visible = false
+	## 兜底：正常情况下 _appearing 已经把收起挡住了，这里再 kill 一次，
+	## 防止将来有人绕过锁直接调 collapse 导致两个 tween 抢 scale
+	if _appear_tween != null and _appear_tween.is_valid():
+		_appear_tween.kill()
+	set_badges_visible(false)
 	if _badge_hovering:
 		_badge_hovering = false
 		DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)

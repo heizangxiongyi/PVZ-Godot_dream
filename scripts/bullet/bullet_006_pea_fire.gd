@@ -21,8 +21,12 @@ func attack_once(enemy:Character000Base):
 	var player: AudioStreamPlayer = SoundManager.play_sfx_with_pool(FIRE_PEA_SFX)
 	if is_instance_valid(player):
 		player.volume_db = linear_to_db(hit_sfx_volume)
-	enemy.cancel_ice()
-	if enemy is Character000Base:
+	## enemy 可能为 null：直线子弹撞到斜坡时走的是 attack_once(null)
+	## （见 bullet_000_linear_base.gd:42），那是「子弹消失」而不是「打中敌人」。
+	## 这时只做溅射，不能再对 null 调 cancel_ice / be_burn —— 那会报
+	## 「Nonexistent function 'cancel_ice' in base 'Nil'」
+	if enemy != null:
+		enemy.cancel_ice()
 		enemy.be_burn(burn_time, true)
 		enemy.cancel_wet()
 	spatter_component.spatter_all_area_zombie(enemy)
