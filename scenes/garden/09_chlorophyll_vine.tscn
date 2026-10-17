@@ -6,10 +6,12 @@
 [ext_resource type="Texture2D" uid="uid://bwqk27j3anw4t" path="res://assets/image/ui/ui_card/close_button_round_90.png" id="4_close"]
 [ext_resource type="Shader" path="res://shaders/my_shader/vine_card_slot_mask.gdshader" id="5_mask"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hover"]
-
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mask"]
 shader = ExtResource("5_mask")
+shader_parameter/mask_rect_uv = Vector4(0, 0, 0, 0)
+shader_parameter/mask_enabled = false
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hover"]
 
 [node name="VineRing" type="Node2D"]
 modulate = Color(1.3, 1.3, 1.3, 1)
@@ -22,9 +24,9 @@ material = SubResource("ShaderMaterial_mask")
 texture = ExtResource("2_vine")
 
 [node name="相框_9点" type="Sprite2D" parent="."]
-material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
+material = SubResource("ShaderMaterial_mask")
 position = Vector2(-120, 0)
 texture = ExtResource("4_close")
 
@@ -43,9 +45,9 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_12点" type="Sprite2D" parent="."]
-material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
+material = SubResource("ShaderMaterial_mask")
 position = Vector2(0, -120)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("3_badge")
@@ -65,9 +67,9 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_3点" type="Sprite2D" parent="."]
-material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
+material = SubResource("ShaderMaterial_mask")
 position = Vector2(120, 0)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("3_badge")
@@ -87,9 +89,9 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_6点" type="Sprite2D" parent="."]
-material = SubResource("ShaderMaterial_mask")
 z_index = 1000
 z_as_relative = false
+material = SubResource("ShaderMaterial_mask")
 position = Vector2(0, 120)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("3_badge")

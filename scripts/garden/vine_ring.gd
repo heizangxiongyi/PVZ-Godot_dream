@@ -1,12 +1,13 @@
 extends Node2D
 
-## 叶绿素藤蔓环（常驻装饰）的三件事：
+## 叶绿素藤蔓环（常驻装饰）的四件事：
 ##   1. 亮度保护 —— 抵消植物施肥大招时的 modulate 提亮
 ##   2. 相框悬停光标 —— 鼠标移上叉号/相框时变成手型
 ##   3. 卡槽遮罩 —— 把环伸进选卡槽区域的那部分像素裁掉（见第三段）
+##   4. 点击叉号收起 —— 反向播放展开动画，然后销毁自己（见第四段）
 ##
-## 为什么这三件事都写在这里：它们都要求「每帧」跑一次，合并到同一个 _process 里，
-## 不用为光标再挂一个子节点、再开一个 _process。
+## 为什么这些都写在这里：前两件都要求「每帧」跑一次，合并到同一个 _process 里，
+## 不用为光标再挂一个子节点、再开一个 _process；第四件和光标共用同一套命中判定。
 
 # ============================ 一、亮度保护 ============================
 ##
@@ -46,8 +47,31 @@ const BADGE_NAME_PREFIX := "相框"
 ## 每个相框下的空心 Button（尺寸 = 贴图尺寸），只用来提供矩形/将来接点击
 const BADGE_HIT_NODE := "Button"
 
+## 决定「收起藤蔓」的那个相框：9 点方向那个叉号（贴图是 close_button_round_90）
+## 用节点名而不是位置，因为位置会按植物所在行动态分配，名字不会变
+const BADGE_CLOSE_NAME := "相框_9点"
+
 ## 当前是否处于「鼠标压在相框上」的状态，用于只在状态切换时改动光标
 var _badge_hovering: bool = false
+
+# ============================ 四、点击叉号收起 ============================
+##
+## 为什么不用 Button 的 pressed 信号：
+##   和光标那一段是同一个根因 —— GUI 拾取按节点树顺序走、不看 z_index，
+##   相框伸到了邻居格子上，点击会被下面那行的格子 Button 先吃掉。
+##   所以这里在 _input 里自己判几何命中，抢在 GUI 之前把事件消费掉。
+##
+## 事件顺序（重要）：_input → GUI 拾取 → _unhandled_input。
+##   放在 _input 里才能在格子 Button 之前拿到，并 set_input_as_handled() 截住它，
+##   否则「收起藤蔓」的同时还会顺手点一下底下的格子。
+
+## 收起动画参数：与展开（1 → 0.8，0.2 秒，TRANS_BACK + EASE_OUT）完全对偶
+## 数值必须和 chlorophyll_vine_ring.gd 里的 RING_SCALE_START / RING_APPEAR_DURATION 保持一致
+const COLLAPSE_TO_SCALE := 0.1
+const COLLAPSE_DURATION := 0.2
+
+## 是否正在收起（防重复触发，也用来让 _process 停下来）
+var _collapsing: bool = false
 
 # ============================ 三、卡槽遮罩 ============================
 ##
@@ -89,6 +113,10 @@ func _on_viewport_size_changed() -> void:
 	_badge_hovering = false
 
 func _process(_delta: float) -> void:
+	## 收起过程中不再管光标/遮罩：相框已经藏了，环正在缩小，
+	## 这时候还去判手型只会闪烁
+	if _collapsing:
+		return
 	_update_mask()
 	_update_badge_cursor()
 	_update_modulate_guard()
@@ -173,18 +201,69 @@ func _is_mouse_over_badge() -> bool:
 	for child in get_children():
 		if not child.name.begins_with(BADGE_NAME_PREFIX):
 			continue
-		var hit := child.get_node_or_null(BADGE_HIT_NODE) as Control
-		if hit == null or not hit.is_visible_in_tree():
-			continue
-		## get_local_mouse_position() 已经把父级（环）的缩放、相框自身的缩放都算进去了，
-		## 返回的是「以控件左上角为原点」的坐标。
-		## 注意别用 hit.get_rect()：它返回的是 Rect2(position, size)，position 是父坐标系的，
-		## 直接拿去比本地鼠标会错位（这是个很容易踩的坑）。
-		var lm: Vector2 = hit.get_local_mouse_position()
-		var sz: Vector2 = hit.size
-		if lm.x >= 0.0 and lm.y >= 0.0 and lm.x <= sz.x and lm.y <= sz.y:
+		if _is_in_badge_hit_area(child):
 			return true
 	return false
+
+## 鼠标是否压在叉号上（只认 9 点那个，收起藤蔓用）
+func _is_mouse_over_close() -> bool:
+	if _is_in_card_slot_mask():
+		return false
+	var close_badge := get_node_or_null(BADGE_CLOSE_NAME)
+	if close_badge == null:
+		return false
+	return _is_in_badge_hit_area(close_badge)
+
+## 某个相框是否被鼠标命中（纯几何，不看 GUI 拾取顺序）
+func _is_in_badge_hit_area(badge: Node) -> bool:
+	var hit := badge.get_node_or_null(BADGE_HIT_NODE) as Control
+	if hit == null or not hit.is_visible_in_tree():
+		return false
+	## get_local_mouse_position() 已经把父级（环）的缩放、相框自身的缩放都算进去了，
+	## 返回的是「以控件左上角为原点」的坐标。
+	## 注意别用 hit.get_rect()：它返回的是 Rect2(position, size)，position 是父坐标系的，
+	## 直接拿去比本地鼠标会错位（这是个很容易踩的坑）。
+	var lm: Vector2 = hit.get_local_mouse_position()
+	var sz: Vector2 = hit.size
+	return lm.x >= 0.0 and lm.y >= 0.0 and lm.x <= sz.x and lm.y <= sz.y
+
+# ---------------------------------------------------------------- 收起
+
+## 鼠标事件在 GUI 拾取之前到达，所以这里能抢在格子 Button 前面消费掉点击
+func _input(event: InputEvent) -> void:
+	if _collapsing:
+		return
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not _is_mouse_over_close():
+		return
+	## 必须消费掉：否则同一个点击还会落到底下格子的 Button 上，
+	## 表现就是「藤蔓收起了，顺手把格子也点了一下」
+	get_viewport().set_input_as_handled()
+	collapse()
+
+## 收起藤蔓：反向播放展开动画，播完销毁自己
+## 方向对偶（展开是 0.1 → 0.8，先长环后面相框）：
+##   收起 = 先收相框，再把环缩回 0.1，缓动从 EASE_OUT 换成 EASE_IN，回弹方向相反
+func collapse() -> void:
+	if _collapsing:
+		return
+	_collapsing = true
+	for child in get_children():
+		if child.name.begins_with(BADGE_NAME_PREFIX):
+			## 只关相框本身：它下面的 Button 是子节点，会跟着一起失效
+			child.visible = false
+	if _badge_hovering:
+		_badge_hovering = false
+		DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)
+	var tween := create_tween()
+	tween.tween_property(self, "scale", Vector2(COLLAPSE_TO_SCALE, COLLAPSE_TO_SCALE), COLLAPSE_DURATION)
+	tween.set_ease(Tween.EASE_IN)
+	tween.set_trans(Tween.TRANS_BACK)
+	## queue_free 而不是 visible = false：植物上「有没有环」是按节点存在与否判断的，
+	## 留着隐藏节点会导致之后再喂叶绿素也挂不上来
+	tween.finished.connect(queue_free)
 
 # ---------------------------------------------------------------- 亮度
 
