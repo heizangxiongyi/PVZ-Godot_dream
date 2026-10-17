@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## 架构说明：
 ## - 藤蔓环挂在「植物节点」下作为子节点 → 植物消失时自动清理，无需手动管内存
-## - 层级用「绝对值」：环 4002、相框 4003，都设 z_as_relative = false，
+## - 层级用「绝对值」：环 4001、相框 4002，都设 z_as_relative = false，
 ##   不叠加行容器(row*50+10)和植物根的 z_index → 看到的数字就是最终值
 ## - 场景脚本 vine_ring.gd 负责亮度保护（抵消植物施肥大招时的 modulate 提亮）
 ## - 本类只负责「挂不挂、挂在哪、怎么配」，不负责每帧渲染逻辑
@@ -25,11 +25,12 @@ const RING_NODE_NAME := "ChlorophyllVineRing"
 const RING_OFFSET := Vector2(0, -25)
 
 ## 藤蔓环层级（绝对值，配 z_as_relative = false 使用）
-## 4002 = 盖住植物(10~210)、僵尸(30~230)、小推车(40~240)、子弹(45~245)、
-##        以及爆炸 `Bombs`(4001)；低于阳光 `Suns`(5000) 和手持(9999)
-## 相框是 4003（在 09_chlorophyll_vine.tscn 里写死），永远压在环之上
+## 4001 = 盖住植物(10~210)、僵尸(30~230)、小推车(40~240)、子弹(45~245)、
+##        以及爆炸 `Bombs`(4000)；低于阳光 `Suns`(4094)、手持 4095、云影 4096（后两者另有画布）
+##        ⚠️ z_index 合法范围只有 -4096~4096，写超过 4096 会被 Godot 归 0（越界）
+## 相框是 4002（在 09_chlorophyll_vine.tscn 里写死），永远压在环之上
 ## ⚠️ 改这里必须同步改 09_chlorophyll_vine.tscn 里根节点的 z_index，两边都要一致
-const RING_Z_INDEX := 4002
+const RING_Z_INDEX := 4001
 
 ## 藤蔓环缩放比例（1.0 = 贴图原始大小）
 const RING_SCALE := 0.8

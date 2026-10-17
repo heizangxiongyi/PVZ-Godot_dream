@@ -15,7 +15,7 @@ shader_parameter/mask_enabled = false
 
 [node name="VineRing" type="Node2D"]
 modulate = Color(1.3, 1.3, 1.3, 1)
-z_index = 4002
+z_index = 4001
 z_as_relative = false
 script = ExtResource("1_vring")
 
@@ -24,7 +24,7 @@ material = SubResource("ShaderMaterial_mask")
 texture = ExtResource("2_vine")
 
 [node name="相框_9点" type="Sprite2D" parent="."]
-z_index = 4003
+z_index = 4002
 z_as_relative = false
 material = SubResource("ShaderMaterial_mask")
 position = Vector2(-120, 0)
@@ -46,7 +46,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_12点" type="Sprite2D" parent="."]
-z_index = 4003
+z_index = 4002
 z_as_relative = false
 material = SubResource("ShaderMaterial_mask")
 position = Vector2(0, -120)
@@ -69,7 +69,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_3点" type="Sprite2D" parent="."]
-z_index = 4003
+z_index = 4002
 z_as_relative = false
 material = SubResource("ShaderMaterial_mask")
 position = Vector2(120, 0)
@@ -92,7 +92,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
 [node name="相框_6点" type="Sprite2D" parent="."]
-z_index = 4003
+z_index = 4002
 z_as_relative = false
 material = SubResource("ShaderMaterial_mask")
 position = Vector2(0, 120)

@@ -17,8 +17,11 @@ class_name HM_Item
 @onready var temporary_character: Node2D = %TemporaryCharacter
 
 ## 初始化：提高鼠标光标层级，确保在天气粒子之上
+## ⚠️ z_index 合法范围是 -4096 ~ 4096，写 9999 会被 Godot 判为越界并**归 0**，
+##    所以这里用 4095（阳光 `Suns` 4094 之上，云影 `CloudSilhouette` 4096 之下）
+##    （这几者本来就在不同画布，数值只是约定；真正让手持物压顶的是 CanvasLayerTemp 的 layer 20）
 func _ready() -> void:
-	temporary_character.z_index = 9999
+	temporary_character.z_index = 4095
 
 ## 手持道具状态
 enum E_HmItemStatus{
@@ -455,8 +458,8 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 		ChlorophyllVineRing.attach_to_plant(plant)
 	## 强制置于最上层，避免被水盆等底部植物遮挡。
 	## 必须是**绝对值** 4004：item 挂在「植物所在行容器」下，默认 z_as_relative=true
-	## 会叠加 row*50+10（1010~1210），那样就被藤蔓环(4002)/相框(4003)盖住了。
-	## 4004 = 压在藤蔓与相框之上，仍在阳光(Suns 5000)之下。
+	## 会叠加 row*50+10（1010~1210），那样就被藤蔓环(4001)/相框(4002)盖住了。
+	## 4004 = 压在藤蔓与相框之上，仍在阳光(Suns 4094)之下。
 	item.z_as_relative = false
 	item.z_index = 4004
 	item.visible = true

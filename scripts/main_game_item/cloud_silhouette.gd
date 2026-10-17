@@ -14,7 +14,9 @@ var _is_cloud1: bool = false  ## 是否为黑云1（只有它的翻转随风向�
 func _ready() -> void:
 	_sprite = Sprite2D.new()
 	add_child(_sprite)
-	z_index = 1000  ## 在植物上方
+	## 4096 = z_index 合法上限，全项目最高档：云影飘在所有游戏元素（含藤蔓、爆炸、阳光）之上
+	## ⚠️ 写超过 4096 会被 Godot 判为越界并归 0，不要往上加
+	z_index = 4096
 
 func setup(texture: Texture2D, pos_y: float, speed: float, flip_h: bool = false, direction: int = 1) -> void:
 	move_speed = speed

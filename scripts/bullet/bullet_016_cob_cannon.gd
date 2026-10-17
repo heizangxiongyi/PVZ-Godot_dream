@@ -8,7 +8,7 @@ var target_global_pos :Vector2
 
 func init_cannon(curr_target_global_pos:Vector2):
 	self.target_global_pos = curr_target_global_pos
-	z_index = 4000
+	z_index = 3999
 
 func _ready() -> void:
 	bullet_shadow.visible = false

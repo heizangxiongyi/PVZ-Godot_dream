@@ -20,7 +20,7 @@ var has_passed_screendoor:bool = false
 ## [Enemy: Character000Base]: 敌人
 func init_bullet(bullet_paras:Dictionary[E_InitParasAttr,Variant]):
 	super(bullet_paras)
-	z_index = 4000
+	z_index = 3999
 	detect_component_global = Global.main_game.detect_component_global
 
 	## 抛物线子弹初始化(子弹初始化之后)
