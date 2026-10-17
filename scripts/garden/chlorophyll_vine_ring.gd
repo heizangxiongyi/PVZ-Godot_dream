@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## 架构说明：
 ## - 藤蔓环挂在「植物节点」下作为子节点 → 植物消失时自动清理，无需手动管内存
-## - 层级用「绝对值」：环 999、相框 1000，都设 z_as_relative = false，
+## - 层级用「绝对值」：环 4002、相框 4003，都设 z_as_relative = false，
 ##   不叠加行容器(row*50+10)和植物根的 z_index → 看到的数字就是最终值
 ## - 场景脚本 vine_ring.gd 负责亮度保护（抵消植物施肥大招时的 modulate 提亮）
 ## - 本类只负责「挂不挂、挂在哪、怎么配」，不负责每帧渲染逻辑
@@ -25,9 +25,11 @@ const RING_NODE_NAME := "ChlorophyllVineRing"
 const RING_OFFSET := Vector2(0, -25)
 
 ## 藤蔓环层级（绝对值，配 z_as_relative = false 使用）
-## 999 = 高于所有植物(10~260)与僵尸(30~280)，低于子弹(4001) / 阳光(4002) / 手持(9999)
-## 相框是 1000（在 09_chlorophyll_vine.tscn 里写死），永远压在环之上
-const RING_Z_INDEX := 999
+## 4002 = 盖住植物(10~210)、僵尸(30~230)、小推车(40~240)、子弹(45~245)、
+##        以及爆炸 `Bombs`(4001)；低于阳光 `Suns`(5000) 和手持(9999)
+## 相框是 4003（在 09_chlorophyll_vine.tscn 里写死），永远压在环之上
+## ⚠️ 改这里必须同步改 09_chlorophyll_vine.tscn 里根节点的 z_index，两边都要一致
+const RING_Z_INDEX := 4002
 
 ## 藤蔓环缩放比例（1.0 = 贴图原始大小）
 const RING_SCALE := 0.8

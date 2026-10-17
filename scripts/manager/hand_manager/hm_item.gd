@@ -453,8 +453,12 @@ func _play_decor_anim(plant:Plant000Base) -> void:
 	## 叶绿素额外挂一个常驻藤蔓环：与逐帧动画同时显示，且一直留着、不随动画消失
 	if curr_hm_item_status == E_HmItemStatus.Chlorophyll:
 		ChlorophyllVineRing.attach_to_plant(plant)
-	## 强制置于最上层，避免被水盆等底部植物遮挡
-	item.z_index = 1000
+	## 强制置于最上层，避免被水盆等底部植物遮挡。
+	## 必须是**绝对值** 4004：item 挂在「植物所在行容器」下，默认 z_as_relative=true
+	## 会叠加 row*50+10（1010~1210），那样就被藤蔓环(4002)/相框(4003)盖住了。
+	## 4004 = 压在藤蔓与相框之上，仍在阳光(Suns 5000)之下。
+	item.z_as_relative = false
+	item.z_index = 4004
 	item.visible = true
 	if item.has_node("Body"):
 		item.get_node("Body").visible = true
