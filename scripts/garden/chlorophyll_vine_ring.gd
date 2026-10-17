@@ -62,49 +62,6 @@ const BADGE_PLANT_SCENE_ICE_SHROOM := preload("res://scenes/character/plant/plan
 const BADGE_PLANT_COST_JALAPENO := 125
 const BADGE_PLANT_COST_ICE_SHROOM := 75
 
-## ===== 相框底部的阳光条带 =====
-## 相框贴图 92px、中心为原点。逐像素扫描内区（深色区）边界：
-##   水平中线 y=46：边框 x 1~8 / 83~90，内区 x 9~82 → 本地 x ∈ [-37, 37]
-##   垂直中线 x=46：边框 y 1~9 / 83~90，内区 y 10~82 → 本地 y ∈ [-36, 37]
-##   内区四角带圆角（半径约 5px），不是方角
-##
-## ⚠️ 条带**故意做得比内区大**：左右各伸出 3px、底部伸出 5px，
-##    伸出去的部分全压在木框底下，由前景木框（FrameFront）盖住边缘。
-##    这就是种子卡的做法 —— 不靠「算准内区边界」，而是让框当前景去遮，
-##    这样任何缩放、取整、抗锯齿都不会在边缘露出深棕细缝。
-const COST_STRIP_RECT := Rect2(-40.0, 22.0, 80.0, 20.0)
-## 条带底部被木框盖住的高度。数字要在这个高度以上垂直居中，
-## 直接铺满整条会在视觉上往下沉 2~3px
-const COST_STRIP_BOTTOM_OVERFLOW := 5.0
-## 条带底色：RGB(185, 165, 134)，取自参考图像素统计（平均色；最高频是 184,165,132）
-## 比原先的 231,221,200 更暗更接近卡其，和木框的暖棕色调更贴
-## ⚠️ alpha 必须 1.0：0.96 会透出底下的深棕内区，整体压暗约 5 个色阶，
-##    屏幕上就不是取到的那个 RGB 了
-const COST_STRIP_COLOR := Color(0.7255, 0.6471, 0.5255, 1.0)
-const COST_STRIP_BORDER_COLOR := Color(0.353, 0.180, 0.078, 1.0)
-## 只在顶边画 1px 描边（和植物区的分界线）
-## 左右和底部一律不描边 —— 那里已经被木框盖住了，画了也看不见
-const COST_STRIP_BORDER_WIDTH := 1
-## 条带自身不需要圆角：左右和底部在框底下，顶部要平直地和植物区分界
-const COST_STRIP_CORNER_RADIUS := 0
-## 数字用深棕（浅底上比纯黑柔一点，和木框更搭）
-const COST_TEXT_COLOR := Color(0.129, 0.071, 0.035, 1.0)
-const COST_FONT_SIZE := 12
-const COST_FONT := preload("res://assets/fonts/SIMSUN.TTC")
-## 条带节点名（防重复用）；z_index 与植物相同，靠「后 add」压在植物之上
-const COST_STRIP_NODE_NAME := "SunCostStrip"
-const COST_STRIP_Z_INDEX := 0
-
-## ===== 前景木框（把条带溢出的边缘压住）=====
-## 相框贴图内区挖空后的「只有框」版本（assets 里另存的新文件，原图没动）
-## 盖在条带上面 → 条带伸进框底的部分被框体遮住，看起来就是「条带塞在框里」
-const COST_STRIP_FRAME_TEXTURE := preload(
-	"res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92_FrameFront.png"
-)
-const COST_STRIP_FRAME_NODE_NAME := "FrameFront"
-## 比条带高一级（4002 → 4003），保证压住条带；再高就会碰到道具动画的 4004
-const COST_STRIP_FRAME_Z_INDEX := 1
-
 ## 植物可用的区域（相框本地坐标）——条带上方，顶部允许少量溢到边框上
 ##   高 61：-40 ~ 21，条带顶 22 → 植物「站在」条带上，中间留 1px
 ##   宽 72：-36 ~ 36，比内区 73 略窄
@@ -218,83 +175,6 @@ static func _measure_body_rect(badge: Node2D, plant: Plant000Base) -> Rect2:
 				rect = rect.expand(lp)
 	return rect
 
-## 往相框底部加一条阳光条带（浅色底 + 深棕描边 + 居中数字）
-## 层级压在植物之上：万一植物底部略微压到条带，看起来就是「植物被条带截住」，
-## 和种子卡是同一种观感
-static func _attach_cost_strip(badge: Node2D, sun_cost: int) -> void:
-	if badge.has_node(COST_STRIP_NODE_NAME):
-		return
-
-	var panel := Panel.new()
-	panel.name = COST_STRIP_NODE_NAME
-	panel.position = COST_STRIP_RECT.position
-	panel.size = COST_STRIP_RECT.size
-	## 只是装饰，绝不能抢鼠标（相框的命中判定是 vine_ring.gd 自己算的几何判定）
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = COST_STRIP_Z_INDEX
-	## 复用相框身上那个 ShaderMaterial（环 + 4 相框 + 条带共用同一个实例）
-	## 好处：
-	##   1. 卡槽遮罩自动生效 —— 遮罩只 discard 屏幕 UV 落在卡槽矩形内的像素，
-	##      不看 TEXTURE，所以对 Panel/Label 一样管用；又是同一个材质实例，
-	##      已有的 uniform 值直接继承，不用再往 vine_ring.gd 里加收集逻辑
-	##   2. 否则会出现「选卡期间相框被裁没了、条带还浮在卡槽上」的鬼影
-	var shared_mat := (badge as CanvasItem).material
-	if shared_mat is ShaderMaterial:
-		panel.material = shared_mat
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = COST_STRIP_COLOR
-	sb.border_color = COST_STRIP_BORDER_COLOR
-	## 只描顶边：左右和底部留描边，会在米色和内区之间形成一条深色细线，
-	## 视觉上就是「条带周围还有一圈缝」
-	sb.border_width_top = COST_STRIP_BORDER_WIDTH
-	sb.set_corner_radius_all(COST_STRIP_CORNER_RADIUS)
-	sb.anti_aliasing = true
-	panel.add_theme_stylebox_override("panel", sb)
-
-	var label := Label.new()
-	label.name = "CostLabel"
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	## 和条带共用同一个材质实例，卡槽遮罩一起生效
-	if shared_mat is ShaderMaterial:
-		label.material = shared_mat
-	var ls := LabelSettings.new()
-	ls.font = COST_FONT
-	ls.font_size = COST_FONT_SIZE
-	ls.font_color = COST_TEXT_COLOR
-	label.label_settings = ls
-	label.text = str(sun_cost)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	panel.add_child(label)
-	## 铺满条带的「可见部分」（必须在加进 panel 之后设，否则算出来是 0 尺寸）
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	## ⚠️ 底部那截溢出到木框底下的不算，否则数字整体往下沉 2~3px
-	label.offset_bottom = -COST_STRIP_BOTTOM_OVERFLOW
-
-	badge.add_child(panel)
-	## 最后压一层前景木框，把条带溢出的左右/底部边缘全遮住
-	_attach_frame_front(badge)
-
-## 前景木框层：不透明的框体盖在条带上方，挡住条带伸进框底的那部分
-## 等于把「条带边缘」交给木框去收口，不依赖像素对齐
-static func _attach_frame_front(badge: Node2D) -> void:
-	if not is_instance_valid(badge):
-		return
-	if badge.has_node(COST_STRIP_FRAME_NODE_NAME):
-		return
-	var frame := Sprite2D.new()
-	frame.name = COST_STRIP_FRAME_NODE_NAME
-	frame.texture = COST_STRIP_FRAME_TEXTURE
-	frame.centered = true
-	frame.position = Vector2.ZERO
-	frame.z_index = COST_STRIP_FRAME_Z_INDEX
-	## 和相框共用同一个 ShaderMaterial，选卡期的卡槽遮罩才能连同它一起裁掉
-	var shared_mat := (badge as CanvasItem).material
-	if shared_mat is ShaderMaterial:
-		frame.material = shared_mat
-	badge.add_child(frame)
-
 ## 把展示植物塞进指定的相框
 ## 用图鉴同款方式：实例化植物 + init_plant(IsShow)，会自己播 idle 动画，不参与游戏逻辑
 ## badge_index 对应 BADGE_NAMES 的下标
@@ -342,16 +222,17 @@ static func _attach_badge_plant(
 		) * plant_scale
 	plant.scale = Vector2(s, s)
 
-	## ③ 定位：水平按本体中心居中，垂直让本体底边正好落在条带上沿
-	##    （-body_rect.get_center().x * s 把中心挪到相框中线；
-	##      BADGE_PLANT_BOX.end.y - body_rect.end.y * s 把底边贴到 BOX 下沿）
+	## ③ 定位：水平+垂直都居中（本体中心对齐到 BOX 中心）
+	##    条带会挡住植物底部一小部分（脚），属预期效果
 	plant.position = Vector2(
 		-body_rect.get_center().x * s,
-		BADGE_PLANT_BOX.end.y - body_rect.end.y * s
+		BADGE_PLANT_BOX.get_center().y - body_rect.get_center().y * s
 	)
 
-	## ④ 最后挂条带：它是后加的，加上 z_index=1，一定压在植物之上
-	_attach_cost_strip(badge, sun_cost)
+	## ④ 条带和前景木框已在场景文件里静态定义，这里只设置阳光数字
+	var cost_label := badge.get_node_or_null("SunCostStrip/CostLabel") as Label
+	if cost_label != null:
+		cost_label.text = str(sun_cost)
 
 ## 按配置把所有展示植物摆进相框
 static func _attach_all_badge_plants(ring: Node2D) -> void:

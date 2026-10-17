@@ -1,10 +1,12 @@
-[gd_scene load_steps=8 format=3 uid="uid://bk31xjvpytoms"]
+[gd_scene load_steps=9 format=3 uid="uid://bk31xjvpytoms"]
 
 [ext_resource type="Script" uid="uid://dh4j0412dc1ta" path="res://scripts/garden/vine_ring.gd" id="1_vring"]
 [ext_resource type="Texture2D" uid="uid://jxv4mox2tau8" path="res://assets/image/particles/vine_300.png" id="2_vine"]
 [ext_resource type="Texture2D" uid="uid://bcjdo3lvsghse" path="res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92.png" id="3_badge"]
 [ext_resource type="Texture2D" uid="uid://bwqk27j3anw4t" path="res://assets/image/ui/ui_card/close_button_round_90.png" id="4_close"]
 [ext_resource type="Shader" path="res://shaders/my_shader/vine_card_slot_mask.gdshader" id="5_mask"]
+[ext_resource type="Texture2D" path="res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92_FrameFront.png" id="6_frame"]
+[ext_resource type="FontFile" path="res://assets/fonts/SIMSUN.TTC" id="7_font"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mask"]
 shader = ExtResource("5_mask")
@@ -12,6 +14,17 @@ shader_parameter/mask_rect_uv = Vector4(0, 0, 0, 0)
 shader_parameter/mask_enabled = false
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hover"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cost"]
+bg_color = Color(0.7294, 0.651, 0.5294, 1)
+border_color = Color(0.353, 0.18, 0.078, 1)
+border_width_top = 1
+anti_aliasing = true
+
+[sub_resource type="LabelSettings" id="LabelSettings_cost"]
+font = ExtResource("7_font")
+font_size = 12
+font_color = Color(0.129, 0.071, 0.035, 1)
 
 [node name="VineRing" type="Node2D"]
 modulate = Color(1.3, 1.3, 1.3, 1)
@@ -68,6 +81,34 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
 
+[node name="SunCostStrip" type="Panel" parent="相框_12点"]
+material = SubResource("ShaderMaterial_mask")
+offset_left = -40.0
+offset_top = 22.0
+offset_right = 40.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cost")
+
+[node name="CostLabel" type="Label" parent="相框_12点/SunCostStrip"]
+material = SubResource("ShaderMaterial_mask")
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_cost")
+text = "125"
+horizontal_alignment = 1
+vertical_alignment = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -5.0
+
+[node name="FrameFront" type="Sprite2D" parent="相框_12点"]
+material = SubResource("ShaderMaterial_mask")
+texture = ExtResource("6_frame")
+centered = true
+position = Vector2(0, 0)
+z_index = 1
+
 [node name="相框_3点" type="Sprite2D" parent="."]
 z_index = 4002
 z_as_relative = false
@@ -90,6 +131,34 @@ theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
+
+[node name="SunCostStrip" type="Panel" parent="相框_3点"]
+material = SubResource("ShaderMaterial_mask")
+offset_left = -40.0
+offset_top = 22.0
+offset_right = 40.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cost")
+
+[node name="CostLabel" type="Label" parent="相框_3点/SunCostStrip"]
+material = SubResource("ShaderMaterial_mask")
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_cost")
+text = "75"
+horizontal_alignment = 1
+vertical_alignment = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -5.0
+
+[node name="FrameFront" type="Sprite2D" parent="相框_3点"]
+material = SubResource("ShaderMaterial_mask")
+texture = ExtResource("6_frame")
+centered = true
+position = Vector2(0, 0)
+z_index = 1
 
 [node name="相框_6点" type="Sprite2D" parent="."]
 z_index = 4002
