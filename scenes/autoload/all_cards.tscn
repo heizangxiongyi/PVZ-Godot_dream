@@ -1001,10 +1001,7 @@ all_plant_card_prefabs = {
 60: NodePath("PlantCards/Card51"),
 61: NodePath("PlantCards/Card50"),
 62: NodePath("PlantCards/Card52"),
-63: NodePath("PlantCards/Card53"),
-1001: NodePath("PlantCards2/Card"),
-1002: NodePath("PlantCards2/Card2"),
-1003: NodePath("PlantCards2/Card3")
+63: NodePath("PlantCards/Card53")
 }
 all_zombie_card_prefabs = {
 1: NodePath("ZombieCards/Card1"),
@@ -6814,39 +6811,22 @@ centered = false
 
 [node name="Card54" parent="PlantCards" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 2
-card_plant_type = 3
+card_id = 53
+card_plant_type = 65
 cool_time = 50.0
 sun_cost = 150
 
 [node name="CardBg" parent="PlantCards/Card54" index="0"]
 texture = ExtResource("3_m4n4y")
 
-[node name="Plant003CherryBomb" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic" index="0"]
+[node name="QiongJiangYuLu" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic" index="0"]
 position = Vector2(1, 14)
-scale = Vector2(0.5, 0.5)
+scale = Vector2(0.6, 0.6)
 
-[node name="Body" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb"]
-
-[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body"]
-position = Vector2(-42, -67)
-
-[node name="Anim_explode" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
-centered = false
-
-[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
-centered = false
-
-[node name="CherryBomb_left1" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
-position = Vector2(0, 3)
-scale = Vector2(0.056585472, 0.05473021)
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu"]
+position = Vector2(-33.33335, -53.33332)
+scale = Vector2(0.5416667, 0.5416667)
 texture = ExtResource("425_vgh2t")
-centered = false
-
-[node name="CherryBomb_left3" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
-centered = false
-
-[node name="CherryBomb_right3" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
 centered = false
 
 [node name="PlantCards2" type="GridContainer" parent="."]

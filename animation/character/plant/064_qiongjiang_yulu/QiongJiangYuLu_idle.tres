@@ -1,0 +1,75 @@
+[gd_resource type="Animation" load_steps=32 format=3 uid="uid://cskaw3ucfmsc"]
+
+[ext_resource type="Texture2D" uid="uid://bkigqqvdpfslg" path="res://assets/reanim/QiongJiangYuLu/1230000.png" id="0_f"]
+[ext_resource type="Texture2D" uid="uid://c6xxnrpi4ru2b" path="res://assets/reanim/QiongJiangYuLu/1230002.png" id="1_f"]
+[ext_resource type="Texture2D" uid="uid://dwhysbf0ssmr" path="res://assets/reanim/QiongJiangYuLu/1230004.png" id="2_f"]
+[ext_resource type="Texture2D" uid="uid://dxr51x5vhyqi8" path="res://assets/reanim/QiongJiangYuLu/1230006.png" id="3_f"]
+[ext_resource type="Texture2D" uid="uid://5a01vho2mhda" path="res://assets/reanim/QiongJiangYuLu/1230008.png" id="4_f"]
+[ext_resource type="Texture2D" uid="uid://bwqp6o8s3wlvj" path="res://assets/reanim/QiongJiangYuLu/1230010.png" id="5_f"]
+[ext_resource type="Texture2D" uid="uid://dmel1iae83fj5" path="res://assets/reanim/QiongJiangYuLu/1230012.png" id="6_f"]
+[ext_resource type="Texture2D" uid="uid://bndgrotb65muo" path="res://assets/reanim/QiongJiangYuLu/1230014.png" id="7_f"]
+[ext_resource type="Texture2D" uid="uid://cey5pgxgg3peb" path="res://assets/reanim/QiongJiangYuLu/1230016.png" id="8_f"]
+[ext_resource type="Texture2D" uid="uid://bacr7jj362hlk" path="res://assets/reanim/QiongJiangYuLu/1230018.png" id="9_f"]
+[ext_resource type="Texture2D" uid="uid://b6vhc7c6qrxtr" path="res://assets/reanim/QiongJiangYuLu/1230020.png" id="10_f"]
+[ext_resource type="Texture2D" uid="uid://csgu4s350u18x" path="res://assets/reanim/QiongJiangYuLu/1230022.png" id="11_f"]
+[ext_resource type="Texture2D" uid="uid://d14ommat8a25m" path="res://assets/reanim/QiongJiangYuLu/1230024.png" id="12_f"]
+[ext_resource type="Texture2D" uid="uid://bi5eo6v2g3tk0" path="res://assets/reanim/QiongJiangYuLu/1230026.png" id="13_f"]
+[ext_resource type="Texture2D" uid="uid://cxgg5w3k6meys" path="res://assets/reanim/QiongJiangYuLu/1230028.png" id="14_f"]
+[ext_resource type="Texture2D" uid="uid://r702iskgf5uf" path="res://assets/reanim/QiongJiangYuLu/1230030.png" id="15_f"]
+[ext_resource type="Texture2D" uid="uid://dtpl0i5klh4al" path="res://assets/reanim/QiongJiangYuLu/1230032.png" id="16_f"]
+[ext_resource type="Texture2D" uid="uid://62ob3pgv6dbn" path="res://assets/reanim/QiongJiangYuLu/1230034.png" id="17_f"]
+[ext_resource type="Texture2D" uid="uid://c4it40tshejqk" path="res://assets/reanim/QiongJiangYuLu/1230036.png" id="18_f"]
+[ext_resource type="Texture2D" uid="uid://c0w1yqssj6juc" path="res://assets/reanim/QiongJiangYuLu/1230038.png" id="19_f"]
+[ext_resource type="Texture2D" uid="uid://cbc2o8ko1j6lj" path="res://assets/reanim/QiongJiangYuLu/1230040.png" id="20_f"]
+[ext_resource type="Texture2D" uid="uid://dyc6otfwtdf37" path="res://assets/reanim/QiongJiangYuLu/1230042.png" id="21_f"]
+[ext_resource type="Texture2D" uid="uid://baww7d3xqmg1i" path="res://assets/reanim/QiongJiangYuLu/1230044.png" id="22_f"]
+[ext_resource type="Texture2D" uid="uid://bw6xqm0cg2uyq" path="res://assets/reanim/QiongJiangYuLu/1230046.png" id="23_f"]
+[ext_resource type="Texture2D" uid="uid://h1c7qmh367ve" path="res://assets/reanim/QiongJiangYuLu/1230048.png" id="24_f"]
+[ext_resource type="Texture2D" uid="uid://cc4ey6qaigmhb" path="res://assets/reanim/QiongJiangYuLu/1230050.png" id="25_f"]
+[ext_resource type="Texture2D" uid="uid://wao5nugsh8j3" path="res://assets/reanim/QiongJiangYuLu/1230052.png" id="26_f"]
+[ext_resource type="Texture2D" uid="uid://bi7bl5vqsxxbd" path="res://assets/reanim/QiongJiangYuLu/1230054.png" id="27_f"]
+[ext_resource type="Texture2D" uid="uid://5ho543yl077w" path="res://assets/reanim/QiongJiangYuLu/1230056.png" id="28_f"]
+[ext_resource type="Texture2D" uid="uid://b0fdbdd20xe41" path="res://assets/reanim/QiongJiangYuLu/1230058.png" id="29_f"]
+[ext_resource type="Texture2D" uid="uid://6hndglldsuyl" path="res://assets/reanim/QiongJiangYuLu/1230060.png" id="30_f"]
+
+[resource]
+resource_name = "QiongJiangYuLu_idle"
+length = 2.0677
+loop_mode = 1
+step = 0.0667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Body/BodyCorrect/Anim_idle:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.0667, 0.1334, 0.2001, 0.2668, 0.3335, 0.4002, 0.4669, 0.5336, 0.6003, 0.667, 0.7337, 0.8004, 0.8671, 0.9338, 1.0005, 1.0672, 1.1339, 1.2006, 1.2673, 1.334, 1.4007, 1.4674, 1.5341, 1.6008, 1.6675, 1.7342, 1.8009, 1.8676, 1.9343, 2.001),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [ExtResource("0_f"), ExtResource("1_f"), ExtResource("2_f"), ExtResource("3_f"), ExtResource("4_f"), ExtResource("5_f"), ExtResource("6_f"), ExtResource("7_f"), ExtResource("8_f"), ExtResource("9_f"), ExtResource("10_f"), ExtResource("11_f"), ExtResource("12_f"), ExtResource("13_f"), ExtResource("14_f"), ExtResource("15_f"), ExtResource("16_f"), ExtResource("17_f"), ExtResource("18_f"), ExtResource("19_f"), ExtResource("20_f"), ExtResource("21_f"), ExtResource("22_f"), ExtResource("23_f"), ExtResource("24_f"), ExtResource("25_f"), ExtResource("26_f"), ExtResource("27_f"), ExtResource("28_f"), ExtResource("29_f"), ExtResource("30_f")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body/BodyCorrect/Anim_idle:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 2.0677),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [true, true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Body/BodyCorrect/Anim_explode:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 2.0677),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [false, false]
+}
