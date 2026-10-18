@@ -8,8 +8,8 @@ class_name Plant064QiongJiangYuLu
 ## 种下后多久爆炸（秒）
 @export var bomb_delay: float = 1.0
 
-## 普通出战：状态机默认会直接跳 explode（转移条件是 not is_show），
-## 这里把 is_show / is_idle 拉回 true，让它走 idle 播逐帧动画
+## 普通出战：逐帧动画挂在 AnimatedSprite2D 上（autoplay=idle），
+## 这里的 is_show / is_idle 只是给基类用的状态标记，不再驱动动画
 func ready_norm():
 	super()
 	is_show = true

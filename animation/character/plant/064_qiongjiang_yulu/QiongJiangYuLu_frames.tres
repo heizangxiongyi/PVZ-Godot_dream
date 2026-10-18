@@ -1,0 +1,134 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230000.png" id="0_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230002.png" id="1_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230004.png" id="2_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230006.png" id="3_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230008.png" id="4_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230010.png" id="5_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230012.png" id="6_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230014.png" id="7_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230016.png" id="8_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230018.png" id="9_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230020.png" id="10_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230022.png" id="11_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230024.png" id="12_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230026.png" id="13_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230028.png" id="14_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230030.png" id="15_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230032.png" id="16_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230034.png" id="17_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230036.png" id="18_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230038.png" id="19_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230040.png" id="20_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230042.png" id="21_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230044.png" id="22_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230046.png" id="23_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230048.png" id="24_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230050.png" id="25_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230052.png" id="26_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230054.png" id="27_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230056.png" id="28_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230058.png" id="29_fr"]
+[ext_resource type="Texture2D" path="res://assets/reanim/QiongJiangYuLu/1230060.png" id="30_fr"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("0_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("1_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("19_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("23_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("25_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("28_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_fr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_fr")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 15.0
+}]
