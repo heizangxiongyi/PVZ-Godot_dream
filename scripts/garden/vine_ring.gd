@@ -175,7 +175,7 @@ var _spawn_frame: int = 0
 ## 不会出现「环没了但相框浮在卡槽上面」的怪画面。
 
 ## 需要写入遮罩参数的 Sprite（环体 + 4 个相框）
-var _mask_sprites: Array[Sprite2D] = []
+var _mask_sprites: Array[CanvasItem] = []
 ## 上一次写进材质的参数，用于跳过重复写入
 var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 var _last_mask_on: bool = false
@@ -261,8 +261,31 @@ func _collect_mask_sprites() -> void:
 		if not child.name.begins_with(BADGE_NAME_PREFIX):
 			continue
 		var badge := child as Sprite2D
-		if badge != null and badge.material is ShaderMaterial:
-			_mask_sprites.append(badge)
+		if badge == null or not (badge.material is ShaderMaterial):
+			continue
+		_mask_sprites.append(badge)
+		## 递归收集相框下的所有可绘制节点（植物 BadgeShowPlant 的 body 下的 Sprite2D/AnimatedSprite2D 等）
+		## 给它们共享相框的同一个 ShaderMaterial 实例，这样遮罩也能裁到相框里的植物
+		var shared_mat: ShaderMaterial = badge.material
+		for sub in badge.find_children("*", "", true, false):
+			if not (sub is Sprite2D) and not (sub is AnimatedSprite2D):
+				continue
+			var ci := sub as CanvasItem
+			if ci == null:
+				continue
+			if ci.material == null or not (ci.material is ShaderMaterial):
+				ci.material = shared_mat
+			_mask_sprites.append(ci)
+
+
+## 公开方法：动态添加植物/条带后调用，重新收集需要应用遮罩的 Sprite
+## （_ready 时植物还没创建，必须在植物 add_child 后再调一次）
+func refresh_mask_sprites() -> void:
+	_collect_mask_sprites()
+	## 强制下次 _update_mask 重写 shader 参数（因为 _mask_sprites 变了）
+	_last_mask_uv = Vector4(-1e9, -1e9, -1e9, -1e9)
+	_last_weather_mask_uv = Vector4(-1e9, -1e9, -1e9, -1e9)
+	_last_mask_on = not _last_mask_on
 
 
 func _update_mask() -> void:

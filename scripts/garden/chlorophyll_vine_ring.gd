@@ -257,6 +257,9 @@ static func _attach_all_badge_plants(ring: Node2D) -> void:
 	## 条带和木框在植物之后挂，所以同 z_index 下压在植物底部（树序决定）
 	_attach_badge_deco(ring, BADGE_SHOW_INDEX_JALAPENO, BADGE_SUN_COST_JALAPENO)
 	_attach_badge_deco(ring, BADGE_SHOW_INDEX_ICE_SHROOM, BADGE_SUN_COST_ICE_SHROOM)
+	## 植物是运行时动态创建的，_ready 时还不存在，
+	## 必须等全部 add_child 完成、植物 body 初始化好后，重新收集遮罩 Sprite
+	ring.call_deferred("refresh_mask_sprites")
 
 
 ## 取藤蔓环「环体 Sprite」上那个卡槽遮罩材质实例
