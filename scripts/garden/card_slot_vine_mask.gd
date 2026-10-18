@@ -56,7 +56,7 @@ const WEATHER_STATION_CANDIDATE_PATHS := [
 
 ## 调试开关：true 时用蓝色半透明画出遮罩矩形，方便调试边界
 ## 调试合适后改成 false 即可取消
-const DEBUG_DRAW_MASK := true
+const DEBUG_DRAW_MASK := false
 
 # ============================ 给 shader 的共享数据 ============================
 ## 卡槽矩形：屏幕 UV 空间的 (left, top, right, bottom)，0~1

@@ -300,7 +300,12 @@ func _update_mask() -> void:
 	_last_mask_on = on
 	_last_mask_uv = uv
 	_last_weather_mask_uv = weather_uv
-	for sp in _mask_sprites:
+	## 倒序遍历，遇到已释放的节点就从数组里移除（植物进化替换时旧植物会被 queue_free）
+	for i in range(_mask_sprites.size() - 1, -1, -1):
+		var sp := _mask_sprites[i]
+		if not is_instance_valid(sp):
+			_mask_sprites.remove_at(i)
+			continue
 		var mat := sp.material as ShaderMaterial
 		if mat == null:
 			continue
