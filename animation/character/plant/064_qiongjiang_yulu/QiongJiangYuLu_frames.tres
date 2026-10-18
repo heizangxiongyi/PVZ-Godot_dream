@@ -298,31 +298,11 @@ animations = [{
 }, {
 "frames": [
 {
-"duration": 1.0,
-"texture": ExtResource("0_fr")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("1_fr")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("2_fr")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("3_fr")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("4_fr")
-},
-{
-"duration": 1.0,
+"duration": 3.0,
 "texture": ExtResource("5_fr")
 },
 {
-"duration": 1.0,
+"duration": 3.0,
 "texture": ExtResource("6_fr")
 },
 {
