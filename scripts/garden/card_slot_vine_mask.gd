@@ -47,19 +47,44 @@ const CARD_SLOT_CANDIDATE_PATHS := [
 	"CanvasLayerCardSlot/CardSlotRoot/CardSlotContainer",
 ]
 
+## 天气站 Editbox 的候选路径（相对主场景根节点）
+## 天气站和卡槽一样享受藤蔓遮罩：藤蔓伸进天气站区域的像素也会被裁掉
+const WEATHER_STATION_CANDIDATE_PATHS := [
+	"CanvasLayerCardSlot/WeatherStation/Editbox",
+	"CanvasLayerUI/WeatherStation/Editbox",
+]
+
+## 调试开关：true 时用蓝色半透明画出遮罩矩形，方便调试边界
+## 调试合适后改成 false 即可取消
+const DEBUG_DRAW_MASK := true
+
 # ============================ 给 shader 的共享数据 ============================
-## 屏幕 UV 空间的 (left, top, right, bottom)，0~1
+## 卡槽矩形：屏幕 UV 空间的 (left, top, right, bottom)，0~1
 static var mask_uv: Vector4 = Vector4.ZERO
+## 天气站矩形：屏幕 UV 空间的 (left, top, right, bottom)，0~1
+static var weather_mask_uv: Vector4 = Vector4.ZERO
 ## 是否生效（找不到卡槽 / 卡槽隐藏时为 false）
 static var mask_on: bool = false
 
 # ============================ 内部状态 ============================
 var _target: Control = null
+var _debug_card_rect: ColorRect = null
+var _debug_weather_rect: ColorRect = null
 
 
 func _ready() -> void:
 	mask_on = false
 	mask_uv = Vector4.ZERO
+	weather_mask_uv = Vector4.ZERO
+	if DEBUG_DRAW_MASK:
+		_debug_card_rect = ColorRect.new()
+		_debug_card_rect.color = Color(0.0, 0.3, 1.0, 0.35)
+		_debug_card_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_debug_card_rect)
+		_debug_weather_rect = ColorRect.new()
+		_debug_weather_rect.color = Color(1.0, 0.5, 0.0, 0.35)
+		_debug_weather_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_debug_weather_rect)
 
 
 func _process(_delta: float) -> void:
@@ -79,13 +104,31 @@ func _process(_delta: float) -> void:
 	## 开局卡牌还没生成时容器尺寸是 0，用一个安全兜底，避免遮罩抽搐
 	if r.size.x < 10.0 or r.size.y < 10.0:
 		r = FALLBACK_RECT
-	_apply_rect(r.grow(RECT_EXPAND))
+	var card_rect := r.grow(RECT_EXPAND)
+	## 天气站矩形（独立，不与卡槽合并）
+	var ws_rect: Rect2 = _get_weather_station_rect()
+	## 分别写入两个矩形
+	_apply_card_rect(card_rect)
+	_apply_weather_rect(ws_rect)
+	mask_on = true
+	## 调试：画出两个遮罩矩形（蓝色=卡槽，橙色=天气站）
+	if DEBUG_DRAW_MASK:
+		if _debug_card_rect != null:
+			_debug_card_rect.position = card_rect.position
+			_debug_card_rect.size = card_rect.size
+			_debug_card_rect.visible = true
+		if _debug_weather_rect != null:
+			if ws_rect.size.x > 0.0 and ws_rect.size.y > 0.0:
+				_debug_weather_rect.position = ws_rect.position
+				_debug_weather_rect.size = ws_rect.size
+				_debug_weather_rect.visible = true
+			else:
+				_debug_weather_rect.visible = false
 
 
-func _apply_rect(r: Rect2) -> void:
+func _apply_card_rect(r: Rect2) -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	if vp.x <= 0.0 or vp.y <= 0.0:
-		mask_on = false
 		return
 	mask_uv = Vector4(
 		r.position.x / vp.x,
@@ -93,7 +136,22 @@ func _apply_rect(r: Rect2) -> void:
 		r.end.x / vp.x,
 		r.end.y / vp.y,
 	)
-	mask_on = true
+
+
+func _apply_weather_rect(r: Rect2) -> void:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		weather_mask_uv = Vector4.ZERO
+		return
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		weather_mask_uv = Vector4.ZERO
+		return
+	weather_mask_uv = Vector4(
+		r.position.x / vp.x,
+		r.position.y / vp.y,
+		r.end.x / vp.x,
+		r.end.y / vp.y,
+	)
 
 
 func _find_card_slot_container() -> Control:
@@ -113,3 +171,21 @@ func _find_card_slot_container() -> Control:
 	## 全都没尺寸也返回第一个找到的：_process 里会用 FALLBACK_RECT 兜底，
 	## 等卡牌生成、尺寸变正常后自动切过去（因为每帧都重新读 rect）
 	return first_found
+
+
+## 获取天气站的屏幕矩形（仅 Editbox 主显示区域）
+## 注意：不合并 Editbox2（下方倒计时条），否则遮罩矩形会变高，
+## 裁到第一行植物上方 12 点钟方向的相框
+## 天气站隐藏或找不到时返回空矩形
+func _get_weather_station_rect() -> Rect2:
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return Rect2()
+	for path in WEATHER_STATION_CANDIDATE_PATHS:
+		var editbox := scene.get_node_or_null(path) as Control
+		if editbox == null:
+			continue
+		if not editbox.is_visible_in_tree():
+			return Rect2()
+		return editbox.get_global_rect()
+	return Rect2()

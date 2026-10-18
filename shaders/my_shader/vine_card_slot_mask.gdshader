@@ -23,20 +23,26 @@ shader_type canvas_item;
 //   只要它的屏幕像素落进卡槽区域，就被裁掉。相机平移/缩放都不需要额外处理。
 //
 // 参数：
-//   mask_rect_uv = (left, top, right, bottom)，屏幕 UV 空间，0~1
+//   mask_rect_uv = (left, top, right, bottom)，卡槽矩形，屏幕 UV 空间，0~1
+//   weather_rect_uv = (left, top, right, bottom)，天气站矩形，屏幕 UV 空间，0~1
 //   mask_enabled = 总开关，关掉后藤蔓恢复原样（重新压在卡槽上面）
 //
 // 由 scripts/garden/card_slot_vine_mask.gd 每帧写入，不要手改。
 
 uniform vec4 mask_rect_uv = vec4(0.0, 0.0, 0.0, 0.0);
+uniform vec4 weather_rect_uv = vec4(0.0, 0.0, 0.0, 0.0);
 uniform bool mask_enabled = false;
 
 void fragment() {
 	if (mask_enabled) {
 		vec2 p = SCREEN_UV;
-		if (p.x >= mask_rect_uv.x && p.x <= mask_rect_uv.z
-				&& p.y >= mask_rect_uv.y && p.y <= mask_rect_uv.w) {
-			// 落在卡槽范围内 → 这个像素不画，看起来就是被卡槽压住了
+		// 落在卡槽范围内 → 丢弃
+		bool in_card = (p.x >= mask_rect_uv.x && p.x <= mask_rect_uv.z
+				&& p.y >= mask_rect_uv.y && p.y <= mask_rect_uv.w);
+		// 落在天气站范围内 → 丢弃
+		bool in_weather = (p.x >= weather_rect_uv.x && p.x <= weather_rect_uv.z
+				&& p.y >= weather_rect_uv.y && p.y <= weather_rect_uv.w);
+		if (in_card || in_weather) {
 			discard;
 		}
 	}

@@ -1436,7 +1436,7 @@ theme_type_variation = &"Label3"
 text = "当前僵尸数量：0"
 script = ExtResource("59_b2sx0")
 
-[node name="WeatherStation" parent="CanvasLayerUI" instance=ExtResource("77_weather")]
+[node name="WeatherStation" parent="CanvasLayerCardSlot" instance=ExtResource("77_weather")]
 
 [node name="LawnMovers" type="Node2D" parent="."]
 unique_name_in_owner = true

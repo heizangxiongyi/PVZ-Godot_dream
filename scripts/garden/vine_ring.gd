@@ -179,6 +179,7 @@ var _mask_sprites: Array[Sprite2D] = []
 ## 上一次写进材质的参数，用于跳过重复写入
 var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 var _last_mask_on: bool = false
+var _last_weather_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 
 
 
@@ -269,11 +270,13 @@ func _update_mask() -> void:
 		return
 	var on: bool = CardSlotVineMask.mask_on
 	var uv: Vector4 = CardSlotVineMask.mask_uv
+	var weather_uv: Vector4 = CardSlotVineMask.weather_mask_uv
 	## 值没变就跳过：稳定状态下这里每帧只做一次比较，零 shader 写入
-	if on == _last_mask_on and (not on or uv == _last_mask_uv):
+	if on == _last_mask_on and (not on or (uv == _last_mask_uv and weather_uv == _last_weather_mask_uv)):
 		return
 	_last_mask_on = on
 	_last_mask_uv = uv
+	_last_weather_mask_uv = weather_uv
 	for sp in _mask_sprites:
 		var mat := sp.material as ShaderMaterial
 		if mat == null:
@@ -281,6 +284,7 @@ func _update_mask() -> void:
 		mat.set_shader_parameter("mask_enabled", on)
 		if on:
 			mat.set_shader_parameter("mask_rect_uv", uv)
+			mat.set_shader_parameter("weather_rect_uv", weather_uv)
 
 
 ## 屏幕坐标点是否落在卡槽遮罩矩形内（UV 空间比较）

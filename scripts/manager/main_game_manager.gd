@@ -47,7 +47,7 @@ class_name MainGameManager
 #region 游戏主元素
 @onready var canvas_layer_temp: CanvasLayer = %CanvasLayerTemp
 @onready var canvas_layer_ui: CanvasLayer = %CanvasLayerUI
-@onready var weather_station: Node2D = $CanvasLayerUI/WeatherStation
+@onready var weather_station: Node2D = $CanvasLayerCardSlot/WeatherStation
 
 ## 阳光收集位置,出战卡槽时更新
 var marker_2d_sun_target: Marker2D
