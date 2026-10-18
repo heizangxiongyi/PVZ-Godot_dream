@@ -1,0 +1,85 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/plant_effect/plant_effect_007_bomb_water.gd" id="1_fx"]
+[ext_resource type="SpriteFrames" path="res://animation/fx/water_bomb_frames.tres" id="2_frames"]
+[ext_resource type="Texture2D" path="res://assets/reanim/WaterPea/splash_particle.png" id="4_mist"]
+
+[sub_resource type="Gradient" id="Gradient_drop"]
+offsets = PackedFloat32Array(0, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_drop"]
+gradient = SubResource("Gradient_drop")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_drops"]
+particle_flag_disable_z = true
+emission_shape = 1
+emission_sphere_radius = 22.0
+direction = Vector3(0, -1, 0)
+spread = 78.0
+initial_velocity_min = 130.0
+initial_velocity_max = 235.0
+gravity = Vector3(0, 700, 0)
+angle_min = 0.0
+angle_max = 6.283
+angular_velocity_min = -180.0
+angular_velocity_max = 180.0
+scale_min = 0.9
+scale_max = 1.1
+color_ramp = SubResource("GradientTexture1D_drop")
+
+[sub_resource type="Gradient" id="Gradient_mist"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 0.95, 1, 1, 1, 0.75, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_mist"]
+gradient = SubResource("Gradient_mist")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mist"]
+particle_flag_disable_z = true
+emission_shape = 1
+emission_sphere_radius = 28.0
+direction = Vector3(0, -1, 0)
+spread = 110.0
+initial_velocity_min = 95.0
+initial_velocity_max = 205.0
+gravity = Vector3(0, 520, 0)
+angle_min = 0.0
+angle_max = 6.283
+scale_min = 0.7
+scale_max = 1.1
+color_ramp = SubResource("GradientTexture1D_mist")
+
+[node name="BombEffect" type="Node2D"]
+visible = false
+position = Vector2(0, 16)
+script = ExtResource("1_fx")
+
+[node name="Splash" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.78, 0.78)
+sprite_frames = ExtResource("2_frames")
+animation = &"burst"
+centered = false
+offset = Vector2(-160, -104)
+
+[node name="Drops" type="GPUParticles2D" parent="."]
+position = Vector2(0, -30)
+texture_filter = 1
+emitting = false
+amount = 20
+texture = ExtResource("4_mist")
+lifetime = 0.6
+one_shot = true
+explosiveness = 1.0
+process_material = SubResource("ParticleProcessMaterial_drops")
+
+[node name="Mist" type="GPUParticles2D" parent="."]
+position = Vector2(0, -30)
+texture_filter = 1
+emitting = false
+amount = 30
+texture = ExtResource("4_mist")
+lifetime = 0.36
+one_shot = true
+explosiveness = 1.0
+process_material = SubResource("ParticleProcessMaterial_mist")

@@ -1112,7 +1112,7 @@ const  PlantInfo = {
 	## 琼浆玉露（自建）：水系一次性植物，行为暂沿用樱桃炸弹
 	PlantType.P065QiongJiangYuLu: {
 		PlantInfoAttribute.PlantName: "QiongJiangYuLu",
-		PlantInfoAttribute.CoolTime: 50.0,
+		PlantInfoAttribute.CoolTime: 0.1,
 		PlantInfoAttribute.SunCost: 150,
 		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_064_qiongjiang_yulu.tscn")
