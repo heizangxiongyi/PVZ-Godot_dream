@@ -1,4 +1,4 @@
-[gd_scene load_steps=829 format=3 uid="uid://bb24ydyvk8c3u"]
+[gd_scene load_steps=830 format=3 uid="uid://bb24ydyvk8c3u"]
 
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
@@ -583,6 +583,7 @@
 [ext_resource type="Texture2D" uid="uid://l3bb5udrksnp" path="res://assets/reanim/ElectricPea/电线.png" id="408_7t1nt"]
 [ext_resource type="Texture2D" uid="uid://lij8fxhottxp" path="res://assets/reanim/WaterPea/waterdrop.png" id="423_lpe6d"]
 [ext_resource type="Texture2D" uid="uid://dhy42pnplr5p0" path="res://assets/reanim/pot/Pot_water_top.png" id="424_wwsoh"]
+[ext_resource type="Texture2D" uid="uid://clq48hwbcd261" path="res://assets/reanim/qiongjiangyulu.png" id="425_vgh2t"]
 [ext_resource type="Texture2D" uid="uid://bpwq05kghn85" path="res://assets/reanim/Zombie_jackbox_innerleg_foot.png" id="444_7f486"]
 [ext_resource type="Texture2D" uid="uid://c0xi6knhqwb5t" path="res://assets/reanim/Zombie_jackbox_outerarm_upper.png" id="445_deuj6"]
 [ext_resource type="Texture2D" uid="uid://cwce4k76w0sgw" path="res://assets/reanim/Zombie_jackbox_innerleg_lower.png" id="445_ih4no"]
@@ -6811,6 +6812,43 @@ scale = Vector2(0.62499905, 0.62499905)
 texture = ExtResource("424_wwsoh")
 centered = false
 
+[node name="Card54" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 2
+card_plant_type = 3
+cool_time = 50.0
+sun_cost = 150
+
+[node name="CardBg" parent="PlantCards/Card54" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="Plant003CherryBomb" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic" index="0"]
+position = Vector2(1, 14)
+scale = Vector2(0.5, 0.5)
+
+[node name="Body" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb"]
+
+[node name="BodyCorrect" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body"]
+position = Vector2(-42, -67)
+
+[node name="Anim_explode" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
+centered = false
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
+centered = false
+
+[node name="CherryBomb_left1" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
+position = Vector2(0, 3)
+scale = Vector2(0.056585472, 0.05473021)
+texture = ExtResource("425_vgh2t")
+centered = false
+
+[node name="CherryBomb_left3" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
+centered = false
+
+[node name="CherryBomb_right3" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/Plant003CherryBomb/Body/BodyCorrect"]
+centered = false
+
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
@@ -12210,6 +12248,7 @@ centered = false
 [editable path="PlantCards/Card51"]
 [editable path="PlantCards/Card52"]
 [editable path="PlantCards/Card53"]
+[editable path="PlantCards/Card54"]
 [editable path="PlantCards2/Card"]
 [editable path="PlantCards2/Card2"]
 [editable path="PlantCards2/Card3"]
