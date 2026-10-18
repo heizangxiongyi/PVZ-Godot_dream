@@ -1,13 +1,22 @@
-[gd_scene load_steps=6 format=3 uid="uid://b8baiddcbijoi"]
+[gd_scene load_steps=7 format=3 uid="uid://b8baiddcbijoi"]
 
 [ext_resource type="Script" uid="uid://bsoqkk2epqsy5" path="res://scripts/manager/weather_station.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://cjnh40irqqgbm" path="res://assets/image/Weather Station/editbox_large.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://ue052cibnvj4" path="res://assets/image/Weather Station/BungeeCord.png" id="2_5rblq"]
 [ext_resource type="Texture2D" uid="uid://roxqnvliqttp" path="res://assets/image/Weather Station/sunny_25.png" id="3"]
 [ext_resource type="FontFile" uid="uid://bgfodm6cul77k" path="res://assets/fonts/DS-Digital-Bold.ttf" id="4"]
 [ext_resource type="FontFile" uid="uid://dqb8lum530s2f" path="res://assets/fonts/方正少儿_GBK.ttf" id="5"]
 
 [node name="WeatherStation" type="Node2D"]
 script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(30, 72)
+texture = ExtResource("2_5rblq")
+
+[node name="Sprite2D2" type="Sprite2D" parent="."]
+position = Vector2(116, 73)
+texture = ExtResource("2_5rblq")
 
 [node name="Editbox" type="NinePatchRect" parent="."]
 offset_right = 150.0
