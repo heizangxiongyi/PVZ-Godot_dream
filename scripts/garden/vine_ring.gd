@@ -375,15 +375,30 @@ func _is_mouse_over_close() -> bool:
 	return _is_in_badge_hit_area(close_badge)
 
 ## 鼠标是否压在进化按钮相框上
-## evolve_type: Fire = 12点相框（辣椒），Ice = 3点相框（寒冰菇）
+## evolve_type: Fire = 12点（辣椒）、Ice = 3点（寒冰菇）、Water = 6点（琼浆玉露）
 func _is_mouse_over_evolve_badge(evolve_type: int) -> bool:
 	if _is_in_card_slot_mask():
 		return false
-	var badge_name := "相框_12点" if evolve_type == ChlorophyllVineRing.E_EvolveType.Fire else "相框_3点"
+	var badge_name := _evolve_badge_name(evolve_type)
+	if badge_name == "":
+		return false
 	var badge := get_node_or_null(badge_name)
 	if badge == null:
 		return false
 	return _is_in_badge_hit_area(badge)
+
+## 进化类型 → 相框节点名
+## 6 点框在「没有水进化」的植物上会被 ChlorophyllVineRing 整个删掉，
+## get_node_or_null 返回 null，命中判定自然就是 false
+func _evolve_badge_name(evolve_type: int) -> String:
+	match evolve_type:
+		ChlorophyllVineRing.E_EvolveType.Fire:
+			return "相框_12点"
+		ChlorophyllVineRing.E_EvolveType.Ice:
+			return "相框_3点"
+		ChlorophyllVineRing.E_EvolveType.Water:
+			return "相框_6点"
+	return ""
 
 ## 更新进化按钮的视觉状态：阳光不足时植物变灰、条带字体变红
 ## 只在状态变化时才更新，避免每帧都设材质/颜色
@@ -396,9 +411,12 @@ func _update_evolve_visual_state() -> void:
 		return
 	var current_sun := ChlorophyllVineRing.get_current_sun()
 	## 12点相框（辣椒，火焰进化）
-	_set_badge_insufficient_state("相框_12点", current_sun < config["fire_cost"])
+	_set_badge_insufficient_state("相框_12点", current_sun < int(config.get("fire_cost", 0)))
 	## 3点相框（寒冰菇，寒冰进化）
-	_set_badge_insufficient_state("相框_3点", current_sun < config["ice_cost"])
+	_set_badge_insufficient_state("相框_3点", current_sun < int(config.get("ice_cost", 0)))
+	## 6点相框（琼浆玉露，水进化）——只有配了 water_cost 的植物才有这个框
+	if config.has("water_cost"):
+		_set_badge_insufficient_state("相框_6点", current_sun < int(config["water_cost"]))
 
 ## 设置单个相框的「阳光不足」视觉状态
 ## insufficient=true: 植物变灰（模仿者材质）、条带字体变红
@@ -505,6 +523,13 @@ func _input(event: InputEvent) -> void:
 		var plant_ice := get_parent() as Plant000Base
 		if plant_ice != null:
 			ChlorophyllVineRing.evolve_plant(plant_ice, ChlorophyllVineRing.E_EvolveType.Ice)
+		return
+	## 点击6点相框（琼浆玉露）→ 水进化（豌豆射手 → 水豌豆）
+	if _is_mouse_over_evolve_badge(ChlorophyllVineRing.E_EvolveType.Water):
+		get_viewport().set_input_as_handled()
+		var plant_water := get_parent() as Plant000Base
+		if plant_water != null:
+			ChlorophyllVineRing.evolve_plant(plant_water, ChlorophyllVineRing.E_EvolveType.Water)
 		return
 	## 不在白名单里就不收（草坪格子、空地、阳光、金币都走这里）
 	if not _is_click_on_trigger():

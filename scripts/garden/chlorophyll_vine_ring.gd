@@ -54,12 +54,15 @@ const BADGE_NAMES := ["相框_9点", "相框_12点", "相框_3点", "相框_6点
 ##   3) 第一行·下半圆弧 [PI, 2PI/3, PI/3, 0]：以 9 点(PI) 为起点逆时针(角度减小)最近 → index 1
 ## 所以不用按行分支，固定用 index 1 即可；BADGE_NAMES 的分配顺序保证了这个位置
 ## 寒冰菇固定放 index 2（3 点方向）
+## 琼浆玉露固定放 index 3（6 点方向），只有豌豆射手有「水进化」，西瓜投手会把这个相框整个删掉
 const BADGE_SHOW_INDEX_JALAPENO := 1
 const BADGE_SHOW_INDEX_ICE_SHROOM := 2
+const BADGE_SHOW_INDEX_QIONGJIANG := 3
 
 ## 展示植物场景
 const BADGE_PLANT_SCENE_JALAPENO := preload("res://scenes/character/plant/plant_021_jalapeno.tscn")
 const BADGE_PLANT_SCENE_ICE_SHROOM := preload("res://scenes/character/plant/plant_015_ice_shroom.tscn")
+const BADGE_PLANT_SCENE_QIONGJIANG := preload("res://scenes/character/plant/plant_064_qiongjiang_yulu.tscn")
 
 ## 植物可用的区域（相框本地坐标）——条带上方，顶部允许少量溢到边框上
 ##   高 61：-40 ~ 21，条带顶 22 → 植物「站在」条带上，中间留 1px
@@ -74,8 +77,11 @@ const BADGE_PLANT_AUTOFIT := true
 ## 屏幕上真正生效的缩放 = 环 0.8 × 相框 0.75 = 0.6
 ##   相框贴图 92px → 屏幕直径 55.2px（环本地 69px）
 ## 自动适配下实测：辣椒 ≈ 0.796、寒冰菇 ≈ 0.809，两个视觉分量相当
+## 琼浆玉露本体是 ArtRoot 里的 AnimatedSprite2D（120×120，centered=false），
+## 走 _measure_body_rect 的 AnimatedSprite2D 分支量，自动算出来约 0.5
 const BADGE_PLANT_SCALE_JALAPENO := 1.0
 const BADGE_PLANT_SCALE_ICE_SHROOM := 1.0
+const BADGE_PLANT_SCALE_QIONGJIANG := 1.0
 
 ## 相框内植物节点名（防重复用；各相框下各自一个，同名不冲突）
 const BADGE_PLANT_NODE_NAME := "BadgeShowPlant"
@@ -93,9 +99,9 @@ const BADGE_SUN_STRIP_OFFSET := Vector2(0, 22)
 const BADGE_FRAME_NODE_NAME := "FrameFront"
 const BADGE_FRAME_TEXTURE := preload("res://assets/image/ui/ui_card/SeedChooser_ImitaterAddOn_1to1_92_FrameFront.png")
 const BADGE_FRAME_Z_INDEX := 1
-## 阳光消耗（和 global.gd 的 PlantInfo[SunCost] 保持一致；改这里就是改条带上的数字）
-const BADGE_SUN_COST_JALAPENO := 125
-const BADGE_SUN_COST_ICE_SHROOM := 75
+## 阳光消耗不在这里写常量：条带上的数字直接取 EVOLVE_MAP 里的 *_cost，
+## 保证「看到的价」和「实际扣的价」永远一致（以前是两处写死的常量，改一处容易漏另一处）
+##   辣椒 125 / 寒冰菇 75 / 琼浆玉露 50（= 这几株被展示植物自己的阳光价）
 
 ## 是否隐藏植物自带的落地阴影（相框里不需要"站在地上"的感觉）
 const BADGE_PLANT_HIDE_SHADOW := true
@@ -189,7 +195,76 @@ static func _measure_body_rect(badge: Node2D, plant: Plant000Base) -> Rect2:
 				first = false
 			else:
 				rect = rect.expand(lp)
+	## 上面只扫 Body/BodyCorrect 的直接子节点，量不到东西时（本体是 AnimatedSprite2D 的植物）
+	## 退一步去找 AnimatedSprite2D，否则琼浆玉露这种会以 scale=1 塞进 55px 的相框里
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		rect = _measure_anim_sprite_rect(badge, plant)
 	return rect
+
+## AnimatedSprite2D 当前帧在自身坐标系的包围盒
+## ⚠️ AnimatedSprite2D **没有** get_rect()（那是 Sprite2D 的方法），
+## 只能自己按 centered / offset / flip 手算，否则运行时报
+## "Nonexistent function 'get_rect' in base 'AnimatedSprite2D'"
+static func _anim_sprite_local_rect(ani: AnimatedSprite2D) -> Rect2:
+	var frames: SpriteFrames = ani.sprite_frames
+	if frames == null:
+		return Rect2()
+	var anim: StringName = ani.animation
+	if not frames.has_animation(anim):
+		return Rect2()
+	var count: int = frames.get_frame_count(anim)
+	if count <= 0:
+		return Rect2()
+	var tex: Texture2D = frames.get_frame_texture(anim, clampi(ani.frame, 0, count - 1))
+	if tex == null:
+		return Rect2()
+	var size: Vector2 = tex.get_size()
+	if size.x <= 0.0 or size.y <= 0.0:
+		return Rect2()
+	var pos: Vector2
+	if ani.centered:
+		pos = -size * 0.5
+	else:
+		## 不居中时矩形从原点往右下长；开了翻转则往左/上长
+		pos = Vector2(-size.x if ani.flip_h else 0.0, -size.y if ani.flip_v else 0.0)
+	return Rect2(pos + ani.offset, size)
+
+## 量「本体是 AnimatedSprite2D」的植物（琼浆玉露：Body/BodyCorrect/ArtRoot/Anim_idle）
+## AnimatedSprite2D 不是 Sprite2D 的子类，上面那段 `child as Sprite2D` 会直接跳过它。
+## 植物下可能挂着不止一个 AnimatedSprite2D（闪烁描边等）：
+## 优先取名字以 Anim_ 开头的（项目里本体都这么命名），都没有时才退回面积最大的那个
+static func _measure_anim_sprite_rect(badge: Node2D, plant: Plant000Base) -> Rect2:
+	var best_score: float = -1.0
+	var best_rect: Rect2 = Rect2()
+	for node in plant.find_children("*", "AnimatedSprite2D", true, false):
+		var ani := node as AnimatedSprite2D
+		if ani == null or not ani.visible or ani.sprite_frames == null:
+			continue
+		var r: Rect2 = _anim_sprite_local_rect(ani)
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		var gt: Transform2D = ani.global_transform
+		var rect: Rect2 = Rect2()
+		var first: bool = true
+		for c in [
+			r.position,
+			r.position + Vector2(r.size.x, 0.0),
+			r.size,
+			r.position + Vector2(0.0, r.size.y),
+		]:
+			var lp: Vector2 = badge.to_local(gt * c)
+			if first:
+				rect = Rect2(lp, Vector2.ZERO)
+				first = false
+			else:
+				rect = rect.expand(lp)
+		var area: float = absf(rect.size.x * rect.size.y)
+		## 本体优先：名字带 Anim_ 前缀的加一个数量级权重
+		var score: float = area + (1.0e9 if str(ani.name).begins_with("Anim_") else 0.0)
+		if score > best_score:
+			best_score = score
+			best_rect = rect
+	return best_rect
 
 ## 把展示植物塞进指定的相框
 ## 用图鉴同款方式：实例化植物 + init_plant(IsShow)，会自己播 idle 动画，不参与游戏逻辑
@@ -245,7 +320,13 @@ static func _attach_badge_plant(
 	)
 
 ## 按配置把所有展示植物摆进相框
-static func _attach_all_badge_plants(ring: Node2D) -> void:
+## 挂哪几个相框由「这株植物能进化成什么」决定：
+##   豌豆射手 → 辣椒(火) + 寒冰菇(冰) + 琼浆玉露(水)，三个都挂
+##   西瓜投手 → 只有辣椒(火) + 寒冰菇(冰)，6 点相框连框带植物一起删掉，
+##             否则会留一个空圆环，玩家点了没反应
+static func _attach_all_badge_plants(ring: Node2D, plant: Plant000Base) -> void:
+	var config := get_evolve_config(plant.plant_type)
+
 	_attach_badge_plant(
 		ring, BADGE_SHOW_INDEX_JALAPENO,
 		BADGE_PLANT_SCENE_JALAPENO, BADGE_PLANT_SCALE_JALAPENO
@@ -255,11 +336,38 @@ static func _attach_all_badge_plants(ring: Node2D) -> void:
 		BADGE_PLANT_SCENE_ICE_SHROOM, BADGE_PLANT_SCALE_ICE_SHROOM
 	)
 	## 条带和木框在植物之后挂，所以同 z_index 下压在植物底部（树序决定）
-	_attach_badge_deco(ring, BADGE_SHOW_INDEX_JALAPENO, BADGE_SUN_COST_JALAPENO)
-	_attach_badge_deco(ring, BADGE_SHOW_INDEX_ICE_SHROOM, BADGE_SUN_COST_ICE_SHROOM)
+	## 数字取 EVOLVE_MAP 的 *_cost —— 条带上写的价就是实际扣的价
+	_attach_badge_deco(ring, BADGE_SHOW_INDEX_JALAPENO, int(config.get("fire_cost", 125)))
+	_attach_badge_deco(ring, BADGE_SHOW_INDEX_ICE_SHROOM, int(config.get("ice_cost", 75)))
+
+	## 水进化：目前只有豌豆射手有目标植物（水豌豆 P062）
+	if config.has("water") and config.has("water_cost"):
+		_attach_badge_plant(
+			ring, BADGE_SHOW_INDEX_QIONGJIANG,
+			BADGE_PLANT_SCENE_QIONGJIANG, BADGE_PLANT_SCALE_QIONGJIANG
+		)
+		_attach_badge_deco(ring, BADGE_SHOW_INDEX_QIONGJIANG, int(config["water_cost"]))
+	else:
+		_remove_badge(ring, BADGE_SHOW_INDEX_QIONGJIANG)
+
 	## 植物是运行时动态创建的，_ready 时还不存在，
 	## 必须等全部 add_child 完成、植物 body 初始化好后，重新收集遮罩 Sprite
 	ring.call_deferred("refresh_mask_sprites")
+
+
+## 删掉一个用不上的相框（连同它下面的 Button 热区、条带、木框）
+## 直接 remove_child + queue_free：环是刚实例化的、没有外部引用，删掉最干净，
+## 也不用再给 set_badges_visible 之类的遍历加「跳过名单」
+static func _remove_badge(ring: Node2D, badge_index: int) -> void:
+	if ring == null or not is_instance_valid(ring):
+		return
+	if badge_index < 0 or badge_index >= BADGE_NAMES.size():
+		return
+	var badge := ring.get_node_or_null(BADGE_NAMES[badge_index])
+	if badge == null or not is_instance_valid(badge):
+		return
+	ring.remove_child(badge)
+	badge.queue_free()
 
 
 ## 取藤蔓环「环体 Sprite」上那个卡槽遮罩材质实例
@@ -321,8 +429,9 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	ring.visible = true
 	## 根据植物行号动态分配相框位置
 	_assign_badge_positions(ring, plant)
-	## 往相框里放展示植物（12点火爆辣椒 / 3点寒冰菇）
-	_attach_all_badge_plants(ring)
+	## 往相框里放展示植物（12点火爆辣椒 / 3点寒冰菇 / 6点琼浆玉露）
+	## 挂哪几个由这株植物能进化成什么决定，没有水进化的会删掉 6 点框
+	_attach_all_badge_plants(ring, plant)
 	## 展开动画交给环自己播（0.1 → 0.8，0.2 秒，back.out），播完显示相框。
 	## tween 句柄由环持有，这样展开途中被点收起时能 kill 掉，
 	## 不会出现两个 tween 抢 scale、以及 finished 回调在节点释放后还去访问 self
@@ -354,17 +463,21 @@ static func has_ring(plant: Plant000Base) -> bool:
 enum E_EvolveType {
 	Fire,  ## 火焰进化（12点相框，辣椒）
 	Ice,   ## 寒冰进化（3点相框，寒冰菇）
+	Water, ## 水进化（6点相框，琼浆玉露）
 }
 
 ## 每种支持进化的植物对应的进化目标和阳光消耗
 ## key: 原植物类型
-## value: { "fire": 火焰进化目标, "ice": 寒冰进化目标, "fire_cost": 125, "ice_cost": 75 }
+## value: { "fire"/"ice"/"water": 目标植物, "*_cost": 阳光 }
+## 没有 "water" 的植物，6 点相框整个不挂（目前只有豌豆射手有）
 const EVOLVE_MAP := {
 	Global.PlantType.P001PeaShooterSingle: {
 		"fire": Global.PlantType.P059FirePea,
 		"ice": Global.PlantType.P006SnowPea,
+		"water": Global.PlantType.P062WaterPea,
 		"fire_cost": 125,
 		"ice_cost": 75,
+		"water_cost": 50,
 	},
 	Global.PlantType.P040MelonPult: {
 		"fire": Global.PlantType.P061FireMelonPult,
@@ -409,8 +522,21 @@ static func evolve_plant(plant: Plant000Base, evolve_type: E_EvolveType) -> bool
 	if config.is_empty():
 		return false
 
-	var cost_key := "fire_cost" if evolve_type == E_EvolveType.Fire else "ice_cost"
-	var target_key := "fire" if evolve_type == E_EvolveType.Fire else "ice"
+	var cost_key := "fire_cost"
+	var target_key := "fire"
+	match evolve_type:
+		E_EvolveType.Fire:
+			cost_key = "fire_cost"
+			target_key = "fire"
+		E_EvolveType.Ice:
+			cost_key = "ice_cost"
+			target_key = "ice"
+		E_EvolveType.Water:
+			cost_key = "water_cost"
+			target_key = "water"
+	## 这株植物没有对应的进化分支（比如西瓜投手点水相框）——直接当失败
+	if not config.has(cost_key) or not config.has(target_key):
+		return false
 	var cost: int = config[cost_key]
 	var target_type: Global.PlantType = config[target_key]
 
