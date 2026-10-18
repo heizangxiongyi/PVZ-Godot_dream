@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/plant_effect/plant_effect_008_water_orb.gd" id="1_orb"]
+[ext_resource type="Texture2D" path="res://assets/reanim/qiongjiangyulu_orb.png" id="2_tex"]
+
+[node name="WaterOrb" type="Node2D"]
+z_index = 10
+script = ExtResource("1_orb")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")

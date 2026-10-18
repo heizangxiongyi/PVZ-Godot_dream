@@ -2,11 +2,19 @@ extends BombComponentNorm
 class_name BombComponentWater
 
 ## 琼浆玉露：不是杀伤型炸弹
-## 伤害只等于一颗豌豆（20），死亡走正常流程不播灰烬
+## 伤害只等于两颗豌豆（40），死亡走正常流程不播灰烬
 ## 真正的功能是把 3x3 范围内的僵尸打成湿身状态
 
 ## 湿身持续时间
 @export var wet_time: float = 6.0
+
+## 水爆音效音量补偿（dB）：+6 dB = 振幅 ×2，与落地水声保持一致
+@export var bomb_sfx_volume_db: float = 6.0
+
+
+## 覆盖基类，只为了给这一个音效多加音量
+func _play_bome_sfx() -> void:
+	SoundManager.play_character_SFX(bomb_sfx, bomb_sfx_volume_db)
 
 
 ## 范围内所有僵尸：吃一颗豌豆的伤害 + 附加湿身
