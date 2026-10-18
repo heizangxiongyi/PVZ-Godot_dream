@@ -63,14 +63,19 @@ func _throw_orbs() -> void:
 	var center_rc: Vector2i = _find_cell_index(pcm, global_position)
 	if center_rc.x < 0:
 		return
-	var cells: Array[PlantCell] = _pick_cells(pcm, center_rc)
-	for cell in cells:
+	var picks: Array[Vector2i] = _pick_cells(pcm, center_rc)
+	for rc in picks:
+		var cell: PlantCell = pcm.all_plant_cells[rc.x][rc.y] as PlantCell
+		if cell == null:
+			continue
 		var orb: WaterOrb = ORB_SCENE.instantiate() as WaterOrb
 		if orb == null:
 			continue
 		Global.main_game.bombs.add_child(orb)
 		orb.damage = orb_damage
 		orb.wet_time = orb_wet_time
+		## 落点在泳池水行时，落地特效应换成落水那套
+		orb.lane = rc.x
 		orb.arc_height = randf_range(300.0, 360.0)
 		orb.flight_time = randf_range(1.42, 1.64)
 		var from: Vector2 = global_position + ORB_LAUNCH_OFFSET + Vector2(
@@ -99,8 +104,9 @@ func _find_cell_index(pcm: PlantCellManager, point: Vector2) -> Vector2i:
 
 
 ## 在中心格子周围随机挑 3 个不重复的格子（避开自己脚下，那块交给主爆炸）
-func _pick_cells(pcm: PlantCellManager, center_rc: Vector2i) -> Array[PlantCell]:
-	var pool: Array[PlantCell] = []
+## 返回 (行, 列)：行号还要传给水球，用来判断落点是不是泳池
+func _pick_cells(pcm: PlantCellManager, center_rc: Vector2i) -> Array[Vector2i]:
+	var pool: Array[Vector2i] = []
 	for r in range(center_rc.x - PICK_ROWS, center_rc.x + PICK_ROWS + 1):
 		if r < 0 or r >= pcm.all_plant_cells.size():
 			continue
@@ -112,9 +118,9 @@ func _pick_cells(pcm: PlantCellManager, center_rc: Vector2i) -> Array[PlantCell]
 				continue
 			var cell: PlantCell = row[c] as PlantCell
 			if cell != null:
-				pool.append(cell)
+				pool.append(Vector2i(r, c))
 	pool.shuffle()
-	var picked: Array[PlantCell] = []
+	var picked: Array[Vector2i] = []
 	for i in mini(ORB_COUNT, pool.size()):
 		picked.append(pool[i])
 	return picked

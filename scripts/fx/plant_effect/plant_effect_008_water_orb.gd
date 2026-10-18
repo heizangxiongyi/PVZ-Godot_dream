@@ -24,6 +24,16 @@ const SPLASH_SCALE: float = 0.6
 ## 落地水声，与主爆炸同一条（SoundManager 里 water_bomb → zombiesplash.ogg）
 const LAND_SFX: StringName = &"water_bomb"
 
+## 泳池/迷雾关卡的水行（与 hail_stone.gd 的判定一致）
+const WATER_LANES: Array[int] = [2, 3]
+## 落水特效：直接借冰雹落水那套 splash.tscn（4 张水花 + 双水环，0.72s）
+const WATER_SPLASH_PATH: String = "res://scenes/item/game_scenes_item/splash.tscn"
+## 借来的水花原生约 105px 宽，放大到 1.3 ≈ 136px，与地面水花 150px 观感接近
+const WATER_SPLASH_SCALE: float = 1.3
+## 落水特效整体上抬（像素）：水面比地面线高，往上挪一点才不会陷进水里
+const WATER_SPLASH_RAISE_Y: float = 10.0
+static var _water_splash: PackedScene = null
+
 ## 飞行时长（与西瓜投手一致 1.42~1.64，投掷方会逐枚随机覆盖）
 @export var flight_time: float = 1.5
 ## 抛物线拱高，数值越大抛得越高
@@ -39,6 +49,8 @@ const LAND_SFX: StringName = &"water_bomb"
 var damage: int = 40
 var wet_time: float = 8.0
 var can_attack_zombie_status: int = 63
+## 目标格子所在行（0~5），由投掷方赋值，用于判断是不是落在水面
+var lane: int = 0
 
 var _from: Vector2 = Vector2.ZERO
 var _cell_center: Vector2 = Vector2.ZERO
@@ -72,9 +84,46 @@ func _process(delta: float) -> void:
 func _land() -> void:
 	_landed = true
 	_play_land_sfx()
-	_spawn_splash()
+	if _is_water_cell():
+		_spawn_water_splash()
+	else:
+		_spawn_splash()
 	_hit_zombies_in_cell()
 	queue_free()
+
+
+## 泳池/迷雾关卡的水行（第 3、4 行，索引 2、3）
+func _is_water_cell() -> bool:
+	if Global.main_game == null:
+		return false
+	var bg: int = Global.main_game.game_para.game_BG
+	var is_pool: bool = (bg == ResourceLevelData.GameBg.Pool) or (bg == ResourceLevelData.GameBg.Fog)
+	return is_pool and WATER_LANES.has(lane)
+
+
+## 落水特效：借用冰雹落水那套 splash.tscn
+## 它自带的落水音效由 play_sound 关掉，落地声统一走本脚本那条
+func _spawn_water_splash() -> void:
+	if Global.main_game == null:
+		return
+	var parent: Node2D = Global.main_game.bombs
+	if parent == null:
+		return
+	if _water_splash == null:
+		_water_splash = load(WATER_SPLASH_PATH) as PackedScene
+	if _water_splash == null:
+		return
+	var fx: Node2D = _water_splash.instantiate() as Node2D
+	if fx == null:
+		return
+	## Bombs 自身 z=4000，而 splash.gd 里写死 z_index=500；
+	## 默认 z_as_relative 下会算成 4500，超过 4096 上限会静默归 0 → 被所有东西挡住。
+	## 这里关掉相对层级，让 500 作为绝对值生效（植物 10~210、僵尸 30~280 之上）
+	fx.z_as_relative = false
+	fx.set("play_sound", false)
+	fx.scale = Vector2(WATER_SPLASH_SCALE, WATER_SPLASH_SCALE)
+	parent.add_child(fx)
+	fx.global_position = _cell_center + Vector2(0.0, GROUND_FROM_CENTER - WATER_SPLASH_RAISE_Y)
 
 
 ## 落地水声：用独立播放器，绕开音效池的「25 物理帧内不可重复」
