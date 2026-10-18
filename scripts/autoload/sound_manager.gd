@@ -215,7 +215,10 @@ const SFXCharacterMap := {
 	&"imp":[
 		preload("res://assets/audio/SFX/zombie/imp.ogg"),
 		preload("res://assets/audio/SFX/zombie/imp2.ogg")
-	]
+	],
+
+	## 琼浆玉露水爆
+	&"water_bomb": preload("res://assets/audio/sounds/zombiesplash.ogg")
 }
 
 ## 戴夫音效字典

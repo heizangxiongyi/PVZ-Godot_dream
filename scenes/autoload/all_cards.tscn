@@ -6818,8 +6818,8 @@ centered = false
 layout_mode = 2
 card_id = 53
 card_plant_type = 65
-cool_time = 0.1
-sun_cost = 150
+cool_time = 30.0
+sun_cost = 50
 
 [node name="CardBg" parent="PlantCards/Card54" index="0"]
 texture = ExtResource("3_m4n4y")
