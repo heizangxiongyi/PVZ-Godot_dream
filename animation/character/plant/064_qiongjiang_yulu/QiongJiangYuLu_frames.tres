@@ -34,101 +34,315 @@
 
 [resource]
 animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("0_fr")
-}, {
-"duration": 1.0,
-"texture": ExtResource("1_fr")
-}, {
-"duration": 1.0,
-"texture": ExtResource("2_fr")
-}, {
-"duration": 1.0,
-"texture": ExtResource("3_fr")
-}, {
-"duration": 1.0,
-"texture": ExtResource("4_fr")
-}, {
+"frames": [
+{
 "duration": 1.0,
 "texture": ExtResource("5_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("6_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("7_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("8_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("9_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("10_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("11_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("12_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("13_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("14_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("15_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("16_fr")
-}, {
+},
+{
 "duration": 1.0,
 "texture": ExtResource("17_fr")
-}, {
+},
+{
 "duration": 1.0,
-"texture": ExtResource("18_fr")
-}, {
+"texture": ExtResource("16_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("19_fr")
-}, {
+"texture": ExtResource("15_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("20_fr")
-}, {
+"texture": ExtResource("14_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("21_fr")
-}, {
+"texture": ExtResource("13_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("22_fr")
-}, {
+"texture": ExtResource("12_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("23_fr")
-}, {
+"texture": ExtResource("11_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("24_fr")
-}, {
+"texture": ExtResource("10_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("25_fr")
-}, {
+"texture": ExtResource("9_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("26_fr")
-}, {
+"texture": ExtResource("8_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("27_fr")
-}, {
+"texture": ExtResource("7_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("28_fr")
-}, {
+"texture": ExtResource("8_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("29_fr")
-}, {
+"texture": ExtResource("9_fr")
+},
+{
 "duration": 1.0,
-"texture": ExtResource("30_fr")
-}],
+"texture": ExtResource("10_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("11_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("12_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("13_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("14_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("15_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("16_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("17_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("16_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("15_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("14_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("13_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("12_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("11_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("10_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("9_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("8_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("7_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("6_fr")
+}
+],
 "loop": true,
 "name": &"idle",
 "speed": 15.0
+}, {
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("0_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("2_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("3_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("4_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("5_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("6_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("7_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("8_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("9_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("10_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("11_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("12_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("13_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("14_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("15_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("16_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("17_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("18_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("19_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("20_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("21_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("22_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("23_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("24_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("25_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("26_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("27_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("28_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("29_fr")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("30_fr")
+}
+],
+"loop": false,
+"name": &"attack",
+"speed": 21.0
 }]

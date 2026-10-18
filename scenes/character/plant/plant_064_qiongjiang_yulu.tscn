@@ -186,19 +186,21 @@ shader_parameter/random_direction_from_spread = Vector3(0, 0, 0)
 
 [node name="Plant064QiongJiangYuLu" node_paths=PackedStringArray("node_no_change_direction", "node2d_detect_in_slope") instance=ExtResource("1_base")]
 script = ExtResource("2_script")
-bomb_delay = 1.0
+bomb_delay_max = 2.0
 plant_type = 65
 ultimate_particle_y_offset = -35.0
 node_no_change_direction = [NodePath("HpComponent"), NodePath("SleepComponent"), null]
 node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection"), NodePath("BombComponent/Area2DBomb")]
 
-[node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect" index="0"]
-position = Vector2(-62, -100)
+[node name="ArtRoot" type="Node2D" parent="Body/BodyCorrect" index="0"]
+position = Vector2(-2, 20)
+scale = Vector2(0.75, 0.75)
+
+[node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="0"]
+position = Vector2(-60, -120)
 sprite_frames = ExtResource("3_frames")
 animation = &"idle"
 autoplay = "idle"
-frame = 14
-frame_progress = 0.23494124
 centered = false
 
 [node name="AnimComponent" parent="." index="2"]

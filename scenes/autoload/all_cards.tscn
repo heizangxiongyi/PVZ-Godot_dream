@@ -6821,11 +6821,14 @@ texture = ExtResource("3_m4n4y")
 
 [node name="QiongJiangYuLu" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic" index="0"]
 position = Vector2(1, 14)
-scale = Vector2(0.6, 0.6)
+scale = Vector2(0.4333, 0.4333)
 
-[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu"]
-position = Vector2(-33.33335, -53.33332)
-scale = Vector2(0.5416667, 0.5416667)
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu" index="0"]
+position = Vector2(-2, 20)
+scale = Vector2(0.75, 0.75)
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu/ArtRoot" index="0"]
+position = Vector2(-60, -120)
 texture = ExtResource("425_vgh2t")
 centered = false
 

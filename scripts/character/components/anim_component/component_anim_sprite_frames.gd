@@ -4,7 +4,7 @@ class_name AnimComponentSpriteFrames
 ## 琼浆玉露使用：逐帧图直接放在 AnimatedSprite2D 上，不需要 AnimationPlayer + 状态机
 
 ## 动画节点：植物本体唯一的 AnimatedSprite2D
-@onready var sprite: AnimatedSprite2D = $"../Body/BodyCorrect/Anim_idle"
+@onready var sprite: AnimatedSprite2D = $"../Body/BodyCorrect/ArtRoot/Anim_idle"
 
 func _ready() -> void:
 	if sprite == null:
