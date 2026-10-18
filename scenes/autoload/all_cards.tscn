@@ -1001,7 +1001,11 @@ all_plant_card_prefabs = {
 60: NodePath("PlantCards/Card51"),
 61: NodePath("PlantCards/Card50"),
 62: NodePath("PlantCards/Card52"),
-63: NodePath("PlantCards/Card53")
+63: NodePath("PlantCards/Card53"),
+65: NodePath("PlantCards/Card54"),
+1001: NodePath("PlantCards2/Card"),
+1002: NodePath("PlantCards2/Card2"),
+1003: NodePath("PlantCards2/Card3")
 }
 all_zombie_card_prefabs = {
 1: NodePath("ZombieCards/Card1"),
@@ -1086,9 +1090,10 @@ plant_card_ids = Dictionary[int, int]({
 61: 49,
 62: 51,
 63: 52,
-1001: 53,
-1002: 54,
-1003: 55
+65: 53,
+1001: 54,
+1002: 55,
+1003: 56
 })
 zombie_card_ids = Dictionary[int, int]({
 1: 0,
@@ -6823,11 +6828,11 @@ texture = ExtResource("3_m4n4y")
 position = Vector2(1, 14)
 scale = Vector2(0.4333, 0.4333)
 
-[node name="ArtRoot" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu" index="0"]
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu"]
 position = Vector2(-2, 20)
 scale = Vector2(0.75, 0.75)
 
-[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu/ArtRoot" index="0"]
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu/ArtRoot"]
 position = Vector2(-60, -120)
 texture = ExtResource("425_vgh2t")
 centered = false
@@ -6843,7 +6848,7 @@ columns = 8
 
 [node name="Card" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 53
+card_id = 54
 card_plant_type = 1001
 sun_cost = 50
 
@@ -6904,7 +6909,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card2" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 54
+card_id = 55
 card_plant_type = 1002
 sun_cost = 50
 
@@ -6966,7 +6971,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card3" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 55
+card_id = 56
 card_plant_type = 1003
 sun_cost = 50
 
