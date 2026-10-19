@@ -568,6 +568,7 @@ var curr_plant = [
 	PlantType.P063WaterBasin,
 
 	PlantType.P065QiongJiangYuLu,
+	PlantType.P066EMPeach,
 
 	#PlantType.P049PeaShooterDoubleReverse,
 	#PlantType.P1001WallNutBowling,
@@ -691,6 +692,9 @@ enum PlantType {
 
 	## 琼浆玉露（自建水系一次性植物）
 	P065QiongJiangYuLu = 65,
+
+	## 脉冲黄桃（自建一次性电系植物）
+	P066EMPeach = 66,
 
 	## 模仿者
 	P999Imitater = 999,
@@ -1116,6 +1120,15 @@ const  PlantInfo = {
 		PlantInfoAttribute.SunCost: 50,
 		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_064_qiongjiang_yulu.tscn")
+		},
+
+	## 脉冲黄桃（自建）：一次性电系植物，目前只播动画、不做伤害结算
+	PlantType.P066EMPeach: {
+		PlantInfoAttribute.PlantName: "EMPeach",
+		PlantInfoAttribute.CoolTime: 20.0,
+		PlantInfoAttribute.SunCost: 25,
+		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
+		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_066_em_peach.tscn")
 		},
 
 	## 模仿者

@@ -584,6 +584,7 @@
 [ext_resource type="Texture2D" uid="uid://lij8fxhottxp" path="res://assets/reanim/WaterPea/waterdrop.png" id="423_lpe6d"]
 [ext_resource type="Texture2D" uid="uid://dhy42pnplr5p0" path="res://assets/reanim/pot/Pot_water_top.png" id="424_wwsoh"]
 [ext_resource type="Texture2D" uid="uid://csgu4s350u18x" path="res://assets/reanim/QiongJiangYuLu/1230022.png" id="425_vgh2t"]
+[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/card/empeach2_card.png" id="660_emp"]
 [ext_resource type="Texture2D" uid="uid://bpwq05kghn85" path="res://assets/reanim/Zombie_jackbox_innerleg_foot.png" id="444_7f486"]
 [ext_resource type="Texture2D" uid="uid://c0xi6knhqwb5t" path="res://assets/reanim/Zombie_jackbox_outerarm_upper.png" id="445_deuj6"]
 [ext_resource type="Texture2D" uid="uid://cwce4k76w0sgw" path="res://assets/reanim/Zombie_jackbox_innerleg_lower.png" id="445_ih4no"]
@@ -6835,6 +6836,28 @@ scale = Vector2(0.75, 0.75)
 [node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card54/CardBg/CharacterStatic/QiongJiangYuLu/ArtRoot"]
 position = Vector2(-60, -123.07715)
 texture = ExtResource("425_vgh2t")
+centered = false
+
+[node name="Card55" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 54
+card_plant_type = 66
+cool_time = 20.0
+sun_cost = 25
+
+[node name="CardBg" parent="PlantCards/Card55" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="EMPeach" type="Node2D" parent="PlantCards/Card55/CardBg/CharacterStatic" index="0"]
+position = Vector2(0, 26)
+scale = Vector2(0.56, 0.56)
+
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card55/CardBg/CharacterStatic/EMPeach"]
+scale = Vector2(0.19, 0.19)
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card55/CardBg/CharacterStatic/EMPeach/ArtRoot"]
+position = Vector2(-193, -508)
+texture = ExtResource("660_emp")
 centered = false
 
 [node name="PlantCards2" type="GridContainer" parent="."]
