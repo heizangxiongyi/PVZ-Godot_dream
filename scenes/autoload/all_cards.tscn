@@ -737,7 +737,7 @@
 [ext_resource type="Texture2D" uid="uid://dfirly70a7iwi" path="res://assets/reanim/Zombie_catapult_manhole_overlay.png" id="658_8p6b6"]
 [ext_resource type="Texture2D" uid="uid://cpq11yiv1ya0l" path="res://assets/reanim/Zombie_catapult_tape.png" id="659_ees34"]
 [ext_resource type="Texture2D" uid="uid://domm14jdvy6fy" path="res://assets/reanim/Zombie_gargantuar_innerarm_upper.png" id="660_4aydd"]
-[ext_resource type="Texture2D" uid="uid://nsq0jyq1qk7a" path="res://assets/reanim/EMPeach/card/empeach2_card.png" id="660_emp"]
+[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/card/empeach2_card_102.png" id="660_emp"]
 [ext_resource type="Texture2D" uid="uid://iectl3ry77s6" path="res://assets/reanim/Zombie_gargantuar_innerarm_lower.png" id="661_mkpjk"]
 [ext_resource type="Texture2D" uid="uid://do1sjupo8iai8" path="res://assets/reanim/Zombie_gargantuar_innerarm_hand.png" id="662_ea7g5"]
 [ext_resource type="Texture2D" uid="uid://dmg55irrbgbqt" path="res://assets/reanim/Zombie_gargantuar_foot.png" id="663_m7q7w"]
@@ -6858,7 +6858,7 @@ scale = Vector2(0.75, 0.75)
 
 [node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card55/CardBg/CharacterStatic/EMPeach/ArtRoot"]
 position = Vector2(-49.64502, -149.75293)
-scale = Vector2(0.26287305, 0.26287305)
+scale = Vector2(1.02572, 1.02572)
 texture = ExtResource("660_emp")
 centered = false
 

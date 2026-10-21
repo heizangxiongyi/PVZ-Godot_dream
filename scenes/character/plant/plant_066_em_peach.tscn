@@ -16,7 +16,7 @@ node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection")]
 scale = Vector2(0.19, 0.19)
 
 [node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="0"]
-position = Vector2(-178, -502)
+position = Vector2(-178, -582)
 sprite_frames = ExtResource("3_frames")
 animation = &"idle"
 autoplay = "idle"
