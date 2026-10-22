@@ -429,7 +429,9 @@ func blover_spread_element_attachment():
 					target.be_burn(source["burn"])
 
 ## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，最多5次，只传湿身僵尸
-func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = []) -> void:
+## [param allow_repeat] 放开「本条链已电过的僵尸不再作为目标」的限制，
+##                      允许同一条链在同一群湿身僵尸之间来回跳（脉冲黄桃用）
+func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = [], allow_repeat: bool = false) -> void:
 	const CHAIN_RADIUS := 140.0
 	const MAX_CHAIN_TIMES := 5
 	const CHAIN_DELAY := 0.2
@@ -457,7 +459,12 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 			## 传导目标也必须带水
 			if not zombie.is_wet():
 				continue
-			if visited.has(zombie):
+			## 不能原地跳自己（否则距离 0、必然命中，链会卡在原地空转）
+			if zombie == current:
+				continue
+			## allow_repeat=false（电豌豆）：本条链走过的僵尸不再作为目标
+			## allow_repeat=true （脉冲黄桃）：放开，链可以在同一群湿身僵尸之间反复来回
+			if not allow_repeat and visited.has(zombie):
 				continue
 			if zombie.global_position.distance_to(current.global_position) <= CHAIN_RADIUS:
 				candidates.append(zombie)
