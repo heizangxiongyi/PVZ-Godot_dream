@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_000_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scripts/character/plant/plant_066_em_peach.gd" id="2_script"]
 [ext_resource type="SpriteFrames" path="res://animation/character/plant/066_em_peach/EMPeach_frames.tres" id="3_frames"]
 [ext_resource type="Script" path="res://scripts/character/components/anim_component/component_anim_sprite_frames.gd" id="9_anim"]
+[ext_resource type="Script" path="res://scripts/character/components/bomb_component/component_bomb_em_peach.gd" id="4_bombs"]
 
 [node name="Plant066EMPeach" node_paths=PackedStringArray("node_no_change_direction", "node2d_detect_in_slope") instance=ExtResource("1_base")]
 script = ExtResource("2_script")
@@ -33,6 +34,15 @@ visible = false
 
 [node name="BlinkComponent" parent="." index="5"]
 is_enable_default = false
+
+[node name="BombComponent" type="Node2D" parent="." index="8"]
+unique_name_in_owner = true
+script = ExtResource("4_bombs")
+bomb_lane = 2
+bomb_value = 40
+is_cherry_bomb = false
+can_attack_plant_status = 0
+can_attack_zombie_status = 63
 
 [node name="CollisionShape2D" parent="HurtBoxComponent/HurtBoxDetection" index="0"]
 visible = false

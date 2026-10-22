@@ -529,13 +529,17 @@ func electric_detonate_burn(zombie: Zombie000Base) -> void:
 	## 播放博士机甲爆炸特效
 	var explosion_effect: ElectricDetonateExplosion = ELECTRIC_DETONATE_EXPLOSION_SCENE.instantiate()
 	explosion_effect.global_position = center
-	explosion_effect.z_index = zombie.lane * 50 + 40
+	## 全项目爆炸统一 4000（= Bombs 节点的层级，见 MainGame00Base.tscn）。
+	## 原来是 lane*50+40，会被僵尸(+30 之上但低 5 档)以外的元素关系打乱，
+	## 也和樱桃等原版炸弹（BombEffectBase 会 reparent 到 Bombs=4000）不一致
+	explosion_effect.z_index = 4000
 	explosion_effect.z_as_relative = false
 	zombies_root.add_child(explosion_effect)
 func _spawn_chain_arc(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
 	var arc: ElectricChainArc = ELECTRIC_CHAIN_ARC_SCENE.instantiate()
 	zombies_root.add_child(arc)
-	arc.setup(from_pos, to_pos, display_lane)
+	## 电弧跟着爆炸一起到 4000，否则爆炸提到顶层后会把电弧整个盖住
+	arc.setup(from_pos, to_pos, display_lane, 4000)
 
 #endregion
 

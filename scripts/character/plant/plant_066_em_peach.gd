@@ -3,29 +3,35 @@ class_name Plant066EMPeach
 ## 脉冲黄桃（E.M.Peach）：一次性电系植物
 ##
 ## 帧资源两条动画：
-##   idle   = 待机 30 帧 @12fps，循环（图鉴 / 花园 / 卡面展示）
-##   attack = 攻击 30 帧 @12fps，不循环（眼睛渐蓝 + 天线频闪 + 身体胀大）
+##   idle   = 待机 30 帧 @15fps，循环（图鉴 / 花园 / 卡面展示）
+##   attack = 攻击 27 帧 @15fps，不循环（眼睛渐蓝 + 天线频闪 + 身体胀大）
 ##
-## 当前版本：**只播动画，不做任何伤害/控制结算**。
-## 攻击播完就直接消失（不爆炸、不掉阳光、不化灰），后续要接电击逻辑
-## 就在 `_finish()` 里、消失之前插一段结算即可。
+## 攻击动画播完 → 一次电磁脉冲爆炸：
+##   范围 5 列 × 5 行（以自身格为中心，上下各 2 行、左右各 2 格）
+##   伤害 = 两颗豌豆（40），走普通子弹结算，防具正常掉落
+##   表现出 `component_bomb_em_peach.gd`（中心电爆 + 每具僵尸一道电弧）
+##
+## 爆炸本身不在这里写 —— 走项目通用的死亡链：
+##   _finish() → Hp_loss_death() → character_death() → death_language()
+##   → bomb_component.judge_death_bomb()
 
 ## 动画名（改 frames 资源里的动画名时这里要同步）
 const ANIM_IDLE := &"idle"
 const ANIM_ATTACK := &"attack"
 
 @onready var anim_sprite: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
+@onready var bomb_component: BombComponentBase = %BombComponent
 
 ## 兜底上限（秒）
-## 正常由「动画播完」触发消失，这里只防动画信号没来（被冻结/暂停卡住），
-## 避免植物永远无敌站在场上。一轮 30 帧 / 12fps = 2.5 秒，
-## 角色还有 0.9~1.1 倍随机动画速度（最慢约 2.78 秒），所以兜底放 3.0。
-@export var attack_delay_max: float = 3.0
+## 正常由「动画播完」触发引爆，这里只防动画信号没来（被冻结/暂停卡住），
+## 避免植物永远无敌站在场上。一轮 27 帧 / 15fps = 1.8 秒，
+## 角色还有 0.9~1.1 倍随机动画速度（最慢约 1.98 秒），所以兜底放 2.6。
+@export var attack_delay_max: float = 2.6
 
 ## 已经收尾过（动画信号和兜底计时器都可能走到，保证只执行一次）
 var _finished := false
 
-## 普通出战：播攻击动画，播完消失
+## 普通出战：播攻击动画，播完引爆
 func ready_norm():
 	super()
 	is_show = true
@@ -61,15 +67,18 @@ func _start_fallback_timer() -> void:
 	timer.timeout.connect(_finish)
 	timer.start()
 
-## 收尾：解除无敌 → 直接消失
+## 收尾：解除无敌 → 引爆
 ## 计时器和动画信号都可能走到这里，用 _finished 保证只执行一次
 func _finish() -> void:
 	if _finished or is_death or not is_inside_tree():
 		return
 	_finished = true
 	is_ultimate_invincible = false
-	## TODO 后续接电击结算（扫范围内僵尸 / 只打机械类等）就写在这里，消失之前
-	hp_component.Hp_loss_death(false)
+	## 走死亡链触发亡语引爆：
+	## Hp_loss_death() → Hp_loss → curr_hp 归零 → signal_hp_component_death
+	## → character_death() → death_language() → bomb_component.judge_death_bomb()
+	## 参数用默认 true（保留掉落流程），与琼浆玉露一致
+	hp_component.Hp_loss_death()
 
 ## 被压扁时不显示压扁贴图，直接消失
 func be_flattened():
@@ -82,6 +91,7 @@ func be_flattened_from_enemy(_character: Character000Base):
 		return
 	character_death_disappear()
 
-## 亡语：暂无（不做伤害，也不爆炸）
+## 亡语：电磁脉冲爆炸（范围/伤害都在 BombComponent 上配）
 func death_language():
-	pass
+	if bomb_component:
+		bomb_component.judge_death_bomb()

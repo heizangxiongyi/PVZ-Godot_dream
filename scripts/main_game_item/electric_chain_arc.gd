@@ -25,11 +25,22 @@ func _ready() -> void:
 	safety_tween.tween_interval(draw_time + hold_time + fade_time + 0.2)
 	safety_tween.tween_callback(queue_free)
 
-func setup(from_pos: Vector2, to_pos: Vector2, display_lane: int) -> void:
+## [param absolute_z] 绝对层级。默认 -1 = 用行内层级（子弹层 +45，电系豌豆原有表现）；
+## 传 >=0 时会覆盖成该绝对值并关闭相对继承。
+## 脉冲黄桃传 4000，让电弧和它的电爆一起落在全局爆炸层（Bombs 的层级）
+func setup(from_pos: Vector2, to_pos: Vector2, display_lane: int,
+		absolute_z: int = -1) -> void:
 	from_pos += anchor_offset
 	to_pos += anchor_offset
 	global_position = from_pos
-	z_index = display_lane * 50 + 45
+	if absolute_z >= 0:
+		## 绝对层级必须关掉相对继承：挂到带 z 的父节点下会被叠加，
+		## 超过 4096 会静默归 0，直接掉到最底层
+		z_index = absolute_z
+		z_as_relative = false
+	else:
+		z_index = display_lane * 50 + 45
+		z_as_relative = true
 	var offset := to_pos - from_pos
 	var arc := _get_arc_sprite()
 	if arc != null:
