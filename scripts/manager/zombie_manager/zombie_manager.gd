@@ -505,7 +505,9 @@ func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: flo
 	return hit_zombies
 
 ## 电火点爆：电豌豆打中灼烧僵尸时引爆火苗，周围僵尸吃一次小范围爆炸伤害
-func electric_detonate_burn(zombie: Zombie000Base) -> void:
+## [param play_sound] 脉冲黄桃一次会引爆好几只，共用中心那一声爆炸音，
+##                    所以它传 false；电豌豆单发引爆用默认 true
+func electric_detonate_burn(zombie: Zombie000Base, play_sound: bool = true) -> void:
 	const DETONATE_RANGE := 40.0
 	const DETONATE_DAMAGE := 100
 	if not is_instance_valid(zombie):
@@ -528,6 +530,7 @@ func electric_detonate_burn(zombie: Zombie000Base) -> void:
 	zombie.cancel_burn()
 	## 播放博士机甲爆炸特效
 	var explosion_effect: ElectricDetonateExplosion = ELECTRIC_DETONATE_EXPLOSION_SCENE.instantiate()
+	explosion_effect.play_sound = play_sound
 	explosion_effect.global_position = center
 	## 全项目爆炸统一 4000（= Bombs 节点的层级，见 MainGame00Base.tscn）。
 	## 原来是 lane*50+40，会被僵尸(+30 之上但低 5 档)以外的元素关系打乱，

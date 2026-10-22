@@ -41,6 +41,16 @@ const BOMB_Z_INDEX := 4000
 ## 中心电爆的 y 偏移（植物锚点在脚底，往上抬到身体中部）
 @export var center_fx_offset := Vector2(0, -45)
 
+@export_group("电系联动")
+## 命中后的麻痹时长（与电豌豆一致：瞬时控制，不附着元素）
+@export var paralyze_time: float = 0.41
+## 链式传导每跳的音效音调 / 音量倍率（与电豌豆完全一致）
+##
+## 注意：2.5 = +7.96 dB，splat 源文件峰值 -0.5 dBFS，加完冲过 0 dBFS 会硬削顶，
+## 削顶的宽频破音容易盖住中心那声低频爆炸。用户明确要这个原始响度，保持不动。
+@export var chain_sfx_pitch: float = 5.0
+@export var chain_sfx_volume: float = 2.5
+
 
 ## 音效由中心爆炸自带的 AudioStreamPlayer 播放
 ## （pitch_scale=2.0 的电子味爆炸），这里不重复播，否则两套爆炸声会叠在一起
@@ -57,7 +67,9 @@ func _start_bomb_fx() -> void:
 		plant.lane, center_fx_scale)
 
 
-## 范围内所有僵尸：吃 40 伤害 + 每人拉一道电弧
+## 范围内所有僵尸吃一次电系伤害（两颗豌豆 = 40）+ 麻痹，
+## 再按目标身上的元素状态触发联动：湿身 → 链式传导，灼烧 → 引爆火苗
+##
 ## 不在僵尸身上叠爆炸贴图 —— 一次 5×5 会同时命中好几只，
 ## 每只都炸一下既糊又盖住僵尸，视觉上只需要中心那一下
 func _bomb_all_enemy() -> void:
@@ -68,14 +80,52 @@ func _bomb_all_enemy() -> void:
 	if targets.is_empty():
 		return
 
-	## 先统一结算，再统一播特效 —— 免得先播特效的僵尸中途被别的效果改位置
+	## 先统一结算伤害，再统一播特效 —— 免得先播特效的僵尸中途被别的效果改位置
 	for zombie in targets:
 		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true)
+
+	## 麻痹：和电豌豆同一套（速度因子归 0，不附着元素、不给别人查询）
+	for zombie in targets:
+		if is_instance_valid(zombie) and not zombie.is_death:
+			zombie.be_paralyze(paralyze_time)
 
 	for zombie in targets:
 		if not is_instance_valid(zombie):
 			continue
 		_spawn_arc(plant, zombie)
+
+	_trigger_element_reactions(targets)
+
+
+## 元素联动：复用 zombie_manager 里电豌豆那套现成实现，保证数值/表现完全一致
+## - 灼烧：每只着火的僵尸各引爆一次（同行 ±40 吃 100 穿透伤害，火苗被消耗）
+## - 湿身：**每只湿身僵尸各起一条链**，链与链之间完全独立计数
+##
+## 独立的关键是「不传 already_electrified」：`conduct_electric_chain` 内部的 visited
+## 是每次调用各自的局部数组，A 链走过的僵尸不会被 B 链记住。
+## 如果这里把整个 targets 传进去当"已电过"，B 链就会绕开 A 链踩过的僵尸，
+## 几条链互相削弱 —— 那正是要避免的情况。
+func _trigger_element_reactions(targets: Array[Zombie000Base]) -> void:
+	var main_game := Global.main_game
+	if not is_instance_valid(main_game) or not is_instance_valid(main_game.zombie_manager):
+		return
+	var manager := main_game.zombie_manager
+
+	for zombie in targets:
+		if not is_instance_valid(zombie) or zombie.is_death:
+			continue
+		if zombie.is_burn():
+			## 引爆照常出声：炸几个就响几声（用户要求的连环爆效果）
+			manager.electric_detonate_burn(zombie)
+
+	## 湿身：逐只各起一条链（引爆可能已经杀掉一部分，所以每次都要重新判活）
+	for zombie in targets:
+		if not is_instance_valid(zombie) or zombie.is_death:
+			continue
+		if not zombie.is_wet():
+			continue
+		manager.conduct_electric_chain(zombie, bomb_value, paralyze_time,
+			chain_sfx_pitch, chain_sfx_volume)
 
 
 ## 圈出 5 列 × 5 行内的僵尸
