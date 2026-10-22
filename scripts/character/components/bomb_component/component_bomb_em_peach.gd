@@ -39,14 +39,10 @@ const BOMB_Z_INDEX := 4000
 ## 中心电爆放大倍数
 @export var center_fx_scale: float = 2.2
 ## 中心电爆的 y 偏移（植物锚点在脚底，往上抬到身体中部）
-@export var center_fx_offset := Vector2(0, -70)
-## 僵尸身上电爆放大倍数
-@export var target_fx_scale: float = 1.0
-## 僵尸身上电爆的 y 偏移（僵尸锚点在脚底，往身体中部抬）
-@export var target_fx_offset := Vector2(0, -55)
+@export var center_fx_offset := Vector2(0, -45)
 
 
-## 音效由中心 electric_detonate_explosion 自带的 AudioStreamPlayer 播放
+## 音效由中心爆炸自带的 AudioStreamPlayer 播放
 ## （pitch_scale=2.0 的电子味爆炸），这里不重复播，否则两套爆炸声会叠在一起
 func _play_bome_sfx() -> void:
 	pass
@@ -58,10 +54,12 @@ func _start_bomb_fx() -> void:
 	if plant == null:
 		return
 	_spawn_explosion(plant.global_position + center_fx_offset,
-		plant.lane, center_fx_scale, true)
+		plant.lane, center_fx_scale)
 
 
-## 范围内所有僵尸：吃 40 伤害 + 每人拉一道电弧 + 一个小电爆
+## 范围内所有僵尸：吃 40 伤害 + 每人拉一道电弧
+## 不在僵尸身上叠爆炸贴图 —— 一次 5×5 会同时命中好几只，
+## 每只都炸一下既糊又盖住僵尸，视觉上只需要中心那一下
 func _bomb_all_enemy() -> void:
 	var plant := owner as Plant000Base
 	if plant == null:
@@ -78,8 +76,6 @@ func _bomb_all_enemy() -> void:
 		if not is_instance_valid(zombie):
 			continue
 		_spawn_arc(plant, zombie)
-		_spawn_explosion(zombie.global_position + target_fx_offset,
-			zombie.lane, target_fx_scale, false)
 
 
 ## 圈出 5 列 × 5 行内的僵尸
@@ -114,15 +110,13 @@ func is_in_range(zombie_x: float, zombie_lane: int,
 	return absf(zombie_x - center_x) <= half_width
 
 
-## 生成一个电爆特效
-## [param with_sound] 只有中心那个播声音，僵尸身上的静音
-func _spawn_explosion(pos: Vector2, display_lane: int, fx_scale: float,
-		with_sound: bool) -> void:
+## 生成中心电爆（全场只有这一个，所以固定带声音）
+func _spawn_explosion(pos: Vector2, display_lane: int, fx_scale: float) -> void:
 	var root := _get_effect_root(display_lane)
 	if root == null:
 		return
 	var fx: ElectricDetonateExplosion = ELECTRIC_EXPLOSION_SCENE.instantiate()
-	fx.play_sound = with_sound
+	fx.play_sound = true
 	fx.scale = Vector2(fx_scale, fx_scale)
 	## 全项目爆炸统一 4000（Bombs 节点的层级）
 	## z_as_relative=false 必须设：万一把它挂到带 z 的父节点下，
