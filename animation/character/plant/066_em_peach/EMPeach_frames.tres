@@ -1,65 +1,151 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" load_steps=58 format=3 uid="uid://ba60hpob7o60h"]
 
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_01.png" id="0_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_02.png" id="1_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_03.png" id="2_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_04.png" id="3_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_05.png" id="4_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_06.png" id="5_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_07.png" id="6_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_08.png" id="7_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_09.png" id="8_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_10.png" id="9_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_11.png" id="10_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_12.png" id="11_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_13.png" id="12_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_14.png" id="13_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_15.png" id="14_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_16.png" id="15_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_17.png" id="16_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_18.png" id="17_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_19.png" id="18_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_20.png" id="19_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_21.png" id="20_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_22.png" id="21_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_23.png" id="22_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_24.png" id="23_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_25.png" id="24_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_26.png" id="25_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_27.png" id="26_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_28.png" id="27_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_29.png" id="28_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/idle/idle_30.png" id="29_idle"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_01.png" id="30_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_02.png" id="31_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_03.png" id="32_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_04.png" id="33_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_05.png" id="34_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_06.png" id="35_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_07.png" id="36_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_08.png" id="37_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_09.png" id="38_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_10.png" id="39_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_11.png" id="40_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_12.png" id="41_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_13.png" id="42_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_14.png" id="43_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_15.png" id="44_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_16.png" id="45_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_17.png" id="46_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_18.png" id="47_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_19.png" id="48_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_20.png" id="49_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_21.png" id="50_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_22.png" id="51_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_23.png" id="52_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_24.png" id="53_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_25.png" id="54_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_26.png" id="55_attack"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/attack/attack_27.png" id="56_attack"]
+[ext_resource type="Texture2D" uid="uid://b6cxcqpydg5q6" path="res://assets/reanim/EMPeach/idle/idle_01.png" id="0_idle"]
+[ext_resource type="Texture2D" uid="uid://delrcdfd072py" path="res://assets/reanim/EMPeach/idle/idle_02.png" id="1_idle"]
+[ext_resource type="Texture2D" uid="uid://dipmd7smsbxde" path="res://assets/reanim/EMPeach/idle/idle_03.png" id="2_idle"]
+[ext_resource type="Texture2D" uid="uid://cn32wl3viqhh" path="res://assets/reanim/EMPeach/idle/idle_04.png" id="3_idle"]
+[ext_resource type="Texture2D" uid="uid://ctil3jk2osjcv" path="res://assets/reanim/EMPeach/idle/idle_05.png" id="4_idle"]
+[ext_resource type="Texture2D" uid="uid://c2toecjargjix" path="res://assets/reanim/EMPeach/idle/idle_06.png" id="5_idle"]
+[ext_resource type="Texture2D" uid="uid://dmjtopicyviio" path="res://assets/reanim/EMPeach/idle/idle_07.png" id="6_idle"]
+[ext_resource type="Texture2D" uid="uid://bjle7rmdbrgf0" path="res://assets/reanim/EMPeach/idle/idle_08.png" id="7_idle"]
+[ext_resource type="Texture2D" uid="uid://wnxy7v0k7kb6" path="res://assets/reanim/EMPeach/idle/idle_09.png" id="8_idle"]
+[ext_resource type="Texture2D" uid="uid://benwchq5uhvmr" path="res://assets/reanim/EMPeach/idle/idle_10.png" id="9_idle"]
+[ext_resource type="Texture2D" uid="uid://b153wxcqkxhl7" path="res://assets/reanim/EMPeach/idle/idle_11.png" id="10_idle"]
+[ext_resource type="Texture2D" uid="uid://c0wligadfqsou" path="res://assets/reanim/EMPeach/idle/idle_12.png" id="11_idle"]
+[ext_resource type="Texture2D" uid="uid://dj8y6tve32jqe" path="res://assets/reanim/EMPeach/idle/idle_13.png" id="12_idle"]
+[ext_resource type="Texture2D" uid="uid://dwkia5brjfy3s" path="res://assets/reanim/EMPeach/idle/idle_14.png" id="13_idle"]
+[ext_resource type="Texture2D" uid="uid://bg2jjs5y6kbg3" path="res://assets/reanim/EMPeach/idle/idle_15.png" id="14_idle"]
+[ext_resource type="Texture2D" uid="uid://css7aa2dpovwn" path="res://assets/reanim/EMPeach/idle/idle_16.png" id="15_idle"]
+[ext_resource type="Texture2D" uid="uid://dyjuelm5qsqc1" path="res://assets/reanim/EMPeach/idle/idle_17.png" id="16_idle"]
+[ext_resource type="Texture2D" uid="uid://dngv0m70aisp6" path="res://assets/reanim/EMPeach/idle/idle_18.png" id="17_idle"]
+[ext_resource type="Texture2D" uid="uid://c68m5b6uf8mbg" path="res://assets/reanim/EMPeach/idle/idle_19.png" id="18_idle"]
+[ext_resource type="Texture2D" uid="uid://bg7iclu4o1a46" path="res://assets/reanim/EMPeach/idle/idle_20.png" id="19_idle"]
+[ext_resource type="Texture2D" uid="uid://cct1myi7s0ip" path="res://assets/reanim/EMPeach/idle/idle_21.png" id="20_idle"]
+[ext_resource type="Texture2D" uid="uid://bolr21705lfwb" path="res://assets/reanim/EMPeach/idle/idle_22.png" id="21_idle"]
+[ext_resource type="Texture2D" uid="uid://opef8jthkjkj" path="res://assets/reanim/EMPeach/idle/idle_23.png" id="22_idle"]
+[ext_resource type="Texture2D" uid="uid://bdkv4yryyu0bk" path="res://assets/reanim/EMPeach/idle/idle_24.png" id="23_idle"]
+[ext_resource type="Texture2D" uid="uid://bw46jx1up0rgg" path="res://assets/reanim/EMPeach/idle/idle_25.png" id="24_idle"]
+[ext_resource type="Texture2D" uid="uid://c534afda4bkqk" path="res://assets/reanim/EMPeach/idle/idle_26.png" id="25_idle"]
+[ext_resource type="Texture2D" uid="uid://bytg7v67ygmfc" path="res://assets/reanim/EMPeach/idle/idle_27.png" id="26_idle"]
+[ext_resource type="Texture2D" uid="uid://cbpbvq1q5md4k" path="res://assets/reanim/EMPeach/idle/idle_28.png" id="27_idle"]
+[ext_resource type="Texture2D" uid="uid://3rjto2t77r32" path="res://assets/reanim/EMPeach/idle/idle_29.png" id="28_idle"]
+[ext_resource type="Texture2D" uid="uid://covcgahe51e3l" path="res://assets/reanim/EMPeach/idle/idle_30.png" id="29_idle"]
+[ext_resource type="Texture2D" uid="uid://biurwjfocd348" path="res://assets/reanim/EMPeach/attack/attack_01.png" id="30_attack"]
+[ext_resource type="Texture2D" uid="uid://cuj5572smwodl" path="res://assets/reanim/EMPeach/attack/attack_02.png" id="31_attack"]
+[ext_resource type="Texture2D" uid="uid://i5ehdq8sqg5n" path="res://assets/reanim/EMPeach/attack/attack_03.png" id="32_attack"]
+[ext_resource type="Texture2D" uid="uid://bdlbcd5ttkao4" path="res://assets/reanim/EMPeach/attack/attack_04.png" id="33_attack"]
+[ext_resource type="Texture2D" uid="uid://b5wg2qry05sn5" path="res://assets/reanim/EMPeach/attack/attack_05.png" id="34_attack"]
+[ext_resource type="Texture2D" uid="uid://bu4ptnk0tvdi1" path="res://assets/reanim/EMPeach/attack/attack_06.png" id="35_attack"]
+[ext_resource type="Texture2D" uid="uid://0wdtd4qyr5g5" path="res://assets/reanim/EMPeach/attack/attack_07.png" id="36_attack"]
+[ext_resource type="Texture2D" uid="uid://hphdw37l1tqx" path="res://assets/reanim/EMPeach/attack/attack_08.png" id="37_attack"]
+[ext_resource type="Texture2D" uid="uid://bk2di60n0tnjy" path="res://assets/reanim/EMPeach/attack/attack_09.png" id="38_attack"]
+[ext_resource type="Texture2D" uid="uid://bk3yyotsvubvl" path="res://assets/reanim/EMPeach/attack/attack_10.png" id="39_attack"]
+[ext_resource type="Texture2D" uid="uid://d4abuq6lmwxst" path="res://assets/reanim/EMPeach/attack/attack_11.png" id="40_attack"]
+[ext_resource type="Texture2D" uid="uid://ct0noamkjqyru" path="res://assets/reanim/EMPeach/attack/attack_12.png" id="41_attack"]
+[ext_resource type="Texture2D" uid="uid://b7ly6gjvgay2x" path="res://assets/reanim/EMPeach/attack/attack_13.png" id="42_attack"]
+[ext_resource type="Texture2D" uid="uid://bae2n4wwrry1g" path="res://assets/reanim/EMPeach/attack/attack_14.png" id="43_attack"]
+[ext_resource type="Texture2D" uid="uid://c17wokdmmmcwv" path="res://assets/reanim/EMPeach/attack/attack_15.png" id="44_attack"]
+[ext_resource type="Texture2D" uid="uid://djrmce8joovua" path="res://assets/reanim/EMPeach/attack/attack_16.png" id="45_attack"]
+[ext_resource type="Texture2D" uid="uid://bg4w5d0ywud0y" path="res://assets/reanim/EMPeach/attack/attack_17.png" id="46_attack"]
+[ext_resource type="Texture2D" uid="uid://b5ek3hsrdu51b" path="res://assets/reanim/EMPeach/attack/attack_18.png" id="47_attack"]
+[ext_resource type="Texture2D" uid="uid://bj6d604v1u8xu" path="res://assets/reanim/EMPeach/attack/attack_19.png" id="48_attack"]
+[ext_resource type="Texture2D" uid="uid://bx2y6hwryr533" path="res://assets/reanim/EMPeach/attack/attack_20.png" id="49_attack"]
+[ext_resource type="Texture2D" uid="uid://6gil8wlt1jl4" path="res://assets/reanim/EMPeach/attack/attack_21.png" id="50_attack"]
+[ext_resource type="Texture2D" uid="uid://brht2r0u7jneq" path="res://assets/reanim/EMPeach/attack/attack_22.png" id="51_attack"]
+[ext_resource type="Texture2D" uid="uid://cbgttwin15tr5" path="res://assets/reanim/EMPeach/attack/attack_23.png" id="52_attack"]
+[ext_resource type="Texture2D" uid="uid://up2okvu2eo60" path="res://assets/reanim/EMPeach/attack/attack_24.png" id="53_attack"]
+[ext_resource type="Texture2D" uid="uid://bebej5kqtplwo" path="res://assets/reanim/EMPeach/attack/attack_25.png" id="54_attack"]
+[ext_resource type="Texture2D" uid="uid://dycqts6rk66da" path="res://assets/reanim/EMPeach/attack/attack_26.png" id="55_attack"]
+[ext_resource type="Texture2D" uid="uid://ejcf7nm5fg5u" path="res://assets/reanim/EMPeach/attack/attack_27.png" id="56_attack"]
 
 [resource]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("30_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("32_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("34_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("35_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("37_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("38_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("39_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("40_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("41_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("42_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("43_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("44_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("45_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("46_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("47_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("48_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("49_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("50_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("51_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("52_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("53_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("54_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("55_attack")
+}, {
+"duration": 1.0,
+"texture": ExtResource("56_attack")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 15.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("0_idle")
@@ -150,96 +236,8 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": ExtResource("29_idle")
-}
-],
+}],
 "loop": true,
 "name": &"idle",
-"speed": 15.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("30_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("31_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("32_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("33_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("34_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("35_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("36_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("37_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("38_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("39_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("40_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("41_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("42_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("43_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("44_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("45_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("46_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("47_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("48_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("49_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("50_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("51_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("52_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("53_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("54_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("55_attack")
-}, {
-"duration": 1.0,
-"texture": ExtResource("56_attack")
-}
-],
-"loop": false,
-"name": &"attack",
 "speed": 15.0
 }]

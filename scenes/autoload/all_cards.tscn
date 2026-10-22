@@ -737,7 +737,7 @@
 [ext_resource type="Texture2D" uid="uid://dfirly70a7iwi" path="res://assets/reanim/Zombie_catapult_manhole_overlay.png" id="658_8p6b6"]
 [ext_resource type="Texture2D" uid="uid://cpq11yiv1ya0l" path="res://assets/reanim/Zombie_catapult_tape.png" id="659_ees34"]
 [ext_resource type="Texture2D" uid="uid://domm14jdvy6fy" path="res://assets/reanim/Zombie_gargantuar_innerarm_upper.png" id="660_4aydd"]
-[ext_resource type="Texture2D" path="res://assets/reanim/EMPeach/card/empeach2_card_102.png" id="660_emp"]
+[ext_resource type="Texture2D" uid="uid://dadi4sx85ov7" path="res://assets/reanim/EMPeach/card/empeach2_card_102.png" id="660_emp"]
 [ext_resource type="Texture2D" uid="uid://iectl3ry77s6" path="res://assets/reanim/Zombie_gargantuar_innerarm_lower.png" id="661_mkpjk"]
 [ext_resource type="Texture2D" uid="uid://do1sjupo8iai8" path="res://assets/reanim/Zombie_gargantuar_innerarm_hand.png" id="662_ea7g5"]
 [ext_resource type="Texture2D" uid="uid://dmg55irrbgbqt" path="res://assets/reanim/Zombie_gargantuar_foot.png" id="663_m7q7w"]
@@ -1003,7 +1003,11 @@ all_plant_card_prefabs = {
 61: NodePath("PlantCards/Card50"),
 62: NodePath("PlantCards/Card52"),
 63: NodePath("PlantCards/Card53"),
-65: NodePath("PlantCards/Card54")
+65: NodePath("PlantCards/Card54"),
+66: NodePath("PlantCards/Card55"),
+1001: NodePath("PlantCards2/Card"),
+1002: NodePath("PlantCards2/Card2"),
+1003: NodePath("PlantCards2/Card3")
 }
 all_zombie_card_prefabs = {
 1: NodePath("ZombieCards/Card1"),
@@ -1089,9 +1093,10 @@ plant_card_ids = Dictionary[int, int]({
 62: 51,
 63: 52,
 65: 53,
-1001: 54,
-1002: 55,
-1003: 56
+66: 54,
+1001: 55,
+1002: 56,
+1003: 57
 })
 zombie_card_ids = Dictionary[int, int]({
 1: 0,
@@ -6873,7 +6878,7 @@ columns = 8
 
 [node name="Card" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 54
+card_id = 55
 card_plant_type = 1001
 sun_cost = 50
 
@@ -6934,7 +6939,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card2" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 55
+card_id = 56
 card_plant_type = 1002
 sun_cost = 50
 
@@ -6996,7 +7001,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card3" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 56
+card_id = 57
 card_plant_type = 1003
 sun_cost = 50
 
