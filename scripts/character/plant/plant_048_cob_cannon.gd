@@ -125,14 +125,23 @@ func charge_end():
 	is_bullet = true
 
 #region 鼠标交互
+## 鼠标是否停在炮身上。暂停期间 entered/exited 仍会回调，所以这个状态是准的，
+## 恢复时靠它补一次闪烁（entered 不会重发）
+var _is_mouse_hovered := false
+
 func _on_area_2d_mouse_entered() -> void:
+	_is_mouse_hovered = true
 	if character_init_type != E_CharacterInitType.IsNorm:
+		return
+	## 暂停期间不交互：嘴里有炮弹也不再闪
+	if get_tree().paused:
 		return
 	if is_bullet:
 		body.body_light_and_dark()
 
 
 func _on_area_2d_mouse_exited() -> void:
+	_is_mouse_hovered = false
 	if character_init_type != E_CharacterInitType.IsNorm:
 		return
 	body.body_light_and_dark_end()
@@ -142,6 +151,10 @@ func _on_area_2d_mouse_exited() -> void:
 func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) -> void:
 	## 花园模式下不触发瞄准
 	if character_init_type != E_CharacterInitType.IsNorm:
+		return
+	## 暂停期间不触发瞄准：软暂停下格子/手持都还能收鼠标，但加农炮不该响应，
+	## 否则会蹦出一个红色准星却冻在那里（准星自己的 _unhandled_input 是 PAUSABLE，暂停时收不到点击，发不出炮）
+	if get_tree().paused:
 		return
 	## 手套模式下不触发瞄准（避免闪烁）
 	if is_instance_valid(Global.main_game.hand_manager) and Global.main_game.hand_manager.curr_hm_status == 2:
@@ -156,4 +169,22 @@ func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) 
 	## 有子弹时左键点击,准备发射
 	if is_bullet and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		cob_cannon_target.activate_it()
+
+
+## 暂停状态切换。植物本体是 PAUSABLE，所以 set_pause 会正常发这两个通知。
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_PAUSED:
+			## 收起准星（避免它冻在原地、让人以为还能点）
+			if is_instance_valid(cob_cannon_target):
+				cob_cannon_target.deactivate_it()
+			## 掐掉悬停闪烁：tween 挂在 Body 上，而 Body 是软暂停的常驻 ALWAYS，
+			## 不主动 kill 的话暂停期间会一直亮暗交替
+			if is_instance_valid(body):
+				body.body_light_and_dark_end()
+		NOTIFICATION_UNPAUSED:
+			## 恢复那一刻鼠标其实还留在炮身上时，补一次闪烁（entered 不会重新触发）
+			if _is_mouse_hovered and is_bullet and character_init_type == E_CharacterInitType.IsNorm:
+				if is_instance_valid(body):
+					body.body_light_and_dark()
 #endregion
