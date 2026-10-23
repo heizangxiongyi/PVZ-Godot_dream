@@ -119,15 +119,15 @@ func _trigger_element_reactions(targets: Array[Zombie000Base]) -> void:
 			manager.electric_detonate_burn(zombie)
 
 	## 湿身：逐只各起一条链（引爆可能已经杀掉一部分，所以每次都要重新判活）
-	## allow_repeat=true —— 放开「本条链电过的僵尸不再作为目标」的限制，
-	## 让每条链都能在同一群湿身僵尸之间反复来回跳，不被别的链和自己走过的路径削弱
+	## 不传 already_electrified —— 每条链的 visited 都是各自新建的局部数组，
+	## 几条链彼此独立计数，不会被别的链踩过的僵尸削弱
 	for zombie in targets:
 		if not is_instance_valid(zombie) or zombie.is_death:
 			continue
 		if not zombie.is_wet():
 			continue
 		manager.conduct_electric_chain(zombie, bomb_value, paralyze_time,
-			chain_sfx_pitch, chain_sfx_volume, [], true)
+			chain_sfx_pitch, chain_sfx_volume)
 
 
 ## 圈出 5 列 × 5 行内的僵尸

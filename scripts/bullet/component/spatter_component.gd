@@ -11,6 +11,9 @@ class_name SpatterComponent
 ## 溅射到的上下行,默认为-1,无关行属性
 @export var spatter_lane_up_down := -1
 @export_group("攻击相关")
+## 伤害类型（Global.AttackMode：0=Norm 先扣防具，1=Penetration 穿门打本体）
+## 默认 Penetration 保持西瓜等原有行为；火豌豆在场景里改成 0
+@export_enum("Norm", "Penetration", "Real") var attack_mode:int = 1
 ## 可以攻击的敌人状态
 @export_flags("1 正常", "2 悬浮", "4 地刺", "8 低矮") var can_attack_plant_status:int = 9
 @export_flags("1 正常", "2 跳跃", "4 水下", "8 空中", "16 地下") var can_attack_zombie_status:int = 1
@@ -41,4 +44,4 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
 				attack_enemy(enemy, damage_per_enemy)
 
 func attack_enemy(enemy:Character000Base, damage_per_enemy:int):
-	enemy.be_attacked_bullet(damage_per_enemy, Global.AttackMode.Penetration, true, false)
+	enemy.be_attacked_bullet(damage_per_enemy, attack_mode, true, false)

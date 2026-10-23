@@ -429,9 +429,9 @@ func blover_spread_element_attachment():
 					target.be_burn(source["burn"])
 
 ## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，最多5次，只传湿身僵尸
-## [param allow_repeat] 放开「本条链已电过的僵尸不再作为目标」的限制，
-##                      允许同一条链在同一群湿身僵尸之间来回跳（脉冲黄桃用）
-func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = [], allow_repeat: bool = false) -> void:
+## 「已电过」按滑动窗口判定：只记最近一跳的参与者（落点 + 该跳 AOE 扫到的这一小撮）。
+## 这一撮内部不会互相传导，下一跳必须换地方；再往后它们解禁，可以绕回来
+func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = []) -> void:
 	const CHAIN_RADIUS := 140.0
 	const MAX_CHAIN_TIMES := 5
 	const CHAIN_DELAY := 0.2
@@ -441,7 +441,7 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		preload("res://assets/audio/SFX/bullet/splat3.ogg"),
 	]
 	var visited: Array[Character000Base] = [start_enemy]
-	## 命中瞬间被范围电击波及的僵尸也算已电过，不再作为传导目标
+	## 命中瞬间被范围电击波及的僵尸算「第 0 跳的参与者」，只挡第 1 跳
 	for zombie in already_electrified:
 		if is_instance_valid(zombie) and not visited.has(zombie):
 			visited.append(zombie)
@@ -462,9 +462,8 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 			## 不能原地跳自己（否则距离 0、必然命中，链会卡在原地空转）
 			if zombie == current:
 				continue
-			## allow_repeat=false（电豌豆）：本条链走过的僵尸不再作为目标
-			## allow_repeat=true （脉冲黄桃）：放开，链可以在同一群湿身僵尸之间反复来回
-			if not allow_repeat and visited.has(zombie):
+			## 刚结算完的这一撮不参与传导：同一撮内部不会互相弹
+			if visited.has(zombie):
 				continue
 			if zombie.global_position.distance_to(current.global_position) <= CHAIN_RADIUS:
 				candidates.append(zombie)
@@ -477,8 +476,11 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		var from_pos := current.global_position
 		var to_pos := next_zombie.global_position
 		var display_lane := maxi(current.lane, next_zombie.lane)
-		## 这一跳是范围伤害：以落点肚脐为圆心，半径内所有湿身僵尸一起吃伤害和麻痹
-		## 范围里被打到的僵尸都算“已被电过”，之后不再作为传导目标
+		## 这一跳是范围伤害：以落点肚脐为圆心，半径内所有湿身僵尸一起吃伤害和麻痹。
+		## 然后 visited 整体换成「本轮参与者」——落点 + 这一小撮：
+		## 它们互相之间不再传导（下一跳必须换地方），但下下跳就重新有资格了
+		visited.clear()
+		visited.append(next_zombie)
 		for hit_zombie in electric_aoe_hit(to_pos, attack_value, paralyze_time):
 			if not visited.has(hit_zombie):
 				visited.append(hit_zombie)
@@ -532,7 +534,10 @@ func electric_detonate_burn(zombie: Zombie000Base, play_sound: bool = true) -> v
 			continue
 		hit_zombies.append(target)
 	for target in hit_zombies:
-		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Penetration, true, false)
+		## 用 Norm 而不是 Penetration：Penetration 分支在扣完二类防具（铁网门就是
+		## armor2=1100）后没有把 attack_value 归零，会同一发同时扣门和本体，
+		## 打门板僵尸两三下就能隔着门炸死。Norm 会先把伤害停在防具上
+		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Norm, true, false)
 	## 火苗被消耗掉
 	zombie.cancel_burn()
 	## 播放博士机甲爆炸特效
