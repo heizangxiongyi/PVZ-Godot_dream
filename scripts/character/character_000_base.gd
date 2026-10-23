@@ -423,26 +423,40 @@ func _refresh_wet_color_visibility():
 		body.set_other_color(BodyCharacter.E_ChangeColors.WetColor, Color(1, 1, 1))
 
 ## 水+冰冻结反应：湿身且带冰时短暂定身
+## 续期规则和麻痹一致：剩余不足就刷新到满，取最大值、不叠加
 func _try_freeze_reaction():
-	if not _is_wet_active() or not _is_ice_active():
+	## 必须是「真水 + 真冰」。这里不能用 _is_ice_active()：它把 FreezeReaction
+	## 自己也算作冰，会导致冻结期间只要还被水打中就能自我续期，永久定身。
+	if not _is_wet_active() or not _has_ice_source():
 		return
-	if is_instance_valid(all_timer[E_TimerType.FreezeReaction]) and all_timer[E_TimerType.FreezeReaction].time_left != 0:
+	## 已经在冻结中且剩余还是满的（同一帧内重复调用），不用再刷新
+	if is_instance_valid(all_timer[E_TimerType.FreezeReaction]) \
+			and all_timer[E_TimerType.FreezeReaction].time_left >= freeze_reaction_time:
 		return
 	update_speed_factor(0.0, E_Influence_Speed_Factor.IceFreezeSpeed)
 	body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, ice_color)
 	if not is_instance_valid(all_timer[E_TimerType.FreezeReaction]):
 		all_timer[E_TimerType.FreezeReaction] = GlobalUtils.create_new_timer_once(self, _on_freeze_reaction_timer_timeout)
 	all_timer[E_TimerType.FreezeReaction].start(freeze_reaction_time)
-	## 冰晶特效
+	## 冰晶特效（续期时也重播，否则特效会先于状态消失）
 	if is_instance_valid(ice_effect):
 		ice_effect.queue_free()
 	ice_effect = SceneRegistry.ICE_EFFECT.instantiate()
 	add_child(ice_effect)
 	ice_effect.start_ice_effect(freeze_reaction_time)
 
+## 是否有「真正的」冰来源（寒冰菇冰冻 / 冰豌豆减速），不含冻结反应本身
+func _has_ice_source() -> bool:
+	return (is_instance_valid(all_timer[E_TimerType.IceFreeze]) and all_timer[E_TimerType.IceFreeze].time_left != 0) \
+		or (is_instance_valid(all_timer[E_TimerType.IceDecelerate]) and all_timer[E_TimerType.IceDecelerate].time_left != 0)
+
 ## 冻结反应结束
 func _on_freeze_reaction_timer_timeout() -> void:
-	update_speed_factor(1.0, E_Influence_Speed_Factor.IceFreezeSpeed)
+	## 寒冰菇的全体冰冻和水冰冻结共用 IceFreezeSpeed 这同一个速度开关。
+	## 寒冰菇的计时器还在跑时不能把开关解放，否则它的 3 秒冰冻会被这里提前打断，
+	## 变成「僵尸还是冰蓝色、但已经能走能啃植物」。
+	if not (is_instance_valid(all_timer[E_TimerType.IceFreeze]) and all_timer[E_TimerType.IceFreeze].time_left != 0):
+		update_speed_factor(1.0, E_Influence_Speed_Factor.IceFreezeSpeed)
 	## 冰减速还在就保持冰色，否则恢复正常色
 	if _is_ice_active():
 		body.set_other_color(BodyCharacter.E_ChangeColors.IceColor, ice_color)
