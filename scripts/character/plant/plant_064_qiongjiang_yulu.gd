@@ -23,6 +23,26 @@ const ANIM_ATTACK := &"attack"
 ## 已经引爆过（防止动画信号和兜底计时器重复触发）
 var _detonated := false
 
+## 暂停中种下：攻击挂起，等解除暂停再开打（见 _process）
+var _pending_attack := false
+
+
+func _ready() -> void:
+	super()
+	## ── 软暂停 ─────────────────────────────────
+	## 基类把 Body 设成 PROCESS_MODE_ALWAYS（暂停时植物仍轻摆），Anim_idle 是 Body 的子节点，
+	## 会跟着一起解冻。琼浆玉露是手动 anim_sprite.play(ANIM_ATTACK) 播攻击的（不走被冻住的
+	## AnimComponent 状态机），所以暂停中种下会照样演完、直接投球引爆，爆炸特效再被冻在原地。
+	## 这里显式设回 PAUSABLE，让攻击动画跟着游戏一起停。
+	if is_instance_valid(anim_sprite):
+		anim_sprite.process_mode = Node.PROCESS_MODE_PAUSABLE
+	## 平时不需要每帧轮询，只有"暂停中种下"才临时打开。
+	## ⚠️ 这里只能跟着 `_pending_attack` 走，不能无条件 `set_process(false)`：
+	## `character_000_base._ready()` 里就会调用 `ready_norm()`（早于本行），
+	## 暂停中种下时它刚把轮询打开，这里若一把关掉，解除暂停后没人去开打 → 永远停在待机。
+	set_process(_pending_attack)
+
+
 ## 普通出战：播攻击动画，播完立刻炸
 func ready_norm():
 	super()
@@ -30,12 +50,35 @@ func ready_norm():
 	is_idle = true
 	## 存在期间无敌，不被僵尸啃掉（否则会提前引爆）
 	is_ultimate_invincible = true
-	if anim_sprite:
-		anim_sprite.play(ANIM_ATTACK)
-		## 主触发用信号而不是计时器：角色会随机 0.9~1.1 倍动画速度
-		## （character_000_base.init_random_speed），一轮实际 1.34~1.64 秒，固定计时对不上
-		anim_sprite.animation_finished.connect(_detonate, CONNECT_ONE_SHOT)
+	if not is_instance_valid(anim_sprite):
+		return
+	## 暂停中种下：只摆待机，等解除暂停再播攻击（否则暂停里就胀大+引爆）
+	if get_tree().paused:
+		anim_sprite.play(ANIM_IDLE)
+		_pending_attack = true
+		set_process(true)
+		return
+	_start_attack()
+
+
+## 真正开始攻击：播帧 + 接信号 + 起兜底计时
+func _start_attack() -> void:
+	_pending_attack = false
+	set_process(false)
+	if not is_instance_valid(anim_sprite):
+		return
+	anim_sprite.play(ANIM_ATTACK)
+	## 主触发用信号而不是计时器：角色会随机 0.9~1.1 倍动画速度
+	## （character_000_base.init_random_speed），一轮实际 1.34~1.64 秒，固定计时对不上
+	anim_sprite.animation_finished.connect(_detonate, CONNECT_ONE_SHOT)
 	_start_fallback_timer()
+
+
+## 植物本体是 PAUSABLE，暂停期间这里不会被执行 → 解除暂停后的第一帧才真正开打
+func _process(_delta: float) -> void:
+	if not _pending_attack:
+		return
+	_start_attack()
 
 ## 图鉴 / 关卡前展示：播待机往返动画，循环，不爆炸
 func ready_show():

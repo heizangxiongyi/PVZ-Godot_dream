@@ -51,7 +51,9 @@ func appear_menu():
 ## 关闭菜单
 func return_button_pressed():
 	await get_tree().create_timer(0.1).timeout
-	SoundManager.play_other_SFX("pause")
+	## 返回游戏不出"暂停"那一声（用户指定：只有打开菜单时响，收起时不响，
+	## 和左下角暂停按钮「暂停响、恢复不响」保持一致）。
+	## 按钮自身的点击音（gravebutton / buttonclick）仍由 setup_ui_main_game_sound 提供。
 	visible = false
 
 	Global.end_tree_pause(Global.E_PauseFactor.Menu)
