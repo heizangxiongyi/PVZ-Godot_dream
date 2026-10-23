@@ -87,6 +87,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	if is_instance_valid(body):
 		body.process_mode = Node.PROCESS_MODE_ALWAYS
+		## 但 Body 底下有些节点是**独立逐帧播放**的，并不受 AnimationTree 管控：
+		## 火焰豌豆的火苗（Body/BodyCorrect/Anim_stem/FirePea_flame2）、
+		## 火焰西瓜的火（Body/BodyCorrect/BasketMove/Fire）都是 AnimatedSprite2D + autoplay，
+		## 挂在 ALWAYS 下面就会在暂停里一直跳。这类纯装饰精灵收回 PAUSABLE。
+		for sprite in body.find_children("*", "AnimatedSprite2D", true, false):
+			sprite.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 ## 植物初始化属性
 enum E_PInitAttr{
