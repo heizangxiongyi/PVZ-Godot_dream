@@ -147,8 +147,51 @@ func ready_norm():
 	## 如果白天睡觉
 	if is_sleep_in_day:
 		sleep_component.judge_is_sleeping()
+		_apply_sleep_pose_if_paused()
 
 	GlobalUtils.update_plant_cell_slope_y_array(plant_cell, node2d_detect_in_slope)
+
+
+## 软暂停中种下「白天睡觉」的蘑菇：AnimationTree（PAUSABLE）一帧都不推进，
+## 画面停在场景保存的静态姿态上（白天那批存盘停在 idle = 睁眼，zzz 又是直接 visible=true，
+## 于是"睁着眼睛睡觉"）。
+##
+## 夜里更绕：小喷菇/阳光菇/魅惑菇/胆小菇/水蘑菇这几株的 Start 出边是
+## `Start → *_sleep`（条件 not is_show / not is_idle，而 ready_norm() 会把 is_idle 置 false），
+## 再靠 `*_sleep → *_idle`（not is_sleeping，xfade_time 0.2）出来。
+## advance() 一口气能把节点切到 *_idle，但闭眼贴图（Anim_sleep*）的 visible 是**离散属性**，
+## 混合权重过半才翻转 —— 暂停中没人继续推混合，画面就永远停在闭眼那一帧
+## （实测要累计约 0.5s 混合才翻，单次大步推不动，得 0.1 × 6 分步）。
+##
+## ⚠️ 一次性爆炸蘑菇（寒冰菇/毁灭菇，带 BombComponent）不能推：
+## 毁灭菇 `*_idle → *_explode` 的条件是 not is_idle（种下后恒真），多推一帧就切进爆炸动画。
+## 正常（未暂停）种下不需要这条：状态机本来就会自己把混合走完。
+const SLEEP_POSE_FIRST_STEP := 0.008
+const SLEEP_POSE_MIX_STEP := 0.1
+const SLEEP_POSE_MIX_TIMES := 6
+
+func _apply_sleep_pose_if_paused() -> void:
+	if not get_tree().paused:
+		return
+	## ⚠️ 必须等 _ready() 之后的下一帧：_ready 期间 AnimationTree 的 r_cache 还没建好，
+	## 这时 advance() 只能让状态机切节点，混合推不动。
+	## 暂停中 process_frame 信号照发，所以这里等得到。
+	await get_tree().process_frame
+	if not is_inside_tree() or not get_tree().paused:
+		return
+	var anim_tree_node := get_node_or_null(^"AnimationTree") as AnimationTree
+	if not is_instance_valid(anim_tree_node) or not anim_tree_node.active:
+		return
+	anim_tree_node.advance(SLEEP_POSE_FIRST_STEP)
+	## 这一刻确实该睡觉（白天）：落在 *_sleep 上就对了
+	if is_sleeping:
+		return
+	## 一次性爆炸蘑菇：多推会切进 *_explode
+	if get_node_or_null(^"BombComponent") != null:
+		return
+	## 夜里：把 *_sleep → *_idle 的混合推完，闭眼贴图才会翻过去
+	for i in SLEEP_POSE_MIX_TIMES:
+		anim_tree_node.advance(SLEEP_POSE_MIX_STEP)
 
 ## 初始化展示角色
 func ready_show():
