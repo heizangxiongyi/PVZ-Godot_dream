@@ -433,8 +433,9 @@ func blover_spread_element_attachment():
 					target.be_burn(source["burn"])
 
 ## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，跳数由调用方决定（默认5次），只传湿身僵尸
-## 「已电过」按滑动窗口判定：只记最近一跳的参与者（落点 + 该跳 AOE 扫到的这一小撮）。
-## 这一撮内部不会互相传导，下一跳必须换地方；再往后它们解禁，可以绕回来
+## 「刚电过的那一撮」按滑动窗口加权：只记最近一跳的参与者（落点 + 该跳 AOE 扫到的这一小撮）。
+## 它们是**优先级靠后**而不是被排除 —— 外面还有别的湿身僵尸就先往外跳；
+## 实在找不到能跳的了，才回到这一撮内部继续传。更早的那批不记，天然可以绕回来。
 ## max_chain_times：电豌豆 3 跳（削弱过）、脉冲黄桃仍 5 跳
 func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = [], max_chain_times: int = 5) -> void:
 	const CHAIN_RADIUS := 140.0
@@ -445,7 +446,7 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		preload("res://assets/audio/SFX/bullet/splat3.ogg"),
 	]
 	var visited: Array[Character000Base] = [start_enemy]
-	## 命中瞬间被范围电击波及的僵尸算「第 0 跳的参与者」，只挡第 1 跳
+	## 命中瞬间被范围电击波及的僵尸算「第 0 跳的参与者」，只压低第 1 跳的优先级
 	for zombie in already_electrified:
 		if is_instance_valid(zombie) and not visited.has(zombie):
 			visited.append(zombie)
@@ -454,7 +455,9 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		# 等待期间僵尸可能被火爆辣椒等杀掉，先确认上一跳的目标还活着
 		if not is_instance_valid(current):
 			break
-		var candidates: Array[Zombie000Base] = []
+		## preferred：没被本轮电过的；fallback：刚电过的那一撮（兜底才用）
+		var preferred: Array[Zombie000Base] = []
+		var fallback: Array[Zombie000Base] = []
 		for zombie: Zombie000Base in all_zombies_1d:
 			if not is_instance_valid(zombie):
 				continue
@@ -466,11 +469,16 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 			## 不能原地跳自己（否则距离 0、必然命中，链会卡在原地空转）
 			if zombie == current:
 				continue
-			## 刚结算完的这一撮不参与传导：同一撮内部不会互相弹
-			if visited.has(zombie):
+			if zombie.global_position.distance_to(current.global_position) > CHAIN_RADIUS:
 				continue
-			if zombie.global_position.distance_to(current.global_position) <= CHAIN_RADIUS:
-				candidates.append(zombie)
+			## 刚结算完的这一撮降权而不是排除：先往外跳，外面没人了才在簇内继续传
+			if visited.has(zombie):
+				fallback.append(zombie)
+			else:
+				preferred.append(zombie)
+		var candidates: Array[Zombie000Base] = preferred
+		if candidates.is_empty():
+			candidates = fallback
 		if candidates.is_empty():
 			break
 		var next_zombie: Zombie000Base = candidates.pick_random()
@@ -482,7 +490,7 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		var display_lane := maxi(current.lane, next_zombie.lane)
 		## 这一跳是范围伤害：以落点肚脐为圆心，半径内所有湿身僵尸一起吃伤害和麻痹。
 		## 然后 visited 整体换成「本轮参与者」——落点 + 这一小撮：
-		## 它们互相之间不再传导（下一跳必须换地方），但下下跳就重新有资格了
+		## 它们只是下一跳的低优先级候选，外面没人了仍然可以被继续电
 		visited.clear()
 		visited.append(next_zombie)
 		for hit_zombie in electric_aoe_hit(to_pos, attack_value, paralyze_time):
