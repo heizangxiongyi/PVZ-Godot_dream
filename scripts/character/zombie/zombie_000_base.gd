@@ -196,6 +196,18 @@ func ready_norm():
 	## 舞王僵尸会报错，当前帧最后调用
 	call_deferred("judge_battlefield_update_speed")
 
+## 被冰冻控制（寒冰菇 / 冰系技能）
+## 原版规则：20 点冰冻伤害所有僵尸都吃，冻不冻住、减不减速按僵尸类型区分
+## 载具类（冰车、雪橇车）只吃伤害，既不定身也不减速
+func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
+	match zombie_type:
+		Global.ZombieType.Z013Zamboni, Global.ZombieType.Z014Bobsled, Global.ZombieType.Z1001BobsledSingle:
+			_remove_burn_status()
+			## 被冰冻掉20血
+			hp_component.Hp_loss(20, Global.AttackMode.Real, true, false)
+			return
+	super(time, new_time_ice_end_decelerate)
+
 ## 两栖类僵尸body变化
 func zombie_row_type_both_body_update():
 	## 水路时body变化

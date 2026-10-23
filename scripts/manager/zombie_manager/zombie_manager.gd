@@ -331,15 +331,10 @@ func ice_all_zombie(time_ice:float, time_decelerate: float):
 		if zombie_row.is_empty():
 			continue
 		for zombie:Zombie000Base in zombie_row:
-			## 原版完全免疫寒冰菇的僵尸：土里的矿工（出土后恢复）、冰车、雪橇车
-			## 免疫是「连 20 点伤害也吃不到」，所以直接跳过整个 be_ice_freeze
-			if zombie is Zombie018Digger and zombie.is_dig:
-				continue
-			if zombie.zombie_type == Global.ZombieType.Z013Zamboni \
-					or zombie.zombie_type == Global.ZombieType.Z014Bobsled \
-					or zombie.zombie_type == Global.ZombieType.Z1001BobsledSingle:
-				continue
-			## 气球僵尸在自己的 be_ice_freeze() 里重写了：空中不冻结、只吃减速
+			## 20 点冰冻伤害所有僵尸都吃；
+			## 冻不冻得住、减不减速由各僵尸的 be_ice_freeze() 自己决定：
+			##   气球 / 钻地矿工 → 不冻结，吃伤害 + 减速
+			##   冰车 / 雪橇车   → 只吃伤害，不冻结也不减速
 			zombie.be_ice_freeze(time_ice, time_decelerate)
 
 func start_ice_timer(wait_time:float):

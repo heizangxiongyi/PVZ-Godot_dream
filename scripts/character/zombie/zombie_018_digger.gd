@@ -38,6 +38,18 @@ func _process(_delta: float) -> void:
 			update_direction_x_root(-1)
 			dig_end()
 
+## 被冰冻控制
+## 钻地时不会被冻住，但 20 点冰冻伤害照吃，并只吃减速
+## 出土后与普通僵尸无异（走父类：冻结 + 减速）
+func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
+	if is_dig:
+		_remove_burn_status()
+		## 被冰冻掉20血
+		hp_component.Hp_loss(20, Global.AttackMode.Real, true, false)
+		be_ice_decelerate(time + new_time_ice_end_decelerate)
+		return
+	super(time, new_time_ice_end_decelerate)
+
 ## 挖掘结束,出土
 func dig_end():
 	gpu_particles_dirt.emitting = false
