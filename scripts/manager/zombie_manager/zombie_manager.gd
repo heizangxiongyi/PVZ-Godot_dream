@@ -432,12 +432,12 @@ func blover_spread_element_attachment():
 				if source["burn"] > 0.0:
 					target.be_burn(source["burn"])
 
-## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，最多5次，只传湿身僵尸
+## 电传导链：命中湿身僵尸后，每0.2秒随机跳一次，跳数由调用方决定（默认5次），只传湿身僵尸
 ## 「已电过」按滑动窗口判定：只记最近一跳的参与者（落点 + 该跳 AOE 扫到的这一小撮）。
 ## 这一撮内部不会互相传导，下一跳必须换地方；再往后它们解禁，可以绕回来
-func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = []) -> void:
+## max_chain_times：电豌豆 3 跳（削弱过）、脉冲黄桃仍 5 跳
+func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, paralyze_time: float, sfx_pitch: float = 5.0, sfx_volume: float = 2.5, already_electrified: Array = [], max_chain_times: int = 5) -> void:
 	const CHAIN_RADIUS := 140.0
-	const MAX_CHAIN_TIMES := 5
 	const CHAIN_DELAY := 0.2
 	const PEA_SPLAT_SFX := [
 		preload("res://assets/audio/SFX/bullet/splat1.ogg"),
@@ -450,7 +450,7 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		if is_instance_valid(zombie) and not visited.has(zombie):
 			visited.append(zombie)
 	var current: Character000Base = start_enemy
-	for i in range(MAX_CHAIN_TIMES):
+	for i in range(max_chain_times):
 		# 等待期间僵尸可能被火爆辣椒等杀掉，先确认上一跳的目标还活着
 		if not is_instance_valid(current):
 			break

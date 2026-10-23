@@ -11,6 +11,9 @@ class_name Bullet018ElectricPea
 ## 麻痹持续时间（瞬时控制，不附着元素）
 @export var paralyze_time: float = 0.41
 
+## 水+电导电反应的链式跳数。电豌豆削弱为 3 跳（脉冲黄桃仍是 5 跳）
+@export var max_chain_jump: int = 3
+
 ## 四段电弧按对角分成两组：1&3 同步，2&4 同步，两组之间错开相位
 const ARC_PAIR_A: Array[String] = ["003", "Body/BulletBody/001"]
 const ARC_PAIR_B: Array[String] = ["004", "Body/BulletBody/002"]
@@ -68,4 +71,5 @@ func attack_once(enemy: Character000Base):
 			var already_hit: Array = []
 			if enemy is Zombie000Base:
 				already_hit = Global.main_game.zombie_manager.electric_aoe_hit(enemy.global_position, attack_value, paralyze_time, enemy)
-			Global.main_game.zombie_manager.conduct_electric_chain(enemy, attack_value, paralyze_time, hit_sfx_pitch, hit_sfx_volume, already_hit)
+			## 末位传 max_chain_jump：电豌豆只跳 3 次（脉冲黄桃不传，走默认 5 次）
+			Global.main_game.zombie_manager.conduct_electric_chain(enemy, attack_value, paralyze_time, hit_sfx_pitch, hit_sfx_volume, already_hit, max_chain_jump)
