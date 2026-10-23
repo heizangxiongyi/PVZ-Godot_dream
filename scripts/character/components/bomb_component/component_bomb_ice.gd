@@ -3,8 +3,9 @@ class_name BombComponentIce
 
 @onready var bomb_effect: BombEffectBase = $BombEffect
 
-@export var time_ice:float = 3
-@export var time_decelerate: float = 5
+## 原版数值：冻结 4 秒（wiki 实测 3.25），解冻后减速 10 秒（wiki 写 16）
+@export var time_ice:float = 4
+@export var time_decelerate: float = 10
 
 ## 爆炸特效
 func _start_bomb_fx():
