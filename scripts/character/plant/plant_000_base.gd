@@ -87,12 +87,19 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	if is_instance_valid(body):
 		body.process_mode = Node.PROCESS_MODE_ALWAYS
-		## 但 Body 底下有些节点是**独立逐帧播放**的，并不受 AnimationTree 管控：
-		## 火焰豌豆的火苗（Body/BodyCorrect/Anim_stem/FirePea_flame2）、
-		## 火焰西瓜的火（Body/BodyCorrect/BasketMove/Fire）都是 AnimatedSprite2D + autoplay，
-		## 挂在 ALWAYS 下面就会在暂停里一直跳。这类纯装饰精灵收回 PAUSABLE。
-		for sprite in body.find_children("*", "AnimatedSprite2D", true, false):
-			sprite.process_mode = Node.PROCESS_MODE_PAUSABLE
+	## 但 Body 底下有些节点是**独立逐帧播放**的，并不受 AnimationTree 管控：
+	## 火焰豌豆的火苗（Body/BodyCorrect/Anim_stem/FirePea_flame2）、
+	## 火焰西瓜的火（Body/BodyCorrect/BasketMove/Fire）都是 AnimatedSprite2D + autoplay，
+	## 挂在 ALWAYS 下面就会在暂停里一直跳。这类纯装饰精灵收回 PAUSABLE。
+	for sprite in body.find_children("*", "AnimatedSprite2D", true, false):
+		sprite.process_mode = Node.PROCESS_MODE_PAUSABLE
+	## 同理的还有 Body 下的粒子：墓碑吞噬者啃墓碑的石屑
+	## （Body/BodyCorrect/GPUParticles2DGraveBuster）会在暂停里继续喷。
+	## 注意大招粒子是运行时挂在 get_parent() 下并显式设 ALWAYS 的，不受这里影响。
+	for particle_node in body.find_children("*", "GPUParticles2D", true, false):
+		particle_node.process_mode = Node.PROCESS_MODE_PAUSABLE
+	for particle_node in body.find_children("*", "CPUParticles2D", true, false):
+		particle_node.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 ## 植物初始化属性
 enum E_PInitAttr{

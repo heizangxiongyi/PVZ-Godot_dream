@@ -24,7 +24,9 @@ func _start_eat_grave():
 	## 播放音效
 	SoundManager.play_character_SFX(&"GraveBusterChomp")
 
-	await get_tree().create_timer(0.5).timeout
+	## 第二参 false = process_always 关掉：软暂停期间这条计时挂起，
+	## 否则暂停中种下 0.5 秒后照样开喷石屑、还顺手把墓碑啃了
+	await get_tree().create_timer(0.5, false).timeout
 	gpu_particles_2d_grave_buster.emitting = true
 	gpu_particles_2d_grave_buster.visible = true
 	if not is_instance_valid(plant_cell.tombstone):
