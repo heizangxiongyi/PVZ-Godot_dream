@@ -521,13 +521,13 @@ func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: flo
 ## [param play_sound] 脉冲黄桃一次会引爆好几只，共用中心那一声爆炸音，
 ##                    所以它传 false；电豌豆单发引爆用默认 true
 func electric_detonate_burn(zombie: Zombie000Base, play_sound: bool = true) -> void:
-	const DETONATE_RANGE := 40.0
+	const DETONATE_RANGE := 50.0
 	const DETONATE_DAMAGE := 100
 	if not is_instance_valid(zombie):
 		return
 	var center := zombie.global_position + Vector2(0, -42)
 	var trigger_lane := zombie.lane
-	## 仅对同一行僵尸进行 X 轴距离判定，±40 像素 = 一个格子宽
+	## 仅对同一行僵尸进行 X 轴距离判定，±50 像素 ≈ 一个格子宽（格子 76~80）
 	var hit_zombies: Array[Zombie000Base] = []
 	for target in all_zombies_2d[trigger_lane]:
 		if target == null or not is_instance_valid(target):
