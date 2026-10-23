@@ -1697,7 +1697,9 @@ func end_pause_on_re_choose_card_progress():
 	is_pause_on_re_choose_card = false
 	## 设置相机可以移动
 	camera_2d.process_mode = Node.PROCESS_MODE_INHERIT
-	card_slot_root.process_mode = Node.PROCESS_MODE_INHERIT
+	## CardSlotRoot 场景里就是常驻 ALWAYS（左下角暂停按钮的软暂停期间也要能点卡），
+	## 这里恢复成 ALWAYS 而不是 INHERIT，否则会被这次恢复覆盖掉
+	card_slot_root.process_mode = Node.PROCESS_MODE_ALWAYS
 	Global.end_tree_pause(Global.E_PauseFactor.ReChooseCard)
 
 #endregion

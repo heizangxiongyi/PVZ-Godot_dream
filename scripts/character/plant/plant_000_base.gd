@@ -77,6 +77,17 @@ func _ready() -> void:
 	if plant_type == 0:
 		push_error(name, "植物类型未赋值")
 
+	## ── 软暂停（左下角暂停按钮）───────────────
+	## 植物是 PlantCell 的子节点，而格子为了暂停时还能点，被设成了 PROCESS_MODE_ALWAYS。
+	## 这里显式设回 PAUSABLE，让攻击、计时器、休眠、眨眼这些真正"游戏逻辑"跟着暂停一起停。
+	## Body 单独设 ALWAYS：一是暂停时植物还能轻微摇摆（画面不至于死板），
+	## 二是大招/叶绿素那些 create_tween 的目标节点要能跑，否则 tween 会卡住不结束。
+	## AnimComponent 保持冻结（状态机不切攻击），只有施肥大招期间才临时解冻。
+	## 未暂停时 PAUSABLE 与默认的 INHERIT 行为完全一致，平时没有副作用。
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	if is_instance_valid(body):
+		body.process_mode = Node.PROCESS_MODE_ALWAYS
+
 ## 植物初始化属性
 enum E_PInitAttr{
 	CharacterInitType,	## 角色初始化类型（正常、展示、花园）
@@ -324,6 +335,9 @@ func start_fertilizer_ultimate() -> void:
 		return
 	_is_in_ultimate = true
 	is_ultimate_invincible = true
+	## 软暂停期间施肥也要把大招演出来：动画组件临时解冻（暂停时才需要，未暂停时本来就是通的）
+	if is_instance_valid(anim_component):
+		anim_component.process_mode = Node.PROCESS_MODE_ALWAYS
 	modulate = Color(1.5, 1.5, 1.5, 1)
 	SoundManager.play_sfx_with_pool(SoundManager.SFXOtherMap[&"wakeup"], 10.0)
 	_spawn_ultimate_particles()
@@ -341,6 +355,9 @@ func _end_ultimate() -> void:
 		_ultimate_particles.emitting = false
 		_ultimate_particles.queue_free()
 		_ultimate_particles = null
+	## 动画组件收回冻结状态（软暂停下大招演完就重新静止）
+	if is_instance_valid(anim_component):
+		anim_component.process_mode = Node.PROCESS_MODE_PAUSABLE
 	modulate = Color(1, 1, 1, 1)
 	is_ultimate_invincible = false
 	_is_in_ultimate = false
@@ -364,6 +381,8 @@ func _spawn_ultimate_particles() -> void:
 	material.gravity = Vector3(0, 0, 0)
 	particles.process_material = material
 	get_parent().add_child(particles)
+	## 软暂停时施肥：粒子不能跟着冻住，否则大招看着像没触发
+	particles.process_mode = Node.PROCESS_MODE_ALWAYS
 	particles.global_position = global_position + Vector2(0, ultimate_particle_y_offset)
 	particles.emitting = true
 	_ultimate_particles = particles

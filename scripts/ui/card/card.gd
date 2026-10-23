@@ -60,6 +60,10 @@ func card_init_conveyor_belt():
 
 ## 卡片冷卻
 func _process(delta: float) -> void:
+	## 卡片在软暂停（左下角暂停按钮）时仍能点，但冷却要冻住，
+	## 否则暂停期间能把冷却条白白刷满、连发植物。
+	if get_tree().paused:
+		return
 	if _is_cooling:
 		_cool_timer -= delta
 		_cool_mask.value = _cool_timer

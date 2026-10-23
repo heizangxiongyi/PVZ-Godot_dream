@@ -423,6 +423,9 @@ static func attach_to_plant(plant: Plant000Base) -> void:
 	var ring: Node2D = RING_SCENE.instantiate()
 	ring.name = RING_NODE_NAME
 	plant.add_child(ring)
+	## 软暂停（左下角暂停按钮）期间也要能点相框做叶绿素进化：
+	## 环挂在植物下、植物是 PAUSABLE，不显式设 ALWAYS 的话暂停时 _input 不跑（也收不到展开 tween）。
+	ring.process_mode = Node.PROCESS_MODE_ALWAYS
 	ring.position = RING_OFFSET
 	ring.z_as_relative = false
 	ring.z_index = RING_Z_INDEX

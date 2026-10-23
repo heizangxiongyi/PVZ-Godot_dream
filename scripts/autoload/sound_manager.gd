@@ -14,6 +14,10 @@ var curr_frame_sfx:Array[AudioStream] = []
 var frame_num:=0
 
 func _ready() -> void:
+	## 暂停期间也要能出声：左下角暂停按钮的软暂停下仍可种植物、用道具，
+	## 这些操作的声音不能被 get_tree().paused 一起摁住（之前"先 play 再暂停就听不见"
+	## 就是这个原因）。顺便让下面 _physics_process 的去重清理在暂停时照常走。
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	Global.load_config()
 	#Global.save_config()
 	#print("音频管理器")

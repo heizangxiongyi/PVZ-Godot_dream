@@ -106,6 +106,7 @@ script = ExtResource("1_7dde3")
 unique_name_in_owner = true
 
 [node name="HandManager" type="Node" parent="Manager"]
+process_mode = 3
 unique_name_in_owner = true
 script = ExtResource("3_acpf0")
 
@@ -313,8 +314,8 @@ layer = 10
 script = ExtResource("30_b6ai2")
 
 [node name="CardSlotRoot" type="Control" parent="CanvasLayerCardSlot"]
+process_mode = 3
 unique_name_in_owner = true
-process_mode = 1
 layout_mode = 3
 anchors_preset = 0
 offset_left = 150.0
@@ -445,6 +446,7 @@ layer = 10
 follow_viewport_enabled = true
 
 [node name="CanvasLayerTemp" type="CanvasLayer" parent="."]
+process_mode = 3
 unique_name_in_owner = true
 layer = 20
 follow_viewport_enabled = true

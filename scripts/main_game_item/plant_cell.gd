@@ -101,6 +101,11 @@ signal signal_plant_free(plant_cell:PlantCell, plant_type:Global.PlantType)
 
 #region 植物格子初始化
 func _ready() -> void:
+	## 软暂停（左下角暂停按钮）期间仍要能收鼠标：种植物、铲子/手套/道具的悬停与点击
+	## 都靠这个 Control 的 Button。设成 ALWAYS 后暂停时照常工作，未暂停时行为与默认一致。
+	## 注意：植物是格子的子节点，所以植物基类里必须显式设回 PAUSABLE，否则会跟着一起解冻。
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 	## 隐藏按钮样式
 	var new_stylebox_normal = $Button.get_theme_stylebox("pressed").duplicate()
 	$Button.add_theme_stylebox_override("normal", new_stylebox_normal)
