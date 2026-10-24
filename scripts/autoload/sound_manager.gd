@@ -33,6 +33,10 @@ func play_bgm(stream: AudioStream):
 	bgm_play.stream = stream
 	bgm_play.play()
 
+## 停掉关卡背景音乐（失败结算时用，之后的失败音乐走 SFX）
+func stop_bgm():
+	bgm_play.stop()
+
 #region 植物和僵尸有关音效(植物、僵尸、子弹、受击)
 """
  音效分为 僵尸受击 子弹音效 角色(植物僵尸) 戴夫 和其他音效

@@ -48,6 +48,8 @@ class_name MainGameManager
 @onready var canvas_layer_temp: CanvasLayer = %CanvasLayerTemp
 @onready var canvas_layer_ui: CanvasLayer = %CanvasLayerUI
 @onready var weather_station: Node2D = $CanvasLayerCardSlot/WeatherStation
+## 左侧花园道具栏（水壶/肥料/杀虫剂/叶绿素），只有前院/后院那几张关卡场景才有
+@onready var garden_tools_ui: CanvasLayer = get_node_or_null(^"GardenToolsUI")
 
 ## 阳光收集位置,出战卡槽时更新
 var marker_2d_sun_target: Marker2D
@@ -1787,6 +1789,13 @@ func on_zombie_go_home(zombie:Zombie000Base):
 
 	main_game_progress = E_MainGameProgress.GAME_OVER
 	card_slot_root.visible = false
+	## 失败时把战斗 UI 收干净（对齐原版：卡槽、道具栏、天气时钟全消失）
+	if is_instance_valid(garden_tools_ui):
+		garden_tools_ui.visible = false
+	if is_instance_valid(weather_station):
+		weather_station.visible = false
+	## 关卡 BGM 立刻停掉，之后的失败音乐走 SFX 通道
+	SoundManager.stop_bgm()
 
 	## 设置相机可以移动
 	camera_2d.process_mode = Node.PROCESS_MODE_ALWAYS
