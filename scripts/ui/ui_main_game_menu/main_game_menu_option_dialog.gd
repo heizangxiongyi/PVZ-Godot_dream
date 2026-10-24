@@ -73,7 +73,8 @@ func resume_game():
 	## 玩家点「关闭」后才真正重新开始 —— 统计必须在关卡结束时弹，不能打断流程
 	visible = false
 	Global.end_tree_pause(Global.E_PauseFactor.Menu)
-	var restart_choice: StringName = await Global.show_damage_stats_panel([Global.DAMAGE_STATS_OPTION_RESTART])
+	## 同上：已经点了重新开始，面板只给「关闭」
+	var restart_choice: StringName = await Global.show_damage_stats_panel()
 	if restart_choice == Global.DAMAGE_STATS_OPTION_BUSY:
 		return
 
@@ -92,7 +93,8 @@ func return_main_menu():
 	## 再弹伤害统计（面板自己负责暂停），玩家点「关闭」后才真正回主菜单
 	visible = false
 	Global.end_tree_pause(Global.E_PauseFactor.Menu)
-	var menu_choice: StringName = await Global.show_damage_stats_panel([Global.DAMAGE_STATS_OPTION_MAIN_MENU])
+	## 玩家自己点的退出，动作已经定了，面板只给一个「关闭」
+	var menu_choice: StringName = await Global.show_damage_stats_panel()
 	if menu_choice == Global.DAMAGE_STATS_OPTION_BUSY:
 		return
 	Global.end_tree_pause_clear_all_pause_factors()

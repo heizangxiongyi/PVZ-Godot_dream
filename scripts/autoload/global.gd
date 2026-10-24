@@ -621,7 +621,8 @@ func format_damage_value(value: int) -> String:
 	return "%.2f亿" % (float(value) / 100000000.0)
 
 ## 伤害统计面板的按钮选项：调用方传哪几个，玩家点了就把 key 返回给调用方
-const DAMAGE_STATS_OPTION_CONTINUE := &"continue"
+## 只有「输掉」那种需要玩家做选择时才给两个按钮；赢了 / 玩家自己点的退出（重开、回主菜单）
+## 动作早就定了，面板只是看一眼数据，给一个「关闭」就够
 const DAMAGE_STATS_OPTION_RESTART := &"restart"
 const DAMAGE_STATS_OPTION_MAIN_MENU := &"main_menu"
 const DAMAGE_STATS_OPTION_CLOSE := &"close"
@@ -630,7 +631,6 @@ const DAMAGE_STATS_OPTION_BUSY := &"busy"
 ## 内部用：本关一点伤害都没有，面板没内容可展示，直接跳过
 const DAMAGE_STATS_OPTION_NO_DATA := &"no_data"
 const DAMAGE_STATS_OPTION_TEXTS := {
-	DAMAGE_STATS_OPTION_CONTINUE: "继续",
 	DAMAGE_STATS_OPTION_RESTART: "重新开始",
 	DAMAGE_STATS_OPTION_MAIN_MENU: "返回主菜单",
 	DAMAGE_STATS_OPTION_CLOSE: "关闭",
