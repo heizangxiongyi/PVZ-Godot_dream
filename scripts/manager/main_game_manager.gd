@@ -52,6 +52,8 @@ class_name MainGameManager
 @onready var garden_tools_ui: CanvasLayer = get_node_or_null(^"GardenToolsUI")
 ## 右上角菜单按钮（失败时整块战斗 UI 都要收起来，它也算）
 @onready var menu_button: Control = get_node_or_null(^"CanvasLayerUI/All_UI/MainGameMenuButton")
+## 左下角暂停按钮
+@onready var pause_button: TextureButton = get_node_or_null(^"CanvasLayerUI/BtnPreviewBottomLeft/BtnPause")
 
 ## 阳光收集位置,出战卡槽时更新
 var marker_2d_sun_target: Marker2D
@@ -1791,9 +1793,11 @@ func on_zombie_go_home(zombie:Zombie000Base):
 
 	main_game_progress = E_MainGameProgress.GAME_OVER
 	card_slot_root.visible = false
-	## 失败时把战斗 UI 收干净（对齐原版：卡槽、菜单、道具栏、天气时钟全消失）
+	## 失败时把战斗 UI 收干净（对齐原版：卡槽、菜单、暂停、道具栏、天气时钟全消失）
 	if is_instance_valid(menu_button):
 		menu_button.visible = false
+	if is_instance_valid(pause_button):
+		pause_button.visible = false
 	if is_instance_valid(garden_tools_ui):
 		garden_tools_ui.visible = false
 	if is_instance_valid(weather_station):
@@ -1829,9 +1833,11 @@ func on_zombie_go_home(zombie:Zombie000Base):
 	if choice == Global.DAMAGE_STATS_OPTION_BUSY or not is_inside_tree():
 		return
 	if choice == Global.DAMAGE_STATS_OPTION_NO_DATA:
-		## 本关零伤害、面板没弹 → 菜单按钮得放回来，否则玩家没路可走
+		## 本关零伤害、面板没弹 → 菜单/暂停按钮得放回来，否则玩家没路可走
 		if is_instance_valid(menu_button):
 			menu_button.visible = true
+		if is_instance_valid(pause_button):
+			pause_button.visible = true
 		return
 	Global.end_tree_pause_clear_all_pause_factors()
 	Global.time_scale = 1.0
