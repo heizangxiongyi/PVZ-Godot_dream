@@ -58,18 +58,17 @@ const WOOD_LINE_COLOR := Color(0.95, 0.80, 0.55, 0.45)
 const WOOD_BUTTON_COLOR := Color(0.545, 0.290, 0.114)
 const WOOD_BUTTON_EDGE := Color(0.749, 0.478, 0.251)
 const WOOD_BUTTON_TEXT := Color(0.361, 0.902, 0.243)
-## 木框贴图 369×253：内衬实测 x 16~352、y 17~232 → 9 宫格切在内衬边界
-const WOOD_MARGIN_LEFT := 16.0
-const WOOD_MARGIN_RIGHT := 17.0
-const WOOD_MARGIN_TOP := 17.0
-const WOOD_MARGIN_BOTTOM := 21.0
+## 木框贴图 922×664（原生 369×253 放大 2.5 倍 + 底边拉厚，脚本 scratch/thicken_wood_frame.py）
+## 边距 40/42/42/84：上/左/右粗，下边最粗，关闭按钮坐在下边那条上
+const WOOD_MARGIN_LEFT := 40.0
+const WOOD_MARGIN_RIGHT := 42.0
+const WOOD_MARGIN_TOP := 42.0
+const WOOD_MARGIN_BOTTOM := 84.0
 
 ## 底部按钮
 const BUTTON_MIN_WIDTH := 128.0
 const BUTTON_HEIGHT := 44.0
 const BUTTON_GAP := 24.0
-## 木框版按钮离内衬底的距离
-const WOOD_BUTTON_BOTTOM_GAP := 14.0
 
 var _theme: Theme
 var _panel: Control
@@ -184,17 +183,17 @@ func _build_ui() -> void:
 		_buttons.append(button)
 
 
-## 按钮顶边：石框摆在下方石座上，木框没有石座、贴着内衬底走
+## 按钮顶边：石框摆在下方石座上，木框坐在最粗的下边框正中
 func _button_top() -> float:
 	if _panel_style == Global.E_DamagePanelStyle.WOOD:
-		return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM - BUTTON_HEIGHT - WOOD_BUTTON_BOTTOM_GAP
+		return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM + (WOOD_MARGIN_BOTTOM - BUTTON_HEIGHT) * 0.5
 	return INTERIOR_BOTTOM + 18.0
 
 
-## 列表底边：木框能多占一点（石框下面有 105px 石座）
+## 列表底边：到下方粗边为止
 func _list_bottom() -> float:
 	if _panel_style == Global.E_DamagePanelStyle.WOOD:
-		return _button_top() - 12.0
+		return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM - 8.0
 	return INTERIOR_BOTTOM
 
 
