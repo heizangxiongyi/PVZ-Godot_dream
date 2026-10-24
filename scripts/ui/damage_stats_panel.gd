@@ -37,8 +37,8 @@ const TITLE_HEIGHT := 50.0
 ## 内衬底边 y，列表和关闭按钮都在它上面排
 const INTERIOR_BOTTOM := PANEL_SIZE.y - STONE_MARGIN_BOTTOM
 const MARGIN_X := 34.0
-## 行高 / 卡面：石框内衬底在 415（边距 105），列表可视 309px，4 行 = 4×73 + 14 = 306
-const ROW_HEIGHT := 73.0
+## 行高 / 卡面：木框内衬底在 407（边距 113）是最紧的那个，列表可视 301px，4 行 = 4×71 + 14 = 298
+const ROW_HEIGHT := 71.0
 const ROW_GAP := 2.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
 const ROW_CONTENT_INSET_X := 35.0
@@ -58,12 +58,12 @@ const WOOD_LINE_COLOR := Color(0.95, 0.80, 0.55, 0.45)
 const WOOD_BUTTON_COLOR := Color(0.545, 0.290, 0.114)
 const WOOD_BUTTON_EDGE := Color(0.749, 0.478, 0.251)
 const WOOD_BUTTON_TEXT := Color(0.361, 0.902, 0.243)
-## 木框贴图 866×520（脚本 scratch/rebuild_wood.py 按参考比例合成，1:1 使用）
-## 边距 36/36/30/103 对齐石框参考图的 19:23:23:65（上:左:右:下）
-const WOOD_MARGIN_LEFT := 36.0
-const WOOD_MARGIN_RIGHT := 36.0
-const WOOD_MARGIN_TOP := 30.0
-const WOOD_MARGIN_BOTTOM := 103.0
+## 木框贴图 866×520（脚本 scratch/rebuild_wood2.py 合成）
+## 可见外沿缩到 824×488（和石框一致），内衬仍是 756×363，四周留 21/16 透明边
+const WOOD_MARGIN_LEFT := 55.0
+const WOOD_MARGIN_RIGHT := 55.0
+const WOOD_MARGIN_TOP := 44.0
+const WOOD_MARGIN_BOTTOM := 113.0
 
 ## 底部按钮
 const BUTTON_MIN_WIDTH := 128.0
@@ -190,9 +190,9 @@ func _button_top() -> float:
 	return INTERIOR_BOTTOM + 18.0
 
 
-## 列表底边：两种风格都直接顶到内衬下沿（下方厚边整块算下边缘，中间不许留空）
+## 列表底边：顶到两种风格里更靠上的那个内衬下沿（木框 407 / 石框 415）
 func _list_bottom() -> float:
-	return INTERIOR_BOTTOM
+	return minf(INTERIOR_BOTTOM, PANEL_SIZE.y - WOOD_MARGIN_BOTTOM)
 
 
 ## 单个底部按钮（石框版＝灰紫石头底，木框版＝棕色底绿字）
