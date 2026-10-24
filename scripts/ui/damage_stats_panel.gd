@@ -33,7 +33,7 @@ const STONE_MARGIN_TOP := 45.0
 const STONE_MARGIN_BOTTOM := 105.0
 ## 标题贴在石框上沿内侧（不压在边框上）
 const TITLE_TOP := 52.0
-const TITLE_HEIGHT := 50.0
+const TITLE_HEIGHT := 44.0
 ## 内衬底边 y，列表和关闭按钮都在它上面排
 const INTERIOR_BOTTOM := PANEL_SIZE.y - STONE_MARGIN_BOTTOM
 const MARGIN_X := 34.0
@@ -64,7 +64,7 @@ const WOOD_BUTTON_TEXT := Color(0.361, 0.902, 0.243)
 const WOOD_MARGIN_LEFT := 55.0
 const WOOD_MARGIN_RIGHT := 55.0
 const WOOD_MARGIN_TOP := 44.0
-const WOOD_MARGIN_BOTTOM := 104.0
+const WOOD_MARGIN_BOTTOM := 117.0
 
 ## 底部按钮
 const BUTTON_MIN_WIDTH := 128.0
@@ -164,6 +164,7 @@ func _build_ui() -> void:
 	vbar.add_theme_stylebox_override(&"grabber_highlight", _make_grabber_stylebox())
 	vbar.add_theme_stylebox_override(&"grabber_pressed", _make_grabber_stylebox())
 
+
 	_rows = VBoxContainer.new()
 	_rows.name = "Rows"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -184,6 +185,27 @@ func _build_ui() -> void:
 		_buttons.append(button)
 
 
+## 列表最顶上那条横线：与行底分割线同款，再往下 1px
+func _make_top_line() -> Control:
+	var outer := MarginContainer.new()
+	outer.add_theme_constant_override(&"margin_left", ROW_LINE_INSET_X)
+	outer.add_theme_constant_override(&"margin_right", ROW_LINE_INSET_X)
+	outer.add_theme_constant_override(&"margin_top", 1)
+	var line := ColorRect.new()
+	line.color = _line_color()
+	line.custom_minimum_size = Vector2(0.0, 2.0)
+	outer.add_child(line)
+	return outer
+
+
+## 分割线颜色：木框用金色系（对齐木板），石框用灰白。
+## 顶部线和行分割线必须共用这个 —— 之前顶线写死 COLOR_LINE，木框就出现了两种线不同色
+func _line_color() -> Color:
+	if _panel_style == Global.E_DamagePanelStyle.WOOD:
+		return WOOD_LINE_COLOR
+	return COLOR_LINE
+
+
 ## 按钮顶边：石框摆在下方石座上，木框坐在最粗的下边框正中
 func _button_top() -> float:
 	if _panel_style == Global.E_DamagePanelStyle.WOOD:
@@ -195,9 +217,9 @@ func _button_top() -> float:
 ## 木框完全不动，仍然是原来的 416
 func _list_bottom() -> float:
 	if _panel_style == Global.E_DamagePanelStyle.STONE:
-		## 内衬底部有 10px 暗边（贴图自带），列表裁剪区必须停在它上面，
-		## 否则最后一行会画到石框上
-		return INTERIOR_BOTTOM - 10.0
+		## 内衬底部有 10px 暗边（贴图自带），列表裁剪区必须停在它上面；
+		## 再退 2px 是为了让「顶线 + 4 行」刚好等于可视高度，第 5 行才不会露头
+		return INTERIOR_BOTTOM - 12.0
 	return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM
 
 
@@ -327,6 +349,8 @@ func _fill_rows() -> void:
 	if stats.is_empty():
 		_rows.add_child(_make_empty_label())
 		return
+	## 最上面架一条行线（和行底分割线同款），随内容一起滚动
+	_rows.add_child(_make_top_line())
 	for entry: Dictionary in stats:
 		_rows.add_child(_make_row(entry))
 
@@ -382,7 +406,7 @@ func _make_row(entry: Dictionary) -> Control:
 
 	## 行底分割线（左右各缩 ROW_LINE_INSET_X）
 	var line := ColorRect.new()
-	line.color = WOOD_LINE_COLOR if _panel_style == Global.E_DamagePanelStyle.WOOD else COLOR_LINE
+	line.color = _line_color()
 	line.custom_minimum_size = Vector2(0.0, 2.0)
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
