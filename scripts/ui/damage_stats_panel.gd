@@ -17,8 +17,8 @@ signal chosen(option: StringName)
 const PVZ_THEME_PATH := "res://data/PVZ_theme.tres"
 ## 石框（图鉴/结算用的那种灰色石头边）
 const PANEL_TEXTURE_PATH := "res://assets/image/ui/ui_main_game_menu/UI_BG/combined_result.png"
-## 棕色木框：选卡面板那块木板，内衬实测 x9~455 / y32~503
-const PANEL_TEXTURE_WOOD_PATH := "res://assets/image/ui/ui_card/SeedChooser_Background.png"
+## 棕色木框：图鉴入口那个粗框，从 Almanac_IndexBack.jpg 裁出来的
+const PANEL_TEXTURE_WOOD_PATH := "res://assets/image/Almanac/Almanac_PlantWindow.png"
 ## 按钮底（灰紫色小石头按钮）
 const BUTTON_TEXTURE_PATH := "res://assets/image/ui/ui_main_game_menu/UI_BG/button_BG.png"
 
@@ -58,11 +58,11 @@ const WOOD_LINE_COLOR := Color(0.95, 0.80, 0.55, 0.45)
 const WOOD_BUTTON_COLOR := Color(0.545, 0.290, 0.114)
 const WOOD_BUTTON_EDGE := Color(0.749, 0.478, 0.251)
 const WOOD_BUTTON_TEXT := Color(0.361, 0.902, 0.243)
-## 木框贴图 465×513：内衬实测 x 9~455、y 32~503 → 9 宫格切在内衬边界
-const WOOD_MARGIN_LEFT := 9.0
-const WOOD_MARGIN_RIGHT := 10.0
-const WOOD_MARGIN_TOP := 32.0
-const WOOD_MARGIN_BOTTOM := 10.0
+## 木框贴图 369×253：内衬实测 x 16~352、y 17~232 → 9 宫格切在内衬边界
+const WOOD_MARGIN_LEFT := 16.0
+const WOOD_MARGIN_RIGHT := 17.0
+const WOOD_MARGIN_TOP := 17.0
+const WOOD_MARGIN_BOTTOM := 21.0
 
 ## 底部按钮
 const BUTTON_MIN_WIDTH := 128.0
