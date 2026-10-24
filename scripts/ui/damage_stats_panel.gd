@@ -30,7 +30,7 @@ const PANEL_SIZE := Vector2(866.0, 520.0)
 const STONE_MARGIN_LR := 50.0
 const STONE_MARGIN_RIGHT := 54.0
 const STONE_MARGIN_TOP := 45.0
-const STONE_MARGIN_BOTTOM := 96.0
+const STONE_MARGIN_BOTTOM := 105.0
 ## 标题贴在石框上沿内侧（不压在边框上）
 const TITLE_TOP := 52.0
 const TITLE_HEIGHT := 50.0
@@ -191,9 +191,14 @@ func _button_top() -> float:
 	return INTERIOR_BOTTOM + 18.0
 
 
-## 列表底边：顶到两种风格里更靠上的那个内衬下沿（木框 407 / 石框 415）
+## 列表底边：石框再往上退 12px 避开内衬底部自带的暗边（否则最后一行文字压到边框上）；
+## 木框完全不动，仍然是原来的 416
 func _list_bottom() -> float:
-	return minf(INTERIOR_BOTTOM, PANEL_SIZE.y - WOOD_MARGIN_BOTTOM)
+	if _panel_style == Global.E_DamagePanelStyle.STONE:
+		## 内衬底部有 10px 暗边（贴图自带），列表裁剪区必须停在它上面，
+		## 否则最后一行会画到石框上
+		return INTERIOR_BOTTOM - 10.0
+	return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM
 
 
 ## 单个底部按钮（石框版＝灰紫石头底，木框版＝棕色底绿字）
