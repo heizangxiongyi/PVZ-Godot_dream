@@ -41,8 +41,8 @@ const TITLE_HEIGHT := 50.0
 ## 内衬底边 y，列表和关闭按钮都在它上面排
 const INTERIOR_BOTTOM := PANEL_SIZE.y - STONE_MARGIN_BOTTOM
 const MARGIN_X := 34.0
-## 行高 / 卡面：卡面 70×1.1 = 77，行高 80 正好留一点缝
-const ROW_HEIGHT := 80.0
+## 行高 / 卡面：列表可视高度 297px，4 行（4×72 + 3×2 间隙 = 294）正好放得下
+const ROW_HEIGHT := 70.0
 const ROW_GAP := 2.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
 const ROW_CONTENT_INSET_X := 35.0
@@ -50,7 +50,7 @@ const ROW_CONTENT_INSET_X := 35.0
 const ROW_LINE_INSET_X := 30.0
 ## 卡面原始尺寸是 50×70，放大 1.2 倍放进 60×84 的位置
 const CARD_BASE_SIZE := Vector2(50.0, 70.0)
-const CARD_SCALE := 1.1
+const CARD_SCALE := 1.0
 
 const COLOR_TEXT := Color(1.0, 0.97, 0.86)
 const COLOR_TEXT_DIM := Color(1.0, 0.93, 0.72)
