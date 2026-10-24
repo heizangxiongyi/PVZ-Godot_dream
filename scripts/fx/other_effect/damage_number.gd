@@ -25,9 +25,11 @@ const SCALE_OVERSHOOT := 1.12
 func setup(value: int, screen_pos: Vector2, element: int = Global.E_DamageElement.Normal) -> void:
 	label.text = str(value)
 	_apply_element_color(element)
-	## 同一瞬间多个数字容易完全重叠，给一点随机抖动
-	## 纵向只抖 ±4：真正的错开由 Global 的 stack 机制按层给，抖太多会吃掉错开留出的缝隙
-	position = screen_pos + Vector2(randf_range(-14.0, 14.0), randf_range(-4.0, 4.0))
+	## 横向不抖：同一个受击点的数字一律对齐在僵尸中轴上，位置稳定可预期。
+	## 同时出现多个数字由 Global 的 stack 机制统一往下错开（0.3s 内同点 +1 层，每层 40px），
+	## 所以不需要靠随机抖动来避让——抖动只会让字忽左忽右，反而看起来"有时偏右有时刚好"。
+	## 纵向保留 ±4 的轻微抖动，让连续单体伤害的数字不会像印刷体一样死板。
+	position = screen_pos + Vector2(0.0, randf_range(-4.0, 4.0))
 	## 暂停时数字跟着冻住（CanvasLayerEffect 本身不是 ALWAYS，这里显式声明更稳）
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_play()
