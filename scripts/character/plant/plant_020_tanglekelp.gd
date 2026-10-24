@@ -158,6 +158,9 @@ func ready_norm_signal_connect():
 func start_grap_zombie():
 	if _is_grap_hold_mode:
 		return
+	## 已经抓住/正在拖僵尸，禁止再触发（否则水中会一次秒杀多只）
+	if _attack_disabled_by_grap:
+		return
 	# 水中大招期间禁止普通攻击
 	if _is_water_ultimate_active:
 		return
@@ -175,7 +178,8 @@ func grap_in_pool(target_zombie: Zombie000Base):
 	if in_basin:
 		_grab_zombie_in_basin(target_zombie)
 		return
-	## 普通模式：拖下水
+	## 普通模式：拖下水（先标伤害来源，拖下水秒杀才记到水草名下）
+	grap_component.damage_source = Global.make_plant_damage_source(plant_type)
 	grap_component.activate_it_to_grap_zombie(target_zombie, true)
 	await get_tree().create_timer(0.3).timeout
 	# 水花
@@ -262,6 +266,7 @@ func water_fertilizer_ultimate() -> void:
 		# 每个僵尸复制一个 GrapComponent 负责拉下水（drag_to_pool=true）
 		var new_grap: GrapComponent = grap_component.duplicate()
 		add_child(new_grap)
+		new_grap.damage_source = Global.make_plant_damage_source(plant_type)
 		new_grap.activate_it_to_grap_zombie(zombie, true)
 	# 等待拉下水动画完成后结束大招锁
 	await get_tree().create_timer(1.5).timeout

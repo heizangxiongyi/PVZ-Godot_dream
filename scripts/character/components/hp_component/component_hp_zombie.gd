@@ -247,13 +247,19 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 	## - 用 mini 卡住 attack_original：穿透类同时扣门+本体时不会飘双倍
 	##   （Penetration 分支没把 attack_value 归零，一发会扣两处，实扣可能是两倍）
 	var shown_damage: int = mini(int(loss_hp), attack_original)
-	## 伤害统计记账（关卡结束面板）：和飘字同源
+	## 飘字显示值：默认 = shown_damage
+	var display_damage := shown_damage
+	## 一次性植物（樱桃炸弹/土豆雷/毁灭菇等）一击秒杀本体 270 的普通僵尸时，飘字减 70：
+	## 只改显示数字，真实扣血和结算面板记账都不受影响
+	if flag_loss & 1 and curr_hp <= 0 and attack_original >= ori_hp and max_hp == 270:
+		display_damage = maxi(1, shown_damage - 70)
+	## 伤害统计记账（关卡结束面板）：用真实值，不参与减 70
 	Global.record_zombie_damage(shown_damage)
 	## 伤害量化显化：整体法 —— 一次受击只飘一个数字。
 	## 头戴防具（路障/铁桶/橄榄球头盔）和手持防具（报纸/铁网门/梯子）一律按整体处理，
 	## 不区分这次扣的是防具还是本体。
-	if is_can_look_hp and shown_damage > 0:
-		Global.spawn_damage_number(owner_character.global_position, shown_damage, element)
+	if is_can_look_hp and display_damage > 0:
+		Global.spawn_damage_number(owner_character.global_position, display_damage, element)
 	if flag_loss & 1:
 		signal_hp_loss.emit(curr_hp, is_drop)
 		## 如果有受击音效并且触发受击音效

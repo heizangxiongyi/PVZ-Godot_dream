@@ -4,6 +4,9 @@ class_name GrapComponent
 ## 抓取在延迟阶段中止（目标提前消失），通知水草复位
 signal signal_grap_aborted
 
+## 伤害来源：拖下水秒杀时标到关卡结束的伤害统计里。由植物在调用 activate 前写入
+var damage_source: StringName = &""
+
 @onready var anim_tanglekelp_grab: AnimationPlayer = $Anim_Tanglekelp_grab
 
 func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
@@ -31,7 +34,13 @@ func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
 	anim_tanglekelp_grab.play("Tanglekelp_grab")
 	await anim_tanglekelp_grab.animation_finished
 	if drag_to_pool:
+		## 标上伤害来源（拖下水 = 秒杀，走 Hp_loss_death → Hp_loss → 结算面板记账）
+		var prev_source: StringName = &""
+		if damage_source != &"":
+			prev_source = Global.push_damage_source(damage_source)
 		zombie.character_death_not_disappear()
+		if damage_source != &"":
+			Global.pop_damage_source(prev_source)
 		## 水花
 		var splash:Splash = SceneRegistry.SPLASH.instantiate()
 		zombie.add_child(splash)
