@@ -1116,8 +1116,8 @@ const  PlantInfo = {
 	## 琼浆玉露（自建）：水系一次性植物，行为暂沿用樱桃炸弹
 	PlantType.P065QiongJiangYuLu: {
 		PlantInfoAttribute.PlantName: "QiongJiangYuLu",
-		PlantInfoAttribute.CoolTime: 30.0,
-		PlantInfoAttribute.SunCost: 50,
+		PlantInfoAttribute.CoolTime: 20.0,
+		PlantInfoAttribute.SunCost: 25,
 		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_064_qiongjiang_yulu.tscn")
 		},
@@ -1125,8 +1125,8 @@ const  PlantInfo = {
 	## 脉冲黄桃（自建）：一次性电系植物，目前只播动画、不做伤害结算
 	PlantType.P066EMPeach: {
 		PlantInfoAttribute.PlantName: "EMPeach",
-		PlantInfoAttribute.CoolTime: 20.0,
-		PlantInfoAttribute.SunCost: 25,
+		PlantInfoAttribute.CoolTime: 30.0,
+		PlantInfoAttribute.SunCost: 50,
 		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_066_em_peach.tscn")
 		},
