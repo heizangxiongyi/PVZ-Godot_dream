@@ -30,15 +30,15 @@ const PANEL_SIZE := Vector2(866.0, 520.0)
 const STONE_MARGIN_LR := 50.0
 const STONE_MARGIN_RIGHT := 54.0
 const STONE_MARGIN_TOP := 45.0
-const STONE_MARGIN_BOTTOM := 105.0
+const STONE_MARGIN_BOTTOM := 102.0
 ## 标题贴在石框上沿内侧（不压在边框上）
 const TITLE_TOP := 52.0
 const TITLE_HEIGHT := 50.0
 ## 内衬底边 y，列表和关闭按钮都在它上面排
 const INTERIOR_BOTTOM := PANEL_SIZE.y - STONE_MARGIN_BOTTOM
 const MARGIN_X := 34.0
-## 行高 / 卡面：木框内衬底在 407（边距 113）是最紧的那个，列表可视 301px，4 行 = 4×71 + 14 = 298
-const ROW_HEIGHT := 71.0
+## 行高 / 卡面：木框内衬底在 410（边距 110）是最紧的那个，列表可视 304px，4 行 = 4×72 + 14 = 302
+const ROW_HEIGHT := 72.0
 const ROW_GAP := 2.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
 const ROW_CONTENT_INSET_X := 35.0
@@ -63,7 +63,7 @@ const WOOD_BUTTON_TEXT := Color(0.361, 0.902, 0.243)
 const WOOD_MARGIN_LEFT := 55.0
 const WOOD_MARGIN_RIGHT := 55.0
 const WOOD_MARGIN_TOP := 44.0
-const WOOD_MARGIN_BOTTOM := 113.0
+const WOOD_MARGIN_BOTTOM := 110.0
 
 ## 底部按钮
 const BUTTON_MIN_WIDTH := 128.0
