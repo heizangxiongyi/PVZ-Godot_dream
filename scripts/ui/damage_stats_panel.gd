@@ -37,8 +37,8 @@ const TITLE_HEIGHT := 50.0
 ## 内衬底边 y，列表和关闭按钮都在它上面排
 const INTERIOR_BOTTOM := PANEL_SIZE.y - STONE_MARGIN_BOTTOM
 const MARGIN_X := 34.0
-## 行高 / 卡面：列表可视高度 311px，4 行（4×74 + 4 条线×2 + 3 间隙×2 = 310）刚好铺满
-const ROW_HEIGHT := 74.0
+## 行高 / 卡面：石框内衬底在 415（边距 105），列表可视 309px，4 行 = 4×73 + 14 = 306
+const ROW_HEIGHT := 73.0
 const ROW_GAP := 2.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
 const ROW_CONTENT_INSET_X := 35.0
