@@ -84,7 +84,7 @@ animations = [{
 "texture": ExtResource("16_fr")
 },
 {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("17_fr")
 },
 {
@@ -124,7 +124,7 @@ animations = [{
 "texture": ExtResource("8_fr")
 },
 {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("7_fr")
 },
 {
@@ -164,7 +164,7 @@ animations = [{
 "texture": ExtResource("16_fr")
 },
 {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("17_fr")
 },
 {
@@ -204,7 +204,7 @@ animations = [{
 "texture": ExtResource("8_fr")
 },
 {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("7_fr")
 },
 {
@@ -244,7 +244,7 @@ animations = [{
 "texture": ExtResource("16_fr")
 },
 {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("17_fr")
 },
 {
@@ -294,7 +294,7 @@ animations = [{
 ],
 "loop": true,
 "name": &"idle",
-"speed": 12.0
+"speed": 10.0
 }, {
 "frames": [
 {
