@@ -1674,13 +1674,15 @@ func start_next_round_game():
 	if game_para.look_show_zombie:
 		## 创建展示僵尸，等待一秒移动相机
 		zombie_manager.create_prepare_show_zombies()
-		await get_tree().create_timer(1.0, false).timeout
+		## 注意：上面 start_pause_on_re_choose_card_progress() 已经进了软暂停，
+		## 这两个等待必须 process_always=true，传 false 会让多轮选卡直接卡死
+		await get_tree().create_timer(1.0, true).timeout
 		await camera_2d.move_look_zombie()
 		## 如果可以选卡
 		if game_para.can_choosed_card:
 			card_manager.card_slot_appear_choose()
 		else:
-			await get_tree().create_timer(1.0, false).timeout
+			await get_tree().create_timer(1.0, true).timeout
 			no_choosed_card_start_game()
 	else:
 		main_game_start()
@@ -1771,7 +1773,9 @@ func change_zombie_position(zombie:Zombie000Base):
 func roof_zombie_go_home(zombie:Zombie000Base):
 	print("禁用僵尸移动组件")
 	zombie.move_component.disable_component(ComponentNormBase.E_IsEnableFactor.GameMode)
-	await get_tree().create_timer(3, false).timeout
+	## 注意：这里已经处在 GameOver 软暂停中，计时器必须 process_always=true，
+	## 传 false 会永远等不到 timeout，表现就是"僵尸进屋后卡住"
+	await get_tree().create_timer(3.0, true).timeout
 	var tween = zombie.create_tween()
 	tween.tween_property(zombie, "position:y", 300, 10.0).as_relative()
 
@@ -1792,11 +1796,13 @@ func on_zombie_go_home(zombie:Zombie000Base):
 	## 如果有锤子
 	if game_item_manager.all_game_items.has(GameItemManager.E_GameItemType.Hammer):
 		game_item_manager.all_game_items[GameItemManager.E_GameItemType.Hammer].set_is_used(false)
-	await get_tree().create_timer(1, false).timeout
+	## 注意：上面已经 start_tree_pause(GameOver)，这两个等待必须 process_always=true，
+	## 否则 await 永远不返回 → 相机不推、失败音效和红字全不出现（"僵尸进屋后卡住"）
+	await get_tree().create_timer(1.0, true).timeout
 
 	camera_2d.move_to(Vector2(-200, 0), 2)
 	SoundManager.play_other_SFX("losemusic")
-	await get_tree().create_timer(3, false).timeout
+	await get_tree().create_timer(3.0, true).timeout
 	SoundManager.play_other_SFX("scream")
 	ui_remind_word.zombie_won_word_appear()
 
