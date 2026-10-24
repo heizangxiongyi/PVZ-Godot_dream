@@ -336,7 +336,7 @@ func coffee_bean_awake_up():
 	tween.tween_property(body, ^"scale:y", 1.2, 0.5)
 	tween.tween_property(body, ^"scale:y", 1, 0.5)
 	tween.tween_callback(func():
-		sleep_component.end_sleep()
+		sleep_component.wake_up_by_coffee()
 		is_being_woken_up = false
 	)
 

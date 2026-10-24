@@ -93,13 +93,8 @@ func get_all_hp():
 ## return bool: 返回是否死亡
 func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal):
 	var ori_hp = get_all_hp()
-	## 伤害量化显化用「这一发打进来的伤害值」。
-	## 整体法：把僵尸和它身上的防具（头戴的铁桶 / 手持的铁网门、梯子、报纸）当成一个整体，
-	## 子弹伤害是多少就飘一个数字，不区分这次是扣在防具上还是本体上。
-	## （下面 match 会把 attack_value 改写成溢出值，所以先存一份原始值）
-	var damage_for_number := attack_value
-	## 伤害统计记账（关卡结束面板）：记这一发打进来的伤害，和飘字同源
-	Global.record_zombie_damage(damage_for_number)
+	## 这一发打进来的原始攻击力（下面 match 会改写成溢出值，所以先存一份）
+	var attack_original := attack_value
 	## 掉血标志, 1:本体 2:一类防具 4:二类防具
 	var flag_loss:int = 0
 	match bullet_mode:
@@ -247,11 +242,18 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 
 	## 组件发射掉血信号,僵尸发射僵尸掉血信号给僵尸管理器处理残半刷新
 	signal_zombie_hp_loss.emit(loss_hp)
-	## 伤害量化显化：整体法 —— 一次受击只飘一个数字，数值就是这一发打进来的伤害。
+	## 飘字/记账用的数：取「实际扣掉的血量」和「这一发的攻击力」里较小的那个。
+	## - 用 loss_hp：最后一击僵尸只剩一点血时显示真实扣血，不虚高
+	## - 用 mini 卡住 attack_original：穿透类同时扣门+本体时不会飘双倍
+	##   （Penetration 分支没把 attack_value 归零，一发会扣两处，实扣可能是两倍）
+	var shown_damage: int = mini(int(loss_hp), attack_original)
+	## 伤害统计记账（关卡结束面板）：和飘字同源
+	Global.record_zombie_damage(shown_damage)
+	## 伤害量化显化：整体法 —— 一次受击只飘一个数字。
 	## 头戴防具（路障/铁桶/橄榄球头盔）和手持防具（报纸/铁网门/梯子）一律按整体处理，
-	## 不区分这次扣的是防具还是本体，也就不存在"两列"的问题。
-	if is_can_look_hp and damage_for_number > 0:
-		Global.spawn_damage_number(owner_character.global_position, damage_for_number, element)
+	## 不区分这次扣的是防具还是本体。
+	if is_can_look_hp and shown_damage > 0:
+		Global.spawn_damage_number(owner_character.global_position, shown_damage, element)
 	if flag_loss & 1:
 		signal_hp_loss.emit(curr_hp, is_drop)
 		## 如果有受击音效并且触发受击音效
