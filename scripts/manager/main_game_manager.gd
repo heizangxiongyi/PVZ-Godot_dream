@@ -50,6 +50,8 @@ class_name MainGameManager
 @onready var weather_station: Node2D = $CanvasLayerCardSlot/WeatherStation
 ## 左侧花园道具栏（水壶/肥料/杀虫剂/叶绿素），只有前院/后院那几张关卡场景才有
 @onready var garden_tools_ui: CanvasLayer = get_node_or_null(^"GardenToolsUI")
+## 右上角菜单按钮（失败时整块战斗 UI 都要收起来，它也算）
+@onready var menu_button: Control = get_node_or_null(^"CanvasLayerUI/All_UI/MainGameMenuButton")
 
 ## 阳光收集位置,出战卡槽时更新
 var marker_2d_sun_target: Marker2D
@@ -1789,7 +1791,9 @@ func on_zombie_go_home(zombie:Zombie000Base):
 
 	main_game_progress = E_MainGameProgress.GAME_OVER
 	card_slot_root.visible = false
-	## 失败时把战斗 UI 收干净（对齐原版：卡槽、道具栏、天气时钟全消失）
+	## 失败时把战斗 UI 收干净（对齐原版：卡槽、菜单、道具栏、天气时钟全消失）
+	if is_instance_valid(menu_button):
+		menu_button.visible = false
 	if is_instance_valid(garden_tools_ui):
 		garden_tools_ui.visible = false
 	if is_instance_valid(weather_station):
@@ -1815,26 +1819,19 @@ func on_zombie_go_home(zombie:Zombie000Base):
 	SoundManager.play_other_SFX("scream")
 	ui_remind_word.zombie_won_word_appear()
 
-	## 对齐原版：红字出来停 3 秒，自动弹 GAME OVER 结算框（重新开始 / 返回主菜单），
-	## 不用玩家自己点右上角菜单摸出去
+	## 对齐原版：红字出来停 3 秒，自动弹结算框，不用玩家自己点右上角菜单摸出去
 	await get_tree().create_timer(3.0, true).timeout
-	## 这 3 秒里玩家可能已经点菜单退出关卡了，节点没了就别再往下走
+	## 这 3 秒里节点可能已经没了，别再往下走
 	if not is_inside_tree():
 		return
-	var choice: StringName = await Global.show_damage_stats_panel([
-		Global.DAMAGE_STATS_OPTION_RESTART,
-		Global.DAMAGE_STATS_OPTION_MAIN_MENU,
-	])
-	if choice == Global.DAMAGE_STATS_OPTION_BUSY \
-	or choice == Global.DAMAGE_STATS_OPTION_NO_DATA \
-	or not is_inside_tree():
+	## 只给一个「关闭」：功能就是原来的「返回主菜单」，点了回选关界面
+	var choice: StringName = await Global.show_damage_stats_panel()
+	if choice == Global.DAMAGE_STATS_OPTION_BUSY or not is_inside_tree():
 		return
-	if choice == Global.DAMAGE_STATS_OPTION_RESTART:
-		Global.main_game.re_main_game()
-		Global.end_tree_pause_clear_all_pause_factors()
-		Global.time_scale = 1.0
-		Engine.time_scale = Global.time_scale
-		get_tree().reload_current_scene()
+	if choice == Global.DAMAGE_STATS_OPTION_NO_DATA:
+		## 本关零伤害、面板没弹 → 菜单按钮得放回来，否则玩家没路可走
+		if is_instance_valid(menu_button):
+			menu_button.visible = true
 		return
 	Global.end_tree_pause_clear_all_pause_factors()
 	Global.time_scale = 1.0
