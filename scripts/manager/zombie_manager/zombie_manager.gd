@@ -367,7 +367,8 @@ func jalapeno_bomb_lane_zombie(lane:int):
 			var zombie:Zombie000Base = all_zombies_2d[lane][i]
 			## 辣椒是火属性：先烘干湿身、解掉冰，再挂灼烧，最后才炸
 			zombie.be_burn(3.0)
-			zombie.be_bomb(1800, true)
+			## 飘字按火系配色（红），只是配色，伤害模式仍是穿透不变
+			zombie.be_bomb(1800, true, Global.E_DamageElement.Fire)
 
 ## 三叶草吹走空中僵尸
 func blover_blow_away_in_sky_zombie(_blover_pos: Vector2 = Vector2.ZERO):

@@ -475,9 +475,10 @@ func get_grap_delay_time() -> float:
 ## 被炸弹炸
 ## 灰烬动画从角色本体摘出来,本体节点free,灰烬动画播放玩后删除
 ## is_cherry_bomb:bool = false ：是否灰烬炸弹(非土豆雷)
-func be_bomb(attack_value:int, is_cherry_bomb:bool = false):
+## element:int ：飘字配色用的伤害元素，默认 Normal（樱桃炸弹/土豆雷等保持不变）
+func be_bomb(attack_value:int, is_cherry_bomb:bool = false, element:int = Global.E_DamageElement.Normal):
 	is_can_death_language = false
-	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false)
+	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false, true, element)
 	## 如果角色死亡
 	if is_death:
 		## 在在灰烬动画条件下
