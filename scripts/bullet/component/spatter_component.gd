@@ -15,6 +15,8 @@ class_name SpatterComponent
 ## 默认 Penetration 保持西瓜等原有行为；火豌豆在场景里改成 0
 @export_enum("Norm", "Penetration", "Real") var attack_mode:int = 1
 ## 可以攻击的敌人状态
+## 伤害元素：只决定飘字颜色（火豌豆/火瓜=Fire，冰瓜=Ice，西瓜=Normal）
+@export var damage_element: Global.E_DamageElement = Global.E_DamageElement.Normal
 @export_flags("1 正常", "2 悬浮", "4 地刺", "8 低矮") var can_attack_plant_status:int = 9
 @export_flags("1 正常", "2 跳跃", "4 水下", "8 空中", "16 地下") var can_attack_zombie_status:int = 1
 
@@ -44,4 +46,4 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
 				attack_enemy(enemy, damage_per_enemy)
 
 func attack_enemy(enemy:Character000Base, damage_per_enemy:int):
-	enemy.be_attacked_bullet(damage_per_enemy, attack_mode, true, false)
+	enemy.be_attacked_bullet(damage_per_enemy, attack_mode, true, false, damage_element)

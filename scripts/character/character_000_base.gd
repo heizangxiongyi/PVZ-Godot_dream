@@ -230,8 +230,9 @@ func character_death_disappear():
 	queue_free()
 
 ## 被子弹攻击
-func be_attacked_bullet(attack_value:int, bullet_mode:Global.AttackMode=Global.AttackMode.Norm, is_drop:bool=true, trigger_be_attack_SFX:=true):
-	hp_component.Hp_loss(attack_value, bullet_mode, is_drop, trigger_be_attack_SFX)
+## [param element] 伤害元素，只决定伤害飘字颜色，不影响结算
+func be_attacked_bullet(attack_value:int, bullet_mode:Global.AttackMode=Global.AttackMode.Norm, is_drop:bool=true, trigger_be_attack_SFX:=true, element:int=Global.E_DamageElement.Normal):
+	hp_component.Hp_loss(attack_value, bullet_mode, is_drop, trigger_be_attack_SFX, true, element)
 	body.body_light()
 
 ## 被锤子攻击(伤害值不生效)
@@ -299,7 +300,7 @@ func _on_ice_decelerate_timer_timeout() -> void:
 func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
 	_remove_burn_status()
 	## 被冰冻掉20血
-	hp_component.Hp_loss(20, Global.AttackMode.Real, true, false)
+	hp_component.Hp_loss(20, Global.AttackMode.Real, true, false, true, Global.E_DamageElement.Ice)
 
 	self.time_ice_end_decelerate = new_time_ice_end_decelerate
 	update_speed_factor(0.0, E_Influence_Speed_Factor.IceFreezeSpeed)

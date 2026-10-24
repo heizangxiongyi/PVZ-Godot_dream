@@ -82,7 +82,7 @@ func _bomb_all_enemy() -> void:
 
 	## 先统一结算伤害，再统一播特效 —— 免得先播特效的僵尸中途被别的效果改位置
 	for zombie in targets:
-		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true)
+		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Electric)
 
 	## 麻痹：和电豌豆同一套（速度因子归 0，不附着元素、不给别人查询）
 	for zombie in targets:

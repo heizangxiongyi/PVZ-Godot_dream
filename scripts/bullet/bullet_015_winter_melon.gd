@@ -7,6 +7,8 @@ class_name Bullet015WinterMelon
 
 func _ready() -> void:
 	super()
+	damage_element = Global.E_DamageElement.Ice
+	spatter_component.damage_element = damage_element
 	spatter_component.time_be_decelerated = time_be_decelerated
 
 ## 攻击一次

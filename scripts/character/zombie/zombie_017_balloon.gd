@@ -66,7 +66,7 @@ func be_blow_away():
 func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
 	_remove_burn_status()
 	## 被冰冻掉20血
-	hp_component.Hp_loss(20, Global.AttackMode.Real, true, false)
+	hp_component.Hp_loss(20, Global.AttackMode.Real, true, false, true, Global.E_DamageElement.Ice)
 	be_ice_decelerate(time + new_time_ice_end_decelerate)
 
 ## 气球破后等待1.5秒完全稳定，再被水草抓取

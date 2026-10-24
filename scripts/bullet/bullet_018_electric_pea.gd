@@ -23,6 +23,7 @@ const ARC_PAIR_B: Array[String] = ["004", "Body/BulletBody/002"]
 
 func _ready() -> void:
 	super()
+	damage_element = Global.E_DamageElement.Electric
 	_stagger_arc_pairs()
 
 func _stagger_arc_pairs() -> void:

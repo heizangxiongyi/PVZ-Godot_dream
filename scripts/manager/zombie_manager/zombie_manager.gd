@@ -520,7 +520,7 @@ func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: flo
 			continue
 		var zombie_center := zombie.global_position + CENTER_OFFSET
 		if zombie_center.distance_to(center) <= AOE_RADIUS:
-			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false)
+			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Electric)
 			zombie.be_paralyze(paralyze_time)
 			hit_zombies.append(zombie)
 	return hit_zombies
@@ -549,7 +549,7 @@ func electric_detonate_burn(zombie: Zombie000Base, play_sound: bool = true) -> v
 		## 用 Norm 而不是 Penetration：Penetration 分支在扣完二类防具（铁网门就是
 		## armor2=1100）后没有把 attack_value 归零，会同一发同时扣门和本体，
 		## 打门板僵尸两三下就能隔着门炸死。Norm 会先把伤害停在防具上
-		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Norm, true, false)
+		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Fire)
 	## 火苗被消耗掉
 	zombie.cancel_burn()
 	## 播放博士机甲爆炸特效

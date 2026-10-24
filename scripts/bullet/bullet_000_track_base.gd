@@ -79,10 +79,10 @@ func _attack_zombie(zombie: Zombie000Base):
 	if zombie.zombie_type == Global.ZombieType.Z007ScreenDoor or zombie.zombie_type == Global.ZombieType.Z022Ladder:
 		if has_passed_screendoor:
 			## 穿过了蓝色矩形 → 从前方打来 → Norm伤害先打防具
-			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, trigger_be_attack_sfx)
+			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, trigger_be_attack_sfx, damage_element)
 		else:
 			## 没穿过蓝色矩形 → 从后方打来 → Real伤害直接打本体
-			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Real, true, trigger_be_attack_sfx)
+			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Real, true, trigger_be_attack_sfx, damage_element)
 	else:
 		## 其他僵尸保持原逻辑
-		zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx)
+		zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx, damage_element)

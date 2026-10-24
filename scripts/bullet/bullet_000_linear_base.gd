@@ -7,10 +7,10 @@ func _attack_zombie(zombie:Zombie000Base):
 	## 从后面攻击僵尸的子弹，正常伤害类型子弹攻击类型修改为真实
 	if direction.x < 0 and bullet_mode == Global.AttackMode.Norm:
 		## 攻击敌人
-		zombie.be_attacked_bullet(attack_value, Global.AttackMode.Real, true, trigger_be_attack_sfx)
+		zombie.be_attacked_bullet(attack_value, Global.AttackMode.Real, true, trigger_be_attack_sfx, damage_element)
 	else:
 		## 攻击敌人
-		zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx)
+		zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx, damage_element)
 
 
 func _physics_process(delta: float) -> void:

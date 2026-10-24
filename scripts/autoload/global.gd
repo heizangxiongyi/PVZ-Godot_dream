@@ -426,6 +426,81 @@ var display_zombie_HP_label := false:
 ## 血量显示改变信号
 signal signal_change_display_zombie_HP_label(value:bool)
 
+## ── 伤害数字飘字（伤害量化显化）───────────────
+## 伤害元素：**只用来决定飘字颜色**，不参与任何伤害/元素反应的结算。
+## 由伤害来源在调用受击接口时显式传入，默认 Normal（米白字）。
+enum E_DamageElement {
+	Normal = 0,
+	Fire,		## 火系：红
+	Ice,		## 冰系：蓝
+	Water,		## 水系：青绿
+	Electric,	## 电系：橙黄
+}
+## 受击时在僵尸身上弹出一个数字（真实扣血值，含护甲分摊）
+var is_show_damage_number := true
+## 飘字相对受击点再往上抬多少（僵尸原点在脚底，抬到身体中部）
+const DAMAGE_NUMBER_Y_OFFSET := -70.0
+## 同一受击点短时间连出好几个数字时（电豌豆+电火引爆、连击溅射等），
+## 后来的那个整体往下错开这么多像素，让两个数字上下分开而不是叠成一坨。
+## 28px 字号 + 8px 描边，单行字高约 36px，取 40 留一点缝。
+const DAMAGE_NUMBER_STACK_GAP := 40.0
+## 只有在这个时间窗内生成的飘字才参与错开计算（窗口外前一个已经飘远/淡出了）
+const DAMAGE_NUMBER_STACK_WINDOW := 0.30
+## 屏幕坐标距离在这个范围内算「同一个受击点」
+const DAMAGE_NUMBER_STACK_RADIUS := 34.0
+## 最多往下错几层，防止极端情况下一串数字排到屏幕外
+const DAMAGE_NUMBER_STACK_MAX_LEVEL := 2
+var _damage_number_scene: PackedScene
+## 最近生成的飘字记录：[{ pos: Vector2(受击点屏幕坐标), time: int(毫秒) }]
+var _recent_damage_number_spots: Array[Dictionary] = []
+
+## 生成一个伤害数字
+## [param world_pos] 受击者世界坐标
+## [param value] 本次实际扣掉的血量
+## [param element] 伤害元素，决定飘字配色
+func spawn_damage_number(world_pos: Vector2, value: int, element: int = E_DamageElement.Normal) -> void:
+	if not is_show_damage_number or value <= 0:
+		return
+	if not is_instance_valid(main_game):
+		return
+	var effect_layer := main_game.get_node_or_null(^"CanvasLayerEffect")
+	if effect_layer == null:
+		return
+	if _damage_number_scene == null:
+		_damage_number_scene = load("res://scenes/fx/damage_number.tscn") as PackedScene
+	if _damage_number_scene == null:
+		return
+	var number_node := _damage_number_scene.instantiate() as DamageNumber
+	if number_node == null:
+		return
+	effect_layer.add_child(number_node)
+	## CanvasLayerEffect 不跟随视口，绘制坐标是屏幕坐标 → 用 canvas_transform 把世界坐标转过去
+	var screen_pos: Vector2 = main_game.get_viewport().get_canvas_transform() * (world_pos + Vector2(0.0, DAMAGE_NUMBER_Y_OFFSET))
+	## 同一个受击点短时间内连出多个数字（例如电豌豆 30 + 电火引爆 100），往下错开避免重叠
+	var base_pos := screen_pos
+	var stack_level := _damage_number_stack_level(base_pos)
+	screen_pos.y += float(stack_level) * DAMAGE_NUMBER_STACK_GAP
+	number_node.setup(value, screen_pos, element)
+	## 记录的是「未错开」的受击点，后续飘字靠它判断是不是同一个点
+	_recent_damage_number_spots.append({"pos": base_pos, "time": Time.get_ticks_msec()})
+
+
+## 本次飘字应该往下错开几层：统计时间窗内落在同一受击点的历史飘字数量
+func _damage_number_stack_level(base_pos: Vector2) -> int:
+	var now_ms := Time.get_ticks_msec()
+	var window_ms := int(DAMAGE_NUMBER_STACK_WINDOW * 1000.0)
+	var level := 0
+	## 倒序清理过期的，顺便数一下同点的
+	for i in range(_recent_damage_number_spots.size() - 1, -1, -1):
+		var entry: Dictionary = _recent_damage_number_spots[i]
+		if now_ms - int(entry["time"]) > window_ms:
+			_recent_damage_number_spots.remove_at(i)
+			continue
+		var spot: Vector2 = entry["pos"]
+		if spot.distance_to(base_pos) <= DAMAGE_NUMBER_STACK_RADIUS:
+			level += 1
+	return mini(level, DAMAGE_NUMBER_STACK_MAX_LEVEL)
+
 var card_slot_top_mouse_focus := false:
 	set(value):
 		card_slot_top_mouse_focus = value

@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/other_effect/damage_number.gd" id="1_dn"]
+[ext_resource type="FontFile" uid="uid://dqb8lum530s2f" path="res://assets/fonts/方正少儿_GBK.ttf" id="2_font"]
+
+[node name="DamageNumber" type="Node2D"]
+script = ExtResource("1_dn")
+
+[node name="Label" type="Label" parent="."]
+offset_left = -70.0
+offset_top = -30.0
+offset_right = 70.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.980392, 0.858824, 1)
+theme_override_colors/font_outline_color = Color(0.129412, 0.0588235, 0.0313726, 1)
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+text = "20"
+horizontal_alignment = 1
+vertical_alignment = 1

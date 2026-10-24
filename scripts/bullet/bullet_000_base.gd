@@ -47,6 +47,8 @@ var lane :int = -1
 ## 可以攻击的敌人状态
 @export_flags("1 正常", "2 悬浮", "4 地刺", "8 低矮植物") var can_attack_plant_status:int = 1
 @export_flags("1 正常", "2 跳跃", "4 水下", "8 空中", "16 地下") var can_attack_zombie_status:int = 1
+## 伤害元素：只决定伤害飘字的颜色，不影响任何伤害数值/元素反应
+@export var damage_element: Global.E_DamageElement = Global.E_DamageElement.Normal
 
 @export_group("子弹升级相关")
 ## 是否可以升级子弹
@@ -143,14 +145,14 @@ func _attack_enemy(enemy:Character000Base):
 ## 对僵尸敌人造成伤害,直线类子弹重写
 func _attack_zombie(zombie:Zombie000Base):
 	## 攻击敌人
-	zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx)
+	zombie.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx, damage_element)
 
 
 ## 对植物敌人造成伤害
 func _attack_plant(plant:Plant000Base):
 	plant = get_first_be_hit_plant_in_cell(plant)
 	## 攻击敌人
-	plant.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx)
+	plant.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx, damage_element)
 
 
 ## 直线子弹先对壳类进行攻击

@@ -194,6 +194,6 @@ func _hit_zombies_in_cell() -> void:
 			continue
 		done.append(zombie)
 		## 和豌豆一样的结算路径，不走 be_bomb（那条会变成灰烬）
-		zombie.be_attacked_bullet(damage, Global.AttackMode.Norm, true, true)
+		zombie.be_attacked_bullet(damage, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Water)
 		if is_instance_valid(zombie) and not zombie.is_death:
 			zombie.be_wet(wet_time)

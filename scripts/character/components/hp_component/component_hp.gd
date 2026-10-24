@@ -65,8 +65,9 @@ func get_all_hp():
 ## trigger_be_attack_SFX:=true:是否触发受击音效
 ## [is_drop_on_death:bool] 死亡时是否有掉落
 ## [is_drop_2:bool] 是否有掉落额外条件
+## [element:int] 伤害元素（只有僵尸会用它给飘字上色，植物忽略）
 ## return bool: 返回是否死亡
-func Hp_loss(attack_value:int, _bullet_mode:Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true):
+func Hp_loss(attack_value:int, _bullet_mode:Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, _element:int=Global.E_DamageElement.Normal):
 	curr_hp -= attack_value
 	var is_drop = not (owner.is_death and not is_drop_on_death) and is_drop_2
 	signal_hp_loss.emit(curr_hp, is_drop)

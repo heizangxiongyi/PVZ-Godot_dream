@@ -13,6 +13,8 @@ const FIRE_PEA_SFX := preload("res://assets/audio/SFX/bullet/firepea.ogg")
 
 func _ready() -> void:
 	super()
+	damage_element = Global.E_DamageElement.Fire
+	spatter_component.damage_element = damage_element
 	anim_lib.play(&"ALL_ANIMS")
 
 ## 攻击一次

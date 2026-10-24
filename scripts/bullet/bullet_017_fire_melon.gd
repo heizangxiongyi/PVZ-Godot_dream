@@ -6,6 +6,11 @@ class_name Bullet017FireMelon
 ## 灼烧持续时间
 @export var burn_time: float = 3.0
 
+func _ready() -> void:
+	super()
+	damage_element = Global.E_DamageElement.Fire
+	spatter_component.damage_element = damage_element
+
 ## 攻击一次
 func attack_once(enemy:Character000Base):
 	super(enemy)

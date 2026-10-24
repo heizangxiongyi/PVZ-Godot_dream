@@ -31,7 +31,7 @@ func _bomb_all_enemy() -> void:
 
 	for zombie in zombies:
 		## 和豌豆一样按「二类防具 → 一类防具 → 本体」的顺序结算
-		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true)
+		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Water)
 		## 被这一下打死的就别再挂湿身了
 		if is_instance_valid(zombie) and not zombie.is_death:
 			zombie.be_wet(wet_time)
