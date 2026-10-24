@@ -38,9 +38,9 @@ const MARGIN_X := 34.0
 const ROW_HEIGHT := 88.0
 const ROW_GAP := 2.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
-const ROW_CONTENT_INSET_X := 30.0
+const ROW_CONTENT_INSET_X := 35.0
 ## 行分割线左右各内缩，比列表窄一点
-const ROW_LINE_INSET_X := 25.0
+const ROW_LINE_INSET_X := 30.0
 ## 卡面原始尺寸是 50×70，放大 1.2 倍放进 60×84 的位置
 const CARD_BASE_SIZE := Vector2(50.0, 70.0)
 const CARD_SCALE := 1.2
