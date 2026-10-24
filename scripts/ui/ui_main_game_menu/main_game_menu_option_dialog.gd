@@ -69,6 +69,12 @@ func encyclopedia():
 func resume_game():
 	EventBus.push_event("change_is_mouse_visibel_on_hammer", true)
 
+	## 和「返回主菜单」同一套顺序：先收起菜单、解掉菜单暂停，再弹伤害统计，
+	## 玩家点「关闭」后才真正重新开始 —— 统计必须在关卡结束时弹，不能打断流程
+	visible = false
+	Global.end_tree_pause(Global.E_PauseFactor.Menu)
+	await Global.show_damage_stats_panel()
+
 	Global.main_game.re_main_game()
 
 	Global.end_tree_pause_clear_all_pause_factors()
