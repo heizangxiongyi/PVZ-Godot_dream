@@ -1888,8 +1888,8 @@ func throw_to(node:Node2D, target_pos: Vector2, duration: float = 1.0):
 ## 当前关卡完成
 func win_main_game():
 
-	## 关卡结束：奖杯发光动画已经演完，这里先弹伤害统计，玩家点「关闭」后再离开
-	var choice: StringName = await Global.show_damage_stats_panel()
+	## 关卡结束：奖杯发光动画已经演完，这里先弹伤害统计（赢用棕色木框），玩家点「关闭」后再离开
+	var choice: StringName = await Global.show_damage_stats_panel([], Global.E_DamagePanelStyle.WOOD)
 	if choice == Global.DAMAGE_STATS_OPTION_BUSY:
 		return
 

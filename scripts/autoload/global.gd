@@ -643,12 +643,21 @@ func has_damage_stats() -> bool:
 			return true
 	return false
 
+## 面板美术风格（对齐原版图鉴/结算的那两套框）
+##   STONE：灰色石框（原版"输掉"结算）
+##   WOOD ：棕色木框（原版图鉴那种，赢、玩家主动退出时用）
+enum E_DamagePanelStyle {
+	STONE,
+	WOOD,
+}
+
 ## 弹出伤害统计面板，返回玩家点的按钮 key（options 里的一项）
 ## 返回 DAMAGE_STATS_OPTION_BUSY = 已经有面板在显示 / 已经有退出流程在跑，
 ## 调用方必须直接 return，不要再切场景（失败时"自动弹结算"和"点菜单退出"可能同时触发）
 ## 返回 DAMAGE_STATS_OPTION_NO_DATA = 本关零伤害，没弹面板，调用方按自己原流程继续
 ## 注意：每条退出路径都要 await 一下，保证它始终是协程（调用方统一用 await）
-func show_damage_stats_panel(options: Array = [DAMAGE_STATS_OPTION_CLOSE]) -> StringName:
+func show_damage_stats_panel(options: Array = [DAMAGE_STATS_OPTION_CLOSE],
+		style: E_DamagePanelStyle = E_DamagePanelStyle.STONE) -> StringName:
 	if not is_instance_valid(main_game):
 		await get_tree().process_frame
 		return DAMAGE_STATS_OPTION_BUSY
@@ -669,6 +678,7 @@ func show_damage_stats_panel(options: Array = [DAMAGE_STATS_OPTION_CLOSE]) -> St
 		return DAMAGE_STATS_OPTION_CLOSE
 	## 必须在 add_child 之前设置：_ready() 里就要按选项建按钮
 	panel.setup_options(options)
+	panel.setup_style(style)
 	main_game.add_child(panel)
 	_damage_stats_panel = panel
 	var choice: StringName = await panel.chosen
