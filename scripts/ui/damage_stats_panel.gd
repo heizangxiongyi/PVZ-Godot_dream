@@ -58,12 +58,12 @@ const WOOD_LINE_COLOR := Color(0.95, 0.80, 0.55, 0.45)
 const WOOD_BUTTON_COLOR := Color(0.545, 0.290, 0.114)
 const WOOD_BUTTON_EDGE := Color(0.749, 0.478, 0.251)
 const WOOD_BUTTON_TEXT := Color(0.361, 0.902, 0.243)
-## 木框贴图 922×664（原生 369×253 放大 2.5 倍 + 底边拉厚，脚本 scratch/thicken_wood_frame.py）
-## 边距 40/42/42/84：上/左/右粗，下边最粗，关闭按钮坐在下边那条上
+## 木框贴图 922×663（原生 369×251 放大 2.5 倍 + 底边拉厚，脚本 scratch/recrop_wood.py）
+## 边距 40/42/38/87：上/左/右粗，下边最粗，关闭按钮坐在下边那条上
 const WOOD_MARGIN_LEFT := 40.0
 const WOOD_MARGIN_RIGHT := 42.0
-const WOOD_MARGIN_TOP := 42.0
-const WOOD_MARGIN_BOTTOM := 84.0
+const WOOD_MARGIN_TOP := 38.0
+const WOOD_MARGIN_BOTTOM := 87.0
 
 ## 底部按钮
 const BUTTON_MIN_WIDTH := 128.0
