@@ -21,6 +21,8 @@ const PANEL_TEXTURE_PATH := "res://assets/image/ui/ui_main_game_menu/UI_BG/combi
 const PANEL_TEXTURE_WOOD_PATH := "res://assets/image/Almanac/Almanac_PlantWindow.png"
 ## 按钮底（灰紫色小石头按钮）
 const BUTTON_TEXTURE_PATH := "res://assets/image/ui/ui_main_game_menu/UI_BG/button_BG.png"
+## 木框按钮：选卡界面那个棕色按钮（156×42，深棕身 + 亮棕边 + 圆角）
+const BUTTON_WOOD_PATH := "res://assets/image/ui/ui_card/SeedChooser_Button.png"
 
 ## 面板尺寸（UI 按 1066×600 设计分辨率排）
 const PANEL_SIZE := Vector2(866.0, 520.0)
@@ -66,7 +68,8 @@ const WOOD_MARGIN_RIGHT := 55.0
 const WOOD_MARGIN_TOP := 44.0
 const WOOD_MARGIN_BOTTOM := 117.0
 
-## 底部按钮
+## 底部按钮（两种风格的关闭按钮整体上移这么多）
+const BUTTON_LIFT := 12.0
 const BUTTON_MIN_WIDTH := 128.0
 const BUTTON_HEIGHT := 44.0
 const BUTTON_GAP := 24.0
@@ -213,8 +216,9 @@ func _line_color() -> Color:
 ## 按钮顶边：石框摆在下方石座上，木框坐在最粗的下边框正中
 func _button_top() -> float:
 	if _panel_style == Global.E_DamagePanelStyle.WOOD:
-		return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM + (WOOD_MARGIN_BOTTOM - BUTTON_HEIGHT) * 0.5
-	return INTERIOR_BOTTOM + 18.0
+		return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM + (WOOD_MARGIN_BOTTOM - BUTTON_HEIGHT) * 0.5 - BUTTON_LIFT
+	## 石框：按钮在下方石座里垂直居中，别贴着内衬底
+	return INTERIOR_BOTTOM + (STONE_MARGIN_BOTTOM - BUTTON_HEIGHT) * 0.5 - BUTTON_LIFT
 
 
 ## 列表底边：石框再往上退 12px 避开内衬底部自带的暗边（否则最后一行文字压到边框上）；
@@ -241,9 +245,10 @@ func _make_option_button(option: StringName) -> Button:
 		button.add_theme_color_override(&"font_pressed_color", WOOD_BUTTON_TEXT.darkened(0.15))
 		button.add_theme_color_override(&"font_outline_color", Color(0.12, 0.05, 0.02))
 		button.add_theme_constant_override(&"outline_size", 4)
-		button.add_theme_stylebox_override(&"normal", _make_wood_button_stylebox(1.0))
-		button.add_theme_stylebox_override(&"hover", _make_wood_button_stylebox(1.15))
-		button.add_theme_stylebox_override(&"pressed", _make_wood_button_stylebox(0.85))
+		## 贴图本身是 (143,67,27)，和木框底边框几乎同色，不提亮就完全融进背景
+		button.add_theme_stylebox_override(&"normal", _make_wood_button_stylebox(1.32))
+		button.add_theme_stylebox_override(&"hover", _make_wood_button_stylebox(1.5))
+		button.add_theme_stylebox_override(&"pressed", _make_wood_button_stylebox(1.1))
 		button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 		button.pressed.connect(_on_option_pressed.bind(option))
 		return button
@@ -277,13 +282,17 @@ func _make_wood_stylebox() -> StyleBoxTexture:
 	return style
 
 
-## 木框按钮：棕色底 + 亮棕边
-func _make_wood_button_stylebox(brightness: float) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = WOOD_BUTTON_COLOR * brightness
-	style.border_color = WOOD_BUTTON_EDGE * brightness
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
+## 木框按钮：图鉴原版贴图做 9 宫格（左右 4、上下 3 不拉伸，中间纯色随便拉）
+func _make_wood_button_stylebox(brightness: float) -> StyleBoxTexture:
+	var texture := load(BUTTON_WOOD_PATH) as Texture2D
+	var style := StyleBoxTexture.new()
+	style.texture = texture
+	## 四周各留 8px 不拉伸：把圆角和边框整块保住
+	style.set_texture_margin(SIDE_LEFT, 8.0)
+	style.set_texture_margin(SIDE_RIGHT, 8.0)
+	style.set_texture_margin(SIDE_TOP, 8.0)
+	style.set_texture_margin(SIDE_BOTTOM, 8.0)
+	style.modulate_color = Color(brightness, brightness, brightness, 1.0)
 	return style
 
 
