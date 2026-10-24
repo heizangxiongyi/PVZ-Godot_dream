@@ -16,10 +16,7 @@ signal chosen(option: StringName)
 
 const PVZ_THEME_PATH := "res://data/PVZ_theme.tres"
 ## 石框（图鉴/结算用的那种灰色石头边）
-## 原图 combined_result.png 四周有透明边（左19 上11 右11 下4），9 宫格绘制时框会内缩
-## 一圈（866×520 的 rect 只画出 824×488），所以用脚本 scratch/rebuild_stone.py
-## 裁掉透明边后重合成同尺寸同边距的版本，框外沿才贴满 rect
-const PANEL_TEXTURE_PATH := "res://assets/image/ui/ui_main_game_menu/UI_BG/combined_result_panel.png"
+const PANEL_TEXTURE_PATH := "res://assets/image/ui/ui_main_game_menu/UI_BG/combined_result.png"
 ## 棕色木框：图鉴入口那个粗框，从 Almanac_IndexBack.jpg 裁出来的
 const PANEL_TEXTURE_WOOD_PATH := "res://assets/image/Almanac/Almanac_PlantWindow.png"
 ## 按钮底（灰紫色小石头按钮）
@@ -30,11 +27,10 @@ const PANEL_SIZE := Vector2(866.0, 520.0)
 ## 石框贴图 350×280：内部深色衬里实测在 x 50~296、y 45~175，
 ## 下面还有 80px 石座 + 24px 投影。9 宫格切在内衬边界上，
 ## 边框/石座 1:1 不缩放，只有中间的内衬被拉大。
-## 石框贴图 866×520：9 宫格边距与木框完全一致，两种风格外沿/边框厚度对得上
-const STONE_MARGIN_LR := 36.0
-const STONE_MARGIN_RIGHT := 36.0
-const STONE_MARGIN_TOP := 30.0
-const STONE_MARGIN_BOTTOM := 103.0
+const STONE_MARGIN_LR := 50.0
+const STONE_MARGIN_RIGHT := 54.0
+const STONE_MARGIN_TOP := 45.0
+const STONE_MARGIN_BOTTOM := 105.0
 ## 标题贴在石框上沿内侧（不压在边框上）
 const TITLE_TOP := 52.0
 const TITLE_HEIGHT := 50.0
