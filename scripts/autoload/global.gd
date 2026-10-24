@@ -627,6 +627,8 @@ const DAMAGE_STATS_OPTION_MAIN_MENU := &"main_menu"
 const DAMAGE_STATS_OPTION_CLOSE := &"close"
 ## 内部用：已经有一条退出路径在跑，后来者什么都不该做
 const DAMAGE_STATS_OPTION_BUSY := &"busy"
+## 内部用：本关一点伤害都没有，面板没内容可展示，直接跳过
+const DAMAGE_STATS_OPTION_NO_DATA := &"no_data"
 const DAMAGE_STATS_OPTION_TEXTS := {
 	DAMAGE_STATS_OPTION_CONTINUE: "继续",
 	DAMAGE_STATS_OPTION_RESTART: "重新开始",
@@ -634,9 +636,17 @@ const DAMAGE_STATS_OPTION_TEXTS := {
 	DAMAGE_STATS_OPTION_CLOSE: "关闭",
 }
 
+## 本关有没有造成过伤害（面板是空的话就没必要弹）
+func has_damage_stats() -> bool:
+	for value: int in damage_stats.values():
+		if value > 0:
+			return true
+	return false
+
 ## 弹出伤害统计面板，返回玩家点的按钮 key（options 里的一项）
 ## 返回 DAMAGE_STATS_OPTION_BUSY = 已经有面板在显示 / 已经有退出流程在跑，
 ## 调用方必须直接 return，不要再切场景（失败时"自动弹结算"和"点菜单退出"可能同时触发）
+## 返回 DAMAGE_STATS_OPTION_NO_DATA = 本关零伤害，没弹面板，调用方按自己原流程继续
 ## 注意：每条退出路径都要 await 一下，保证它始终是协程（调用方统一用 await）
 func show_damage_stats_panel(options: Array = [DAMAGE_STATS_OPTION_CLOSE]) -> StringName:
 	if not is_instance_valid(main_game):
@@ -645,6 +655,10 @@ func show_damage_stats_panel(options: Array = [DAMAGE_STATS_OPTION_CLOSE]) -> St
 	if is_instance_valid(_damage_stats_panel) or _is_leaving_level:
 		await get_tree().process_frame
 		return DAMAGE_STATS_OPTION_BUSY
+	## 一点伤害都没有：别弹一个空面板糊玩家一脸
+	if not has_damage_stats():
+		await get_tree().process_frame
+		return DAMAGE_STATS_OPTION_NO_DATA
 	var panel_script: Script = load("res://scripts/ui/damage_stats_panel.gd")
 	## 用无类型变量：面板是 CanvasLayer 的子类脚本，静态类型上拿不到 chosen 信号
 	var panel = null

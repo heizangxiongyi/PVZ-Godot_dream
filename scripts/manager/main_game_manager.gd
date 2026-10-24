@@ -1816,7 +1816,9 @@ func on_zombie_go_home(zombie:Zombie000Base):
 		Global.DAMAGE_STATS_OPTION_RESTART,
 		Global.DAMAGE_STATS_OPTION_MAIN_MENU,
 	])
-	if choice == Global.DAMAGE_STATS_OPTION_BUSY or not is_inside_tree():
+	if choice == Global.DAMAGE_STATS_OPTION_BUSY \
+	or choice == Global.DAMAGE_STATS_OPTION_NO_DATA \
+	or not is_inside_tree():
 		return
 	if choice == Global.DAMAGE_STATS_OPTION_RESTART:
 		Global.main_game.re_main_game()
