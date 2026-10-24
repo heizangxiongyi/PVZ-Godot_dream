@@ -44,6 +44,8 @@ const MARGIN_X := 34.0
 ## 行高 / 卡面：列表可视高度 311px，4 行（4×74 + 4 条线×2 + 3 间隙×2 = 310）刚好铺满
 const ROW_HEIGHT := 74.0
 const ROW_GAP := 2.0
+## 内容超出时，底部这么多像素渐隐进内衬色（否则滚动的半行会被内衬底边硬切，像穿帮）
+const BOTTOM_FADE_HEIGHT := 18.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
 const ROW_CONTENT_INSET_X := 35.0
 ## 行分割线左右各内缩，比列表窄一点
@@ -76,6 +78,7 @@ const BUTTON_GAP := 24.0
 
 var _theme: Theme
 var _panel: Control
+var _scroll: ScrollContainer
 var _rows: VBoxContainer
 var _buttons: Array[Button] = []
 ## 要显示哪些按钮，由调用方在 add_child 之前通过 setup_options() 决定
@@ -107,6 +110,47 @@ func _ready() -> void:
 	_fill_rows()
 	_play_appear_anim()
 	SoundManager.setup_ui_main_game_sound(self)
+	_add_bottom_fade_if_overflow()
+
+
+## 内容装不下时，在列表底部盖一层从透明到内衬色的渐变：
+## 否则滚动的半行会被内衬底边硬切，看着像内容溢出到了边框上
+func _add_bottom_fade_if_overflow() -> void:
+	## 等一帧拿到布局后的真实高度
+	await get_tree().process_frame
+	if not is_instance_valid(_scroll) or not is_instance_valid(_rows):
+		return
+	if _rows.size.y <= _scroll.size.y:
+		return
+	var tex := _make_vertical_fade_texture()
+	var fade := TextureRect.new()
+	fade.name = "BottomFade"
+	fade.texture = tex
+	## 颜色靠 modulate 染：白色 RGB 在任何颜色空间都是 1，不会像直接写像素那样算偏
+	fade.modulate = _inner_color()
+	fade.stretch_mode = TextureRect.STRETCH_SCALE
+	## 不加这句 size 会被纹理自身的 64px 高度顶住，渐变会伸到底部边框上
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.position = Vector2(MARGIN_X, _list_bottom() - BOTTOM_FADE_HEIGHT)
+	fade.size = Vector2(PANEL_SIZE.x - MARGIN_X * 2.0, BOTTOM_FADE_HEIGHT)
+	_panel.add_child(fade)
+
+
+## "上透明 → 下不透明"的白色竖向渐变；颜色由调用方 modulate
+func _make_vertical_fade_texture() -> ImageTexture:
+	var height := 64
+	var img := Image.create(1, height, false, Image.FORMAT_RGBA8)
+	for y in range(height):
+		img.set_pixel(0, y, Color(1.0, 1.0, 1.0, float(y) / float(height - 1)))
+	return ImageTexture.create_from_image(img)
+
+
+## 内衬底色（渐隐用它，才融得进去）—— 直接取贴图内衬的 sRGB 值
+func _inner_color() -> Color:
+	if _panel_style == Global.E_DamagePanelStyle.WOOD:
+		return Color8(107, 48, 18)
+	return Color8(34, 36, 52)
 
 
 #region 构建界面
@@ -153,6 +197,7 @@ func _build_ui() -> void:
 
 	## 列表
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.name = "Scroll"
 	scroll.position = Vector2(MARGIN_X, TITLE_TOP + TITLE_HEIGHT + 4.0)
 	scroll.size = Vector2(PANEL_SIZE.x - MARGIN_X * 2.0, _list_bottom() - scroll.position.y)
