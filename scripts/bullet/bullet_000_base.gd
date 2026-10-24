@@ -105,6 +105,12 @@ func get_bullet_paras()->Dictionary[E_InitParasAttr,Variant]:
 
 ## 子弹与敌人碰撞
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
+	## 铁网门/梯子僵尸身前那块蓝色矩形(DebugArea, 组 debug_blue_rect)只是给追踪子弹判断
+	## "从前方还是后方打来"的标记，它和 HurtBoxReal 同在碰撞层 512(子弹 mask 513 都会检测)。
+	## 若在这里也结算伤害，一发子弹会在 DebugArea 和 HurtBoxReal 各打一次：
+	## 大喷菇的孢子是无限穿透(max_attack_num = -1)，只能靠受击框数量兜住，于是伤害翻倍、一次攻击飘 4 个字。
+	if area.name == "DebugArea" or area.is_in_group("debug_blue_rect"):
+		return
 	var enemy:Character000Base = area.owner
 	## TODO:攻击植物子弹
 	if enemy is Plant000Base:

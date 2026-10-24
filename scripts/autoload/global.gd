@@ -455,34 +455,51 @@ var _damage_number_scene: PackedScene
 var _recent_damage_number_spots: Array[Dictionary] = []
 
 ## 生成一个伤害数字
+## 整体法：一次受击只飘一个数字，数值就是这一发的伤害，不拆防具/本体
 ## [param world_pos] 受击者世界坐标
-## [param value] 本次实际扣掉的血量
+## [param value] 这一发打进来的伤害
 ## [param element] 伤害元素，决定飘字配色
 func spawn_damage_number(world_pos: Vector2, value: int, element: int = E_DamageElement.Normal) -> void:
 	if not is_show_damage_number or value <= 0:
 		return
-	if not is_instance_valid(main_game):
-		return
-	var effect_layer := main_game.get_node_or_null(^"CanvasLayerEffect")
+	var effect_layer := _damage_number_layer()
 	if effect_layer == null:
 		return
+	var screen_pos := _damage_number_screen_pos(world_pos)
+	## 同一个受击点短时间内连出多个数字（例如电豌豆 30 + 电火引爆 100），往下错开避免重叠
+	var base_pos := screen_pos
+	screen_pos.y += float(_damage_number_stack_level(base_pos)) * DAMAGE_NUMBER_STACK_GAP
+	_make_damage_number(effect_layer, value, screen_pos, element)
+	## 记录的是「未错开」的受击点，后续飘字靠它判断是不是同一个点
+	_recent_damage_number_spots.append({"pos": base_pos, "time": Time.get_ticks_msec()})
+
+
+## 飘字挂载层（CanvasLayerEffect 不跟随视口）；拿不到返回 null
+func _damage_number_layer() -> Node:
+	if not is_instance_valid(main_game):
+		return null
+	var effect_layer := main_game.get_node_or_null(^"CanvasLayerEffect")
+	if effect_layer == null:
+		return null
 	if _damage_number_scene == null:
 		_damage_number_scene = load("res://scenes/fx/damage_number.tscn") as PackedScene
 	if _damage_number_scene == null:
-		return
+		return null
+	return effect_layer
+
+
+## 世界坐标 → 飘字的屏幕坐标（CanvasLayerEffect 用屏幕坐标绘制）
+func _damage_number_screen_pos(world_pos: Vector2) -> Vector2:
+	return main_game.get_viewport().get_canvas_transform() * (world_pos + Vector2(0.0, DAMAGE_NUMBER_Y_OFFSET))
+
+
+## 实例化并摆好一个飘字节点
+func _make_damage_number(effect_layer: Node, value: int, screen_pos: Vector2, element: int) -> void:
 	var number_node := _damage_number_scene.instantiate() as DamageNumber
 	if number_node == null:
 		return
 	effect_layer.add_child(number_node)
-	## CanvasLayerEffect 不跟随视口，绘制坐标是屏幕坐标 → 用 canvas_transform 把世界坐标转过去
-	var screen_pos: Vector2 = main_game.get_viewport().get_canvas_transform() * (world_pos + Vector2(0.0, DAMAGE_NUMBER_Y_OFFSET))
-	## 同一个受击点短时间内连出多个数字（例如电豌豆 30 + 电火引爆 100），往下错开避免重叠
-	var base_pos := screen_pos
-	var stack_level := _damage_number_stack_level(base_pos)
-	screen_pos.y += float(stack_level) * DAMAGE_NUMBER_STACK_GAP
 	number_node.setup(value, screen_pos, element)
-	## 记录的是「未错开」的受击点，后续飘字靠它判断是不是同一个点
-	_recent_damage_number_spots.append({"pos": base_pos, "time": Time.get_ticks_msec()})
 
 
 ## 本次飘字应该往下错开几层：统计时间窗内落在同一受击点的历史飘字数量

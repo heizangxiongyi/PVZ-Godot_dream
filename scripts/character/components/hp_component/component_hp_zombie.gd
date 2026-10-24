@@ -93,6 +93,11 @@ func get_all_hp():
 ## return bool: 返回是否死亡
 func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal):
 	var ori_hp = get_all_hp()
+	## 伤害量化显化用「这一发打进来的伤害值」。
+	## 整体法：把僵尸和它身上的防具（头戴的铁桶 / 手持的铁网门、梯子、报纸）当成一个整体，
+	## 子弹伤害是多少就飘一个数字，不区分这次是扣在防具上还是本体上。
+	## （下面 match 会把 attack_value 改写成溢出值，所以先存一份原始值）
+	var damage_for_number := attack_value
 	## 掉血标志, 1:本体 2:一类防具 4:二类防具
 	var flag_loss:int = 0
 	match bullet_mode:
@@ -240,9 +245,11 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 
 	## 组件发射掉血信号,僵尸发射僵尸掉血信号给僵尸管理器处理残半刷新
 	signal_zombie_hp_loss.emit(loss_hp)
-	## 伤害量化显化：弹出本次真实扣血值（含护甲分摊、保龄球/锤子的固定伤害）
-	if loss_hp > 0 and is_can_look_hp:
-		Global.spawn_damage_number(owner_character.global_position, loss_hp, element)
+	## 伤害量化显化：整体法 —— 一次受击只飘一个数字，数值就是这一发打进来的伤害。
+	## 头戴防具（路障/铁桶/橄榄球头盔）和手持防具（报纸/铁网门/梯子）一律按整体处理，
+	## 不区分这次扣的是防具还是本体，也就不存在"两列"的问题。
+	if is_can_look_hp and damage_for_number > 0:
+		Global.spawn_damage_number(owner_character.global_position, damage_for_number, element)
 	if flag_loss & 1:
 		signal_hp_loss.emit(curr_hp, is_drop)
 		## 如果有受击音效并且触发受击音效

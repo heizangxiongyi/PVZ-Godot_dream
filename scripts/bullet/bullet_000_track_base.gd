@@ -61,8 +61,10 @@ func set_next_point(delta):
 ## 子弹与敌人碰撞
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 	## 进入蓝色矩形区域时标记穿过铁网门（每颗子弹只触发一次）
-	if area.name == "DebugArea" and not has_passed_screendoor:
-		has_passed_screendoor = true
+	## DebugArea 只是前后方标记，不是受击框，任何情况下都在这里 return，不能拿去结算伤害
+	if area.name == "DebugArea" or area.is_in_group("debug_blue_rect"):
+		if not has_passed_screendoor:
+			has_passed_screendoor = true
 		return
 	## 子弹还有攻击次数
 	if max_attack_num != -1 and curr_attack_num < max_attack_num:
