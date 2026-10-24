@@ -39,8 +39,17 @@ func bomb_once():
 		is_bomb = true
 		_play_bome_sfx()
 		_start_bomb_fx()
+		## 标上伤害来源（关卡结束的伤害统计）：炸弹组件的 owner 就是它所属的植物
+		var prev_source := Global.push_damage_source(_damage_source_key())
 		_bomb_all_enemy()
+		Global.pop_damage_source(prev_source)
 		signal_bomb_once.emit()
+
+## 这次爆炸算哪个植物造成的（寒冰菇/辣椒等走事件的也靠这段上下文归到植物头上）
+func _damage_source_key() -> StringName:
+	if owner is Plant000Base:
+		return Global.make_plant_damage_source((owner as Plant000Base).plant_type)
+	return Global.DAMAGE_SOURCE_OTHER
 
 ## 播放音效
 func _play_bome_sfx():

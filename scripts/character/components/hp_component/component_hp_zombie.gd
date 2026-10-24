@@ -98,6 +98,8 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 	## 子弹伤害是多少就飘一个数字，不区分这次是扣在防具上还是本体上。
 	## （下面 match 会把 attack_value 改写成溢出值，所以先存一份原始值）
 	var damage_for_number := attack_value
+	## 伤害统计记账（关卡结束面板）：记这一发打进来的伤害，和飘字同源
+	Global.record_zombie_damage(damage_for_number)
 	## 掉血标志, 1:本体 2:一类防具 4:二类防具
 	var flag_loss:int = 0
 	match bullet_mode:

@@ -23,7 +23,10 @@ func _attack_once():
 		var enemy:Character000Base = all_enemy_can_be_attacked[i]
 		if enemy is Zombie000Base:
 			var zombie = enemy as Zombie000Base
+			## 标上伤害来源（关卡结束的伤害统计）
+			var prev_source := Global.push_damage_source(Global.make_plant_damage_source(plant_type))
 			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Real, true, true)
+			Global.pop_damage_source(prev_source)
 
 ## 被压扁
 ## [character:Character000Base] 发动攻击的角色

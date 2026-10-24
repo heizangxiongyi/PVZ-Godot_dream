@@ -237,7 +237,10 @@ func be_attacked_bullet(attack_value:int, bullet_mode:Global.AttackMode=Global.A
 
 ## 被锤子攻击(伤害值不生效)
 func be_attacked_hammer(attack_value:int):
+	## 标上伤害来源（关卡结束的伤害统计）
+	var prev_source := Global.push_damage_source(Global.DAMAGE_SOURCE_HAMMER)
 	hp_component.Hp_loss(attack_value, Global.AttackMode.Hammer, true, true)
+	Global.pop_damage_source(prev_source)
 	body.body_light()
 	return is_death
 

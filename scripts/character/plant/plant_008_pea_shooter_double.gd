@@ -68,6 +68,7 @@ func _spawn_big_bullet() -> void:
 	}
 	bullet.init_bullet(bullet_paras)
 	bullets_node.add_child(bullet)
+	bullet.damage_source = Global.make_plant_damage_source(plant_type)
 	## 大豆：2倍大小，10倍伤害
 	bullet.body.scale = Vector2(2, 2)
 	bullet.attack_value = bullet.attack_value * 10

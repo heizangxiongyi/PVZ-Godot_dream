@@ -1493,6 +1493,8 @@ func spawn_debug_zombie_column(zombie_type: Global.ZombieType, is_burn := false)
 
 func _ready() -> void:
 	Global.main_game = self
+	## 新的一关，伤害统计从零开始（关卡结束/退出关卡时弹面板用）
+	Global.reset_damage_stats()
 
 	## 先获取当前关卡参数
 	if Global.game_para != null:
@@ -1841,6 +1843,9 @@ func throw_to(node:Node2D, target_pos: Vector2, duration: float = 1.0):
 
 ## 当前关卡完成
 func win_main_game():
+
+	## 关卡结束：先弹伤害统计，玩家点「关闭」后再回主菜单
+	await Global.show_damage_stats_panel()
 
 	## 游戏暂停因素、游戏速度
 	Global.end_tree_pause_clear_all_pause_factors()

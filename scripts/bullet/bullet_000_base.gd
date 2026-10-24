@@ -49,6 +49,9 @@ var lane :int = -1
 @export_flags("1 正常", "2 跳跃", "4 水下", "8 空中", "16 地下") var can_attack_zombie_status:int = 1
 ## 伤害元素：只决定伤害飘字的颜色，不影响任何伤害数值/元素反应
 @export var damage_element: Global.E_DamageElement = Global.E_DamageElement.Normal
+## 造成伤害的来源（发射这颗子弹的植物），用于关卡结束的伤害统计。
+## 由发射方在生成子弹时写入（Global.make_plant_damage_source），空串记成「其他」
+var damage_source: StringName = &""
 
 @export_group("子弹升级相关")
 ## 是否可以升级子弹
@@ -171,8 +174,11 @@ func attack_once(enemy:Character000Base):
 	curr_attack_num += 1
 	if max_attack_num != -1 and curr_attack_num > max_attack_num:
 		return
+	## 对敌人造成伤害（把来源标进去，溅射/连锁等同步触发的伤害也归到这颗子弹的植物）
+	var prev_source := Global.push_damage_source(damage_source)
 	## 对敌人造成伤害
 	_attack_enemy(enemy)
+	Global.pop_damage_source(prev_source)
 	## 是否有音效
 	if type_bullet_SFX != SoundManagerClass.TypeBulletSFX.Null:
 		SoundManager.play_bullet_attack_SFX(type_bullet_SFX)

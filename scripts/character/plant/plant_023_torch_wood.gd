@@ -35,6 +35,8 @@ func _up_bullet(curr_bullet:Bullet000Base):
 		var new_bullet_up_scenes = Global.get_bullet_scenes(bullet_upgrade_data[curr_bullet.bullet_type])
 		var bullet_up :Bullet000Base = new_bullet_up_scenes.instantiate()
 		bullet_up.init_bullet(curr_bullet.get_bullet_paras())
+		## 升级后的子弹继承原子弹的伤害来源（关卡结束的伤害统计）
+		bullet_up.damage_source = curr_bullet.damage_source
 		curr_bullet_up.append(bullet_up)
 		bullets.add_child(bullet_up)
 		## 继承原子弹的大小和伤害（大豆过火炬变大火球）

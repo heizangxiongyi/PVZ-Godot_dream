@@ -48,6 +48,7 @@ func _create_bullte(await_time:float, i:int=1, change_y_target:bool=false):
 		}
 		bullet.init_bullet(bullet_paras)
 		bullets.add_child(bullet)
+		set_bullet_damage_source(bullet)
 		bullet.change_y(markers_2d_bullet[0].global_position.y + (i-1) * 100)
 	## 没有偏移的为边路补偿子弹
 	else:
@@ -58,6 +59,7 @@ func _create_bullte(await_time:float, i:int=1, change_y_target:bool=false):
 		}
 		bullet.init_bullet(bullet_paras)
 		bullets.add_child(bullet)
+		set_bullet_damage_source(bullet)
 
 	bullet.global_position = markers_2d_bullet[0].global_position
 

@@ -72,7 +72,10 @@ func _eat_zombie():
 	## 如果有僵尸
 	if is_instance_valid(detect_component.enemy_can_be_attacked):
 		var zombie :Zombie000Base = detect_component.enemy_can_be_attacked
+		## 标上伤害来源（关卡结束的伤害统计）
+		var prev_source := Global.push_damage_source(Global.make_plant_damage_source(plant_type))
 		zombie.be_chomper_eat(eat_attack)
+		Global.pop_damage_source(prev_source)
 		chew_timer.start()
 
 		is_chewing = true

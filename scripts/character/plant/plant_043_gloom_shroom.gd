@@ -29,5 +29,8 @@ func attack_once():
 	num_attack = wrapi(num_attack+1, 0, all_bullet_fx_particles.size())
 
 	var all_enemy:Array[Character000Base] = attack_component.detect_component.get_all_enemy_can_be_attacked()
+	## 标上伤害来源（关卡结束的伤害统计）
+	var prev_source := Global.push_damage_source(Global.make_plant_damage_source(plant_type))
 	for enemy in all_enemy:
 		enemy.be_attacked_bullet(20, Global.AttackMode.Penetration)
+	Global.pop_damage_source(prev_source)

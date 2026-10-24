@@ -27,6 +27,7 @@ func _shoot_bullet():
 	}
 	bullet.init_bullet(bullet_paras)
 	bullets.add_child(bullet)
+	set_bullet_damage_source(bullet)
 	play_throw_sfx()
 
 ## 发射子弹2（动画调用）
@@ -42,4 +43,5 @@ func _shoot_bullet_2():
 	}
 	bullet.init_bullet(bullet_paras)
 	bullets.add_child(bullet)
+	set_bullet_damage_source(bullet)
 	play_throw_sfx()

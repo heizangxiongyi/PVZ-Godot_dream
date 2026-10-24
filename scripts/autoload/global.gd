@@ -518,6 +518,124 @@ func _damage_number_stack_level(base_pos: Vector2) -> int:
 			level += 1
 	return mini(level, DAMAGE_NUMBER_STACK_MAX_LEVEL)
 
+## ── 伤害统计（关卡结束 / 退出关卡时弹出的结算面板）───────────────
+## 记账点在 `HpComponentZombie.Hp_loss()`，记的是**这一发打进来的伤害**（和飘字同源），
+## 不区分扣在防具还是本体，所以面板总和 = 玩家看到的数字之和。
+## key 是伤害来源：
+##   `plant_<plant_type>`  由植物造成（子弹/炸弹/近战）
+##   `hammer`              锤子
+##   `other`               没有标注来源的（元素反应、系统伤害等）
+const DAMAGE_SOURCE_HAMMER := &"hammer"
+const DAMAGE_SOURCE_OTHER := &"other"
+## 本次关卡各来源累计伤害 { StringName: int }
+var damage_stats: Dictionary = {}
+## 正在结算的伤害来源：由发起方 push，结算完 pop（子弹/炸弹/锤子等）
+var _damage_source: StringName = &""
+var _damage_stats_panel: CanvasLayer
+
+## 把植物类型转成伤害来源 key
+func make_plant_damage_source(plant_type: int) -> StringName:
+	return StringName("plant_%d" % plant_type)
+
+## 标记接下来这段结算的伤害来源，返回上一个来源（结算完要还原）
+func push_damage_source(source: StringName) -> StringName:
+	var prev := _damage_source
+	_damage_source = source
+	return prev
+
+## 还原伤害来源
+func pop_damage_source(prev: StringName) -> void:
+	_damage_source = prev
+
+## 记一笔僵尸受到的伤害（由 HpComponentZombie.Hp_loss 调用）
+func record_zombie_damage(amount: int) -> void:
+	if amount <= 0:
+		return
+	var source := _damage_source
+	if source == &"":
+		source = DAMAGE_SOURCE_OTHER
+	damage_stats[source] = int(damage_stats.get(source, 0)) + amount
+
+## 清空统计（每次进关卡时调用）
+func reset_damage_stats() -> void:
+	damage_stats.clear()
+	_damage_source = &""
+
+## 来源显示名
+func get_damage_source_name(source: StringName) -> String:
+	match source:
+		DAMAGE_SOURCE_HAMMER:
+			return "锤子"
+		DAMAGE_SOURCE_OTHER:
+			return "其他"
+	var text := String(source)
+	if not text.begins_with("plant_"):
+		return text
+	var plant_type := int(text.trim_prefix("plant_"))
+	return get_plant_display_name(plant_type)
+
+## 植物中文名（取自图鉴数据），查不到退回英文名
+func get_plant_display_name(plant_type: int) -> String:
+	if not PlantInfo.has(plant_type):
+		return "未知植物"
+	var plant_name := str(get_plant_info(plant_type, PlantInfoAttribute.PlantName))
+	## 图鉴数据平时是进图鉴场景才懒加载的，这里要自己补一下（玩家没开过图鉴也能显示中文名）
+	if data_almanac.is_empty():
+		data_almanac = load_json(PathDataAlmanac)
+	if data_almanac.has("Plant") and data_almanac["Plant"].has(plant_name):
+		return str(data_almanac["Plant"][plant_name].get("名字", plant_name))
+	return plant_name
+
+## 来源对应的植物类型，非植物返回 Global.PlantType.Null（面板不给它画卡片）
+func get_damage_source_plant_type(source: StringName) -> int:
+	var text := String(source)
+	if not text.begins_with("plant_"):
+		return PlantType.Null
+	return int(text.trim_prefix("plant_"))
+
+## 按伤害从高到低排好序的统计：[{source, name, value, plant_type}]
+func get_damage_stats_sorted() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for source: StringName in damage_stats.keys():
+		var value := int(damage_stats[source])
+		if value <= 0:
+			continue
+		list.append({
+			"source": source,
+			"name": get_damage_source_name(source),
+			"value": value,
+			"plant_type": get_damage_source_plant_type(source),
+		})
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["value"]) > int(b["value"]))
+	return list
+
+## 伤害数字转人读文本：1 万以下原样，1 万以上按「万 / 亿」缩写
+func format_damage_value(value: int) -> String:
+	if value < 10000:
+		return str(value)
+	if value < 100000000:
+		return "%.2f万" % (float(value) / 10000.0)
+	return "%.2f亿" % (float(value) / 100000000.0)
+
+## 弹出伤害统计面板，等玩家点「关闭」后返回
+## 注意：每条退出路径都要 await 一下，保证它始终是协程（调用方统一用 await）
+func show_damage_stats_panel() -> void:
+	if not is_instance_valid(main_game) or is_instance_valid(_damage_stats_panel):
+		await get_tree().process_frame
+		return
+	var panel_script: Script = load("res://scripts/ui/damage_stats_panel.gd")
+	## 用无类型变量：面板是 CanvasLayer 的子类脚本，静态类型上拿不到 closed 信号
+	var panel = null
+	if panel_script != null:
+		panel = panel_script.new()
+	if panel == null:
+		await get_tree().process_frame
+		return
+	main_game.add_child(panel)
+	_damage_stats_panel = panel
+	await panel.closed
+	_damage_stats_panel = null
+
 var card_slot_top_mouse_focus := false:
 	set(value):
 		card_slot_top_mouse_focus = value
@@ -1650,6 +1768,7 @@ enum E_PauseFactor{
 	GameOver,		## 游戏结束
 	ReChooseCard,	## 重新选卡
 	PauseButton,	## 关卡左下角暂停按钮
+	DamageStats,	## 伤害统计结算面板
 }
 
 var curr_pause_factor: Dictionary = {

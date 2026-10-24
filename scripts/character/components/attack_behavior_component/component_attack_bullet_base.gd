@@ -89,8 +89,16 @@ func _shoot_bullet():
 		var bullet_paras = get_bullet_paras(markers_2d_bullet[i].global_position, detect_component.ray_area_direction[i])
 		#print(bullet_paras)
 		bullet.init_bullet(bullet_paras)
+		set_bullet_damage_source(bullet)
 		bullets.add_child(bullet)
 		play_throw_sfx()
+
+
+## 给新生成的子弹标上伤害来源（关卡结束的伤害统计数据用）
+## 子类自己发射子弹时（三线/裂荚/子弹升级）也要调一下
+func set_bullet_damage_source(bullet: Bullet000Base) -> void:
+	if owner is Plant000Base:
+		bullet.damage_source = Global.make_plant_damage_source((owner as Plant000Base).plant_type)
 
 
 func get_bullet_paras(marker_2d_bullet_glo_pos:Vector2, ray_direction:Vector2) -> Dictionary[Bullet000Base.E_InitParasAttr,Variant]:

@@ -80,6 +80,11 @@ func resume_game():
 ## 返回主菜单
 func return_main_menu():
 	EventBus.push_event("change_is_mouse_visibel_on_hammer", true)
+	## 先把菜单收起来（不然结算面板背后还压着菜单），解掉菜单暂停，
+	## 再弹伤害统计（面板自己负责暂停），玩家点「关闭」后才真正回主菜单
+	visible = false
+	Global.end_tree_pause(Global.E_PauseFactor.Menu)
+	await Global.show_damage_stats_panel()
 	Global.end_tree_pause_clear_all_pause_factors()
 	Global.time_scale = 1.0
 	Engine.time_scale = Global.time_scale

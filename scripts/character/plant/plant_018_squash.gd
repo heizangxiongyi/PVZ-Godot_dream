@@ -42,12 +42,15 @@ func jump_up_start():
 ## 压扁所有范围内可攻击僵尸
 func squash_all_area_zombie():
 	var areas = area_2d_squash_attack.get_overlapping_areas()
+	## 标上伤害来源（关卡结束的伤害统计）
+	var prev_source := Global.push_damage_source(Global.make_plant_damage_source(plant_type))
 	for area in areas:
 		var zombie:Zombie000Base = area.owner
 		## 如果为同一行僵尸
 		if zombie.lane == row_col.x:
 			if zombie.curr_be_attack_status & can_attack_zombie_status:
 				zombie.be_squash()
+	Global.pop_damage_source(prev_source)
 
 ## 跳入水中判断
 func judge_jump_pool():

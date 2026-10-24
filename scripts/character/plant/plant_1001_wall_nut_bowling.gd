@@ -20,3 +20,4 @@ func _launch_bowling():
 		}
 	bullet.init_bullet(bullet_paras)
 	bullets.add_child(bullet)
+	bullet.damage_source = Global.make_plant_damage_source(plant_type)
