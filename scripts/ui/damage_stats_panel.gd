@@ -41,8 +41,8 @@ const TITLE_HEIGHT := 50.0
 ## 内衬底边 y，列表和关闭按钮都在它上面排
 const INTERIOR_BOTTOM := PANEL_SIZE.y - STONE_MARGIN_BOTTOM
 const MARGIN_X := 34.0
-## 行高 / 卡面：列表可视高度 297px，4 行（4×72 + 3×2 间隙 = 294）正好放得下
-const ROW_HEIGHT := 70.0
+## 行高 / 卡面：列表可视高度 311px，4 行（4×74 + 4 条线×2 + 3 间隙×2 = 310）刚好铺满
+const ROW_HEIGHT := 74.0
 const ROW_GAP := 2.0
 ## 行内容（卡面图标 + 文字）整体右移，让卡面不贴内衬左边缘
 const ROW_CONTENT_INSET_X := 35.0
@@ -155,7 +155,7 @@ func _build_ui() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.position = Vector2(MARGIN_X, TITLE_TOP + TITLE_HEIGHT + 4.0)
-	scroll.size = Vector2(PANEL_SIZE.x - MARGIN_X * 2.0, _list_bottom() - (TITLE_TOP + TITLE_HEIGHT + 10.0))
+	scroll.size = Vector2(PANEL_SIZE.x - MARGIN_X * 2.0, _list_bottom() - scroll.position.y)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	_panel.add_child(scroll)
@@ -194,10 +194,8 @@ func _button_top() -> float:
 	return INTERIOR_BOTTOM + 18.0
 
 
-## 列表底边：到下方粗边为止
+## 列表底边：两种风格都直接顶到内衬下沿（下方厚边整块算下边缘，中间不许留空）
 func _list_bottom() -> float:
-	if _panel_style == Global.E_DamagePanelStyle.WOOD:
-		return PANEL_SIZE.y - WOOD_MARGIN_BOTTOM - 8.0
 	return INTERIOR_BOTTOM
 
 
