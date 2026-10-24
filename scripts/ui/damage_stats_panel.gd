@@ -152,7 +152,11 @@ func _build_ui() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.position = Vector2(MARGIN_X, TITLE_TOP + TITLE_HEIGHT + 4.0)
-	scroll.size = Vector2(PANEL_SIZE.x - MARGIN_X * 2.0, _list_bottom() - scroll.position.y)
+	## 木框的滚动条整体往右挪 5px，别压着行内容
+	var scroll_w := PANEL_SIZE.x - MARGIN_X * 2.0
+	if _panel_style == Global.E_DamagePanelStyle.WOOD:
+		scroll_w += 5.0
+	scroll.size = Vector2(scroll_w, _list_bottom() - scroll.position.y)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	_panel.add_child(scroll)
