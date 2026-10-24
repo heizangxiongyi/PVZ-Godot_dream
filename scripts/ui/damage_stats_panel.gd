@@ -7,9 +7,12 @@ extends CanvasLayer
 ## 数据来自 `Global.damage_stats`，记账点是 `HpComponentZombie.Hp_loss()`：
 ## 记的是「这一发打进来的伤害」，和伤害飘字同源，所以总和 = 玩家看到的数字之和。
 ##
-## 用法：`await Global.show_damage_stats_panel()`
+## 用法：
+##   var choice := await Global.show_damage_stats_panel([Global.DAMAGE_STATS_OPTION_RESTART, Global.DAMAGE_STATS_OPTION_MAIN_MENU])
+## 面板自己负责暂停，关掉再解开（调用方不用管暂停状态）
 
-signal closed
+## 玩家点了哪个按钮，参数是选项 key（见 Global.DAMAGE_STATS_OPTION_*）
+signal chosen(option: StringName)
 
 const PVZ_THEME_PATH := "res://data/PVZ_theme.tres"
 ## 石框（图鉴/结算用的那种灰色石头边）
@@ -47,10 +50,25 @@ const COLOR_TEXT_DIM := Color(1.0, 0.93, 0.72)
 const COLOR_AMOUNT := Color(1.0, 0.84, 0.42)
 const COLOR_LINE := Color(0.86, 0.82, 0.70, 0.35)
 
+## 底部按钮
+const BUTTON_MIN_WIDTH := 128.0
+const BUTTON_HEIGHT := 44.0
+const BUTTON_GAP := 24.0
+
 var _theme: Theme
 var _panel: Control
 var _rows: VBoxContainer
-var _close_button: Button
+var _buttons: Array[Button] = []
+## 要显示哪些按钮，由调用方在 add_child 之前通过 setup_options() 决定
+var _options: Array = [Global.DAMAGE_STATS_OPTION_CLOSE]
+
+
+## 设置底部按钮（必须在 add_child 之前调用，_ready() 里就要按它建按钮）
+func setup_options(options: Array) -> void:
+	if options.is_empty():
+		_options = [Global.DAMAGE_STATS_OPTION_CLOSE]
+		return
+	_options = options.duplicate()
 
 
 func _ready() -> void:
@@ -119,28 +137,42 @@ func _build_ui() -> void:
 	_rows.add_theme_constant_override(&"separation", int(ROW_GAP))
 	scroll.add_child(_rows)
 
-	## 关闭按钮：放在下方石座上
-	_close_button = Button.new()
-	_close_button.name = "CloseButton"
-	_close_button.text = "关闭"
-	_close_button.focus_mode = Control.FOCUS_NONE
-	_close_button.position = Vector2(MARGIN_X + 20.0, INTERIOR_BOTTOM + 18.0)
-	_close_button.size = Vector2(128.0, 44.0)
-	_close_button.add_theme_font_size_override(&"font_size", 22)
-	_close_button.add_theme_color_override(&"font_color", Color(0.13, 0.12, 0.16))
-	_close_button.add_theme_color_override(&"font_hover_color", Color(0.05, 0.05, 0.08))
-	_close_button.add_theme_color_override(&"font_pressed_color", Color(0.05, 0.05, 0.08))
+	## 底部按钮：按 _options 生成，整体横向居中摆在石座上
+	var button_row := HBoxContainer.new()
+	button_row.name = "Buttons"
+	button_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	button_row.add_theme_constant_override(&"separation", int(BUTTON_GAP))
+	button_row.position = Vector2(0.0, INTERIOR_BOTTOM + 18.0)
+	button_row.size = Vector2(PANEL_SIZE.x, BUTTON_HEIGHT)
+	_panel.add_child(button_row)
+	for option: StringName in _options:
+		var button := _make_option_button(option)
+		button_row.add_child(button)
+		_buttons.append(button)
+
+
+## 单个底部按钮（灰紫色小石头底）
+func _make_option_button(option: StringName) -> Button:
+	var button := Button.new()
+	button.name = "Button_%s" % String(option)
+	button.text = str(Global.DAMAGE_STATS_OPTION_TEXTS.get(option, String(option)))
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(BUTTON_MIN_WIDTH, BUTTON_HEIGHT)
+	button.add_theme_font_size_override(&"font_size", 22)
+	button.add_theme_color_override(&"font_color", Color(0.13, 0.12, 0.16))
+	button.add_theme_color_override(&"font_hover_color", Color(0.05, 0.05, 0.08))
+	button.add_theme_color_override(&"font_pressed_color", Color(0.05, 0.05, 0.08))
 	var normal := _make_button_stylebox()
 	var hover := _make_button_stylebox()
 	hover.modulate_color = Color(1.12, 1.12, 1.12)
 	var pressed := _make_button_stylebox()
 	pressed.modulate_color = Color(0.86, 0.86, 0.88)
-	_close_button.add_theme_stylebox_override(&"normal", normal)
-	_close_button.add_theme_stylebox_override(&"hover", hover)
-	_close_button.add_theme_stylebox_override(&"pressed", pressed)
-	_close_button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
-	_close_button.pressed.connect(_on_close_pressed)
-	_panel.add_child(_close_button)
+	button.add_theme_stylebox_override(&"normal", normal)
+	button.add_theme_stylebox_override(&"hover", hover)
+	button.add_theme_stylebox_override(&"pressed", pressed)
+	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	button.pressed.connect(_on_option_pressed.bind(option))
+	return button
 
 
 ## 石框：9 宫格拉伸，边框不变形
@@ -321,9 +353,10 @@ func _play_appear_anim() -> void:
 	tween.tween_property(_panel, ^"modulate:a", 1.0, 0.16)
 
 
-func _on_close_pressed() -> void:
-	_close_button.disabled = true
+func _on_option_pressed(option: StringName) -> void:
+	for button: Button in _buttons:
+		button.disabled = true
 	Global.end_tree_pause(Global.E_PauseFactor.DamageStats)
-	closed.emit()
+	chosen.emit(option)
 	queue_free()
 #endregion

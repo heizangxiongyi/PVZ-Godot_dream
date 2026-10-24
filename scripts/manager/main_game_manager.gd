@@ -1806,6 +1806,30 @@ func on_zombie_go_home(zombie:Zombie000Base):
 	SoundManager.play_other_SFX("scream")
 	ui_remind_word.zombie_won_word_appear()
 
+	## 对齐原版：红字出来停 3 秒，自动弹 GAME OVER 结算框（重新开始 / 返回主菜单），
+	## 不用玩家自己点右上角菜单摸出去
+	await get_tree().create_timer(3.0, true).timeout
+	## 这 3 秒里玩家可能已经点菜单退出关卡了，节点没了就别再往下走
+	if not is_inside_tree():
+		return
+	var choice: StringName = await Global.show_damage_stats_panel([
+		Global.DAMAGE_STATS_OPTION_RESTART,
+		Global.DAMAGE_STATS_OPTION_MAIN_MENU,
+	])
+	if choice == Global.DAMAGE_STATS_OPTION_BUSY or not is_inside_tree():
+		return
+	if choice == Global.DAMAGE_STATS_OPTION_RESTART:
+		Global.main_game.re_main_game()
+		Global.end_tree_pause_clear_all_pause_factors()
+		Global.time_scale = 1.0
+		Engine.time_scale = Global.time_scale
+		get_tree().reload_current_scene()
+		return
+	Global.end_tree_pause_clear_all_pause_factors()
+	Global.time_scale = 1.0
+	Engine.time_scale = Global.time_scale
+	get_tree().change_scene_to_file(Global.MainScenesMap.get(game_para.game_mode, Global.MainScenesMap[Global.MainScenes.StartMenu]))
+
 
 #region 奖杯
 ## 创建奖杯
@@ -1850,8 +1874,10 @@ func throw_to(node:Node2D, target_pos: Vector2, duration: float = 1.0):
 ## 当前关卡完成
 func win_main_game():
 
-	## 关卡结束：先弹伤害统计，玩家点「关闭」后再回主菜单
-	await Global.show_damage_stats_panel()
+	## 关卡结束：奖杯发光动画已经演完，这里先弹伤害统计，玩家点「继续」后再离开
+	var choice: StringName = await Global.show_damage_stats_panel([Global.DAMAGE_STATS_OPTION_CONTINUE])
+	if choice == Global.DAMAGE_STATS_OPTION_BUSY:
+		return
 
 	## 游戏暂停因素、游戏速度
 	Global.end_tree_pause_clear_all_pause_factors()

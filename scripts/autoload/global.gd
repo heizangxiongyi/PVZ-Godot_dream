@@ -532,6 +532,8 @@ var damage_stats: Dictionary = {}
 ## 正在结算的伤害来源：由发起方 push，结算完 pop（子弹/炸弹/锤子等）
 var _damage_source: StringName = &""
 var _damage_stats_panel: CanvasLayer
+## 本次关卡已经在"结算 + 离开"流程里了（防止两条退出路径打架）
+var _is_leaving_level := false
 
 ## 把植物类型转成伤害来源 key
 func make_plant_damage_source(plant_type: int) -> StringName:
@@ -560,6 +562,7 @@ func record_zombie_damage(amount: int) -> void:
 func reset_damage_stats() -> void:
 	damage_stats.clear()
 	_damage_source = &""
+	_is_leaving_level = false
 
 ## 来源显示名
 func get_damage_source_name(source: StringName) -> String:
@@ -617,24 +620,47 @@ func format_damage_value(value: int) -> String:
 		return "%.2f万" % (float(value) / 10000.0)
 	return "%.2f亿" % (float(value) / 100000000.0)
 
-## 弹出伤害统计面板，等玩家点「关闭」后返回
+## 伤害统计面板的按钮选项：调用方传哪几个，玩家点了就把 key 返回给调用方
+const DAMAGE_STATS_OPTION_CONTINUE := &"continue"
+const DAMAGE_STATS_OPTION_RESTART := &"restart"
+const DAMAGE_STATS_OPTION_MAIN_MENU := &"main_menu"
+const DAMAGE_STATS_OPTION_CLOSE := &"close"
+## 内部用：已经有一条退出路径在跑，后来者什么都不该做
+const DAMAGE_STATS_OPTION_BUSY := &"busy"
+const DAMAGE_STATS_OPTION_TEXTS := {
+	DAMAGE_STATS_OPTION_CONTINUE: "继续",
+	DAMAGE_STATS_OPTION_RESTART: "重新开始",
+	DAMAGE_STATS_OPTION_MAIN_MENU: "返回主菜单",
+	DAMAGE_STATS_OPTION_CLOSE: "关闭",
+}
+
+## 弹出伤害统计面板，返回玩家点的按钮 key（options 里的一项）
+## 返回 DAMAGE_STATS_OPTION_BUSY = 已经有面板在显示 / 已经有退出流程在跑，
+## 调用方必须直接 return，不要再切场景（失败时"自动弹结算"和"点菜单退出"可能同时触发）
 ## 注意：每条退出路径都要 await 一下，保证它始终是协程（调用方统一用 await）
-func show_damage_stats_panel() -> void:
-	if not is_instance_valid(main_game) or is_instance_valid(_damage_stats_panel):
+func show_damage_stats_panel(options: Array = [DAMAGE_STATS_OPTION_CLOSE]) -> StringName:
+	if not is_instance_valid(main_game):
 		await get_tree().process_frame
-		return
+		return DAMAGE_STATS_OPTION_BUSY
+	if is_instance_valid(_damage_stats_panel) or _is_leaving_level:
+		await get_tree().process_frame
+		return DAMAGE_STATS_OPTION_BUSY
 	var panel_script: Script = load("res://scripts/ui/damage_stats_panel.gd")
-	## 用无类型变量：面板是 CanvasLayer 的子类脚本，静态类型上拿不到 closed 信号
+	## 用无类型变量：面板是 CanvasLayer 的子类脚本，静态类型上拿不到 chosen 信号
 	var panel = null
 	if panel_script != null:
 		panel = panel_script.new()
 	if panel == null:
 		await get_tree().process_frame
-		return
+		return DAMAGE_STATS_OPTION_CLOSE
+	## 必须在 add_child 之前设置：_ready() 里就要按选项建按钮
+	panel.setup_options(options)
 	main_game.add_child(panel)
 	_damage_stats_panel = panel
-	await panel.closed
+	var choice: StringName = await panel.chosen
 	_damage_stats_panel = null
+	_is_leaving_level = true
+	return choice
 
 var card_slot_top_mouse_focus := false:
 	set(value):
