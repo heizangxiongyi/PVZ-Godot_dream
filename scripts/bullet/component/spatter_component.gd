@@ -28,6 +28,9 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
 		var enemy:Character000Base = area.owner
 		if direct_hit_enemy == enemy:
 			continue
+		## 已死亡的角色不再被溅射（尸体还在场上时跳过）
+		if enemy.is_death:
+			continue
 		## 如果不是可攻击状态敌人 植物
 		if enemy is Plant000Base and not enemy.curr_be_attack_status & can_attack_plant_status:
 			continue
