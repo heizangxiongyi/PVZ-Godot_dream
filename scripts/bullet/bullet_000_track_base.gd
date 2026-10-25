@@ -47,6 +47,15 @@ func _physics_process(delta: float) -> void:
 	body.look_at(next_point)
 	global_position = global_position.move_toward(next_point, speed * delta)
 
+	## 每帧主动检测：子弹到达目标点附近直接攻击（防止高速移动跳过碰撞框导致卡住）
+	if is_instance_valid(target_enemy) and not target_enemy.is_death:
+		var dist = global_position.distance_to(target_enemy.hurt_box_component.global_position + target_pos_correct)
+		if dist < 10.0:
+			if max_attack_num != -1 and curr_attack_num < max_attack_num:
+				attack_once(target_enemy)
+			elif max_attack_num == -1:
+				attack_once(target_enemy)
+
 func set_next_point(delta):
 	current_time += delta
 	var distance = global_position.distance_to(target_enemy.hurt_box_component.global_position + target_pos_correct)
@@ -63,7 +72,8 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 	## 进入蓝色矩形区域时标记穿过铁网门（每颗子弹只触发一次）
 	## DebugArea 只是前后方标记，不是受击框，任何情况下都在这里 return，不能拿去结算伤害
 	if area.name == "DebugArea" or area.is_in_group("debug_blue_rect"):
-		if not has_passed_screendoor:
+		## 只有目标僵尸的蓝色矩形才算数，别的僵尸的不算
+		if area.owner == target_enemy and not has_passed_screendoor:
 			has_passed_screendoor = true
 		return
 	## 子弹还有攻击次数
