@@ -101,7 +101,7 @@ const BADGE_FRAME_TEXTURE := preload("res://assets/image/ui/ui_card/SeedChooser_
 const BADGE_FRAME_Z_INDEX := 1
 ## 阳光消耗不在这里写常量：条带上的数字直接取 EVOLVE_MAP 里的 *_cost，
 ## 保证「看到的价」和「实际扣的价」永远一致（以前是两处写死的常量，改一处容易漏另一处）
-##   辣椒 125 / 寒冰菇 75 / 琼浆玉露 50（= 这几株被展示植物自己的阳光价）
+##   辣椒 125 / 寒冰菇 75 / 琼浆玉露 25（= 这几株被展示植物自己的阳光价）
 
 ## 是否隐藏植物自带的落地阴影（相框里不需要"站在地上"的感觉）
 const BADGE_PLANT_HIDE_SHADOW := true
@@ -480,7 +480,7 @@ const EVOLVE_MAP := {
 		"water": Global.PlantType.P062WaterPea,
 		"fire_cost": 125,
 		"ice_cost": 75,
-		"water_cost": 50,
+		"water_cost": 25,
 	},
 	Global.PlantType.P040MelonPult: {
 		"fire": Global.PlantType.P061FireMelonPult,

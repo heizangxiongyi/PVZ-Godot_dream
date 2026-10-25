@@ -60,6 +60,8 @@ var num_frame := 0
 ## 字幕剩余血量：本体270的僵尸初始为真实总血量-70，其他僵尸=真实总血量
 ## 所有植物打它的飘字都从这里扣，扣完不再显示
 var damage_number_remaining: int = 0
+## 本体字幕池：只算本体血量，穿透/抛射打本体时用，最后一击飘剩余
+var damage_number_remaining_body: int = 0
 
 signal signal_hp_armor1_loss(curr_hp_armor1:int, curr_hp:int, is_no_drop:bool)
 signal signal_hp_armor2_loss(curr_hp_armor2:int, curr_hp:int, is_no_drop:bool)
@@ -76,9 +78,14 @@ func _ready() -> void:
 	super()
 	self.curr_hp_armor1 = max_hp_armor1
 	self.curr_hp_armor2 = max_hp_armor2
-	## 字幕总量：本体270的僵尸在真实总血量(本体+防具)基础上减70，其他僵尸=真实总血量
+	## 总血量池：本体+防具-70（所有僵尸都用）
 	var total_hp := max_hp + max_hp_armor1 + max_hp_armor2
 	damage_number_remaining = total_hp - 70 if max_hp == 270 else total_hp
+	## 本体池：只给手持防具（二类防具>0：铁门/报纸/梯子）用，打本体时最后一击飘剩余
+	if max_hp_armor2 > 0:
+		damage_number_remaining_body = max_hp - 70 if max_hp == 270 else max_hp
+	else:
+		damage_number_remaining_body = 0
 
 func _physics_process(delta: float) -> void:
 	if owner_character.is_death and curr_hp != 0:
@@ -100,6 +107,8 @@ func get_all_hp():
 ## return bool: 返回是否死亡
 func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal):
 	var ori_hp = get_all_hp()
+	## 打之前的本体血量（用于判断这发是否打了本体）
+	var ori_curr_hp = curr_hp
 	## 这一发打进来的原始攻击力（下面 match 会改写成溢出值，所以先存一份）
 	var attack_original := attack_value
 	## 掉血标志, 1:本体 2:一类防具 4:二类防具
@@ -251,9 +260,18 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 	signal_zombie_hp_loss.emit(loss_hp)
 	## 穿透类去重：取实际扣血和攻击力的较小值，防止一发扣两处飘双倍
 	var shown_damage: int = mini(int(loss_hp), attack_original)
-	## 字幕池：每发伤害从字幕剩余扣，伤害溢出时只飘剩余，扣完不再显示
-	var display_damage: int = mini(shown_damage, damage_number_remaining)
-	damage_number_remaining -= display_damage
+	## 本体实际扣血（判断这发是否打了本体）
+	var loss_body: int = ori_curr_hp - curr_hp
+	var display_damage: int
+	if loss_body > 0 and damage_number_remaining_body > 0:
+		## 手持防具僵尸（铁门/报纸/梯子）打了本体：飘字受本体池限制，两个池子都扣
+		display_damage = mini(shown_damage, damage_number_remaining_body)
+		damage_number_remaining_body -= display_damage
+		damage_number_remaining -= display_damage
+	else:
+		## 其他情况（普通僵尸/路障/铁桶等）：飘字受总血量池限制
+		display_damage = mini(shown_damage, damage_number_remaining)
+		damage_number_remaining -= display_damage
 	## 伤害统计记账（关卡结束面板）：与飘字保持一致
 	Global.record_zombie_damage(display_damage)
 	if is_can_look_hp and display_damage > 0:
