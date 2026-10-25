@@ -57,6 +57,10 @@ var curr_hp_stage_armor2:= 0
 ## 死亡后每4帧掉一次血
 var num_frame := 0
 
+## 字幕剩余血量：本体270的僵尸初始为真实总血量-70，其他僵尸=真实总血量
+## 所有植物打它的飘字都从这里扣，扣完不再显示
+var damage_number_remaining: int = 0
+
 signal signal_hp_armor1_loss(curr_hp_armor1:int, curr_hp:int, is_no_drop:bool)
 signal signal_hp_armor2_loss(curr_hp_armor2:int, curr_hp:int, is_no_drop:bool)
 
@@ -72,6 +76,9 @@ func _ready() -> void:
 	super()
 	self.curr_hp_armor1 = max_hp_armor1
 	self.curr_hp_armor2 = max_hp_armor2
+	## 字幕总量：本体270的僵尸在真实总血量(本体+防具)基础上减70，其他僵尸=真实总血量
+	var total_hp := max_hp + max_hp_armor1 + max_hp_armor2
+	damage_number_remaining = total_hp - 70 if max_hp == 270 else total_hp
 
 func _physics_process(delta: float) -> void:
 	if owner_character.is_death and curr_hp != 0:
@@ -242,22 +249,13 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 
 	## 组件发射掉血信号,僵尸发射僵尸掉血信号给僵尸管理器处理残半刷新
 	signal_zombie_hp_loss.emit(loss_hp)
-	## 飘字/记账用的数：取「实际扣掉的血量」和「这一发的攻击力」里较小的那个。
-	## - 用 loss_hp：最后一击僵尸只剩一点血时显示真实扣血，不虚高
-	## - 用 mini 卡住 attack_original：穿透类同时扣门+本体时不会飘双倍
-	##   （Penetration 分支没把 attack_value 归零，一发会扣两处，实扣可能是两倍）
+	## 穿透类去重：取实际扣血和攻击力的较小值，防止一发扣两处飘双倍
 	var shown_damage: int = mini(int(loss_hp), attack_original)
-	## 飘字显示值：默认 = shown_damage
-	var display_damage := shown_damage
-	## 一次性植物（樱桃炸弹/土豆雷/毁灭菇等）一击秒杀本体 270 的普通僵尸时，飘字减 70：
-	## 只改显示数字，真实扣血和结算面板记账都不受影响
-	if flag_loss & 1 and curr_hp <= 0 and attack_original >= ori_hp and max_hp == 270:
-		display_damage = maxi(1, shown_damage - 70)
-	## 伤害统计记账（关卡结束面板）：与飘字保持一致，使用 display_damage（含减70）
+	## 字幕池：每发伤害从字幕剩余扣，伤害溢出时只飘剩余，扣完不再显示
+	var display_damage: int = mini(shown_damage, damage_number_remaining)
+	damage_number_remaining -= display_damage
+	## 伤害统计记账（关卡结束面板）：与飘字保持一致
 	Global.record_zombie_damage(display_damage)
-	## 伤害量化显化：整体法 —— 一次受击只飘一个数字。
-	## 头戴防具（路障/铁桶/橄榄球头盔）和手持防具（报纸/铁网门/梯子）一律按整体处理，
-	## 不区分这次扣的是防具还是本体。
 	if is_can_look_hp and display_damage > 0:
 		Global.spawn_damage_number(owner_character.global_position, display_damage, element)
 	if flag_loss & 1:
