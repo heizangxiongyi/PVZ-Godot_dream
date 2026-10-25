@@ -35,7 +35,9 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
 		if enemy is Zombie000Base and not enemy.curr_be_attack_status & can_attack_zombie_status:
 			continue
 
-		all_splatter_enemy.append(enemy)
+		## 同一个僵尸可能有多个 Area2D（身体+手持防具），去重防止溅射两次
+		if not all_splatter_enemy.has(enemy):
+			all_splatter_enemy.append(enemy)
 	if all_splatter_enemy.is_empty():
 		return
 	else:

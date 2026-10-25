@@ -253,8 +253,8 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 	## 只改显示数字，真实扣血和结算面板记账都不受影响
 	if flag_loss & 1 and curr_hp <= 0 and attack_original >= ori_hp and max_hp == 270:
 		display_damage = maxi(1, shown_damage - 70)
-	## 伤害统计记账（关卡结束面板）：用真实值，不参与减 70
-	Global.record_zombie_damage(shown_damage)
+	## 伤害统计记账（关卡结束面板）：与飘字保持一致，使用 display_damage（含减70）
+	Global.record_zombie_damage(display_damage)
 	## 伤害量化显化：整体法 —— 一次受击只飘一个数字。
 	## 头戴防具（路障/铁桶/橄榄球头盔）和手持防具（报纸/铁网门/梯子）一律按整体处理，
 	## 不区分这次扣的是防具还是本体。
