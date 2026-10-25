@@ -44,8 +44,8 @@ const COLOR_AMOUNT := Color(0.50, 0.20, 0.06)
 const COLOR_LINE := Color(0.10, 0.08, 0.05)
 
 ## 底部按钮
-const BUTTON_MIN_WIDTH := 111.0
-const BUTTON_HEIGHT := 26.0
+const BUTTON_MIN_WIDTH := 180.0
+const BUTTON_HEIGHT := 30.0
 const BUTTON_GAP := 24.0
 
 var _theme: Theme
@@ -144,10 +144,10 @@ func _build_ui() -> void:
 	_rows.add_theme_constant_override(&"separation", int(ROW_GAP))
 	scroll.add_child(_rows)
 
-	## 底部按钮：参考正版放在左下角
+	## 底部按钮：水平居中
 	var button_row := HBoxContainer.new()
 	button_row.name = "Buttons"
-	button_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	button_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	button_row.add_theme_constant_override(&"separation", int(BUTTON_GAP))
 	button_row.position = Vector2(MARGIN_X, LIST_BOTTOM + 6.0)
 	button_row.size = Vector2(PANEL_SIZE.x - MARGIN_X * 2.0, BUTTON_HEIGHT)
@@ -203,6 +203,7 @@ func _make_option_button(option: StringName) -> Button:
 	var button := Button.new()
 	button.name = "Button_%s" % String(option)
 	button.text = str(Global.DAMAGE_STATS_OPTION_TEXTS.get(option, String(option)))
+	button.custom_minimum_size = Vector2(BUTTON_MIN_WIDTH, BUTTON_HEIGHT)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override(&"font_size", 18)
 	button.add_theme_color_override(&"font_color", Color(0.35, 0.20, 0.06))

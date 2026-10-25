@@ -28,9 +28,10 @@ func canvas_layer_effect_once(canvas_layer_effect_type:E_CanvasLayerEffectType, 
 		all_tween[canvas_layer_effect_type].kill()
 
 	all_tween[canvas_layer_effect_type] = create_tween()  # 创建 Tween 实例
-	visible = true
-	all_tween[canvas_layer_effect_type].tween_property(all_panel_effect[canvas_layer_effect_type], "modulate", all_ori_color[canvas_layer_effect_type] + Color(0,0,0,0.3), duration * 0.5)
-	all_tween[canvas_layer_effect_type].tween_property(all_panel_effect[canvas_layer_effect_type], "modulate", all_ori_color[canvas_layer_effect_type], duration * 0.5)
+	var panel := all_panel_effect[canvas_layer_effect_type]
+	panel.visible = true
+	all_tween[canvas_layer_effect_type].tween_property(panel, "modulate", all_ori_color[canvas_layer_effect_type] + Color(0,0,0,0.3), duration * 0.5)
+	all_tween[canvas_layer_effect_type].tween_property(panel, "modulate", all_ori_color[canvas_layer_effect_type], duration * 0.5)
 
 	await all_tween[canvas_layer_effect_type].finished
-	visible = false
+	panel.visible = false
