@@ -49,6 +49,9 @@ static var _water_splash: PackedScene = null
 var damage: int = 40
 var wet_time: float = 8.0
 var can_attack_zombie_status: int = 63
+## 落地伤害归谁（伤害来源 key，由投掷方在生成时写入，通常是玉露自己）。
+## 水球要飞 1.4~1.6 秒才结算，那时投掷方的 push/pop 早退出了，所以自己存一份
+var damage_source: StringName = &""
 ## 目标格子所在行（0~5），由投掷方赋值，用于判断是不是落在水面
 var lane: int = 0
 
@@ -194,6 +197,9 @@ func _hit_zombies_in_cell() -> void:
 			continue
 		done.append(zombie)
 		## 和豌豆一样的结算路径，不走 be_bomb（那条会变成灰烬）
+		## 伤害归抛出水球的那株植物（玉露）
+		var prev_source := Global.push_damage_source(damage_source)
 		zombie.be_attacked_bullet(damage, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Water)
+		Global.pop_damage_source(prev_source)
 		if is_instance_valid(zombie) and not zombie.is_death:
 			zombie.be_wet(wet_time)

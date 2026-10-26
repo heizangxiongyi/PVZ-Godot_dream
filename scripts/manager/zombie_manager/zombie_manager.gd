@@ -446,6 +446,10 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		preload("res://assets/audio/SFX/bullet/splat2.ogg"),
 		preload("res://assets/audio/SFX/bullet/splat3.ogg"),
 	]
+	## 电链的伤害归「放电的那株植物」：入口先把来源记在局部变量里。
+	## 每跳之间要 await 0.2s，等回来时调用方的 push/pop 早就退出了，
+	## 不自己留着，2 跳以后的伤害就只能算「其他」
+	var chain_source := Global.get_current_damage_source()
 	var visited: Array[Character000Base] = [start_enemy]
 	## 命中瞬间被范围电击波及的僵尸算「第 0 跳的参与者」，只压低第 1 跳的优先级
 	for zombie in already_electrified:
@@ -494,7 +498,7 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		## 它们只是下一跳的低优先级候选，外面没人了仍然可以被继续电
 		visited.clear()
 		visited.append(next_zombie)
-		for hit_zombie in electric_aoe_hit(to_pos, attack_value, paralyze_time):
+		for hit_zombie in electric_aoe_hit(to_pos, attack_value, paralyze_time, null, chain_source):
 			if not visited.has(hit_zombie):
 				visited.append(hit_zombie)
 		## 用独立播放器播放，避开防重复池，保证每跳必响
@@ -505,9 +509,14 @@ func conduct_electric_chain(start_enemy: Character000Base, attack_value: int, pa
 		await get_tree().create_timer(CHAIN_DELAY, false).timeout
 
 ## 范围电击：圆心取僵尸肚脐点，只打范围内的湿身僵尸；exclude 用于命中瞬间不重复电目标自己
-func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: float, exclude: Zombie000Base = null) -> Array[Zombie000Base]:
+## damage_source：这一发的伤害归属。电链每跳都隔着 await，那时全局上下文早退了，
+##                 所以由链自己把入口捕获的来源一路传进来；空串则取当前上下文
+func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: float, exclude: Zombie000Base = null, damage_source: StringName = &"") -> Array[Zombie000Base]:
 	const AOE_RADIUS := 35.0
 	const CENTER_OFFSET := Vector2(0, -42)
+	var source := damage_source
+	if source == &"":
+		source = Global.get_current_damage_source()
 	var hit_zombies: Array[Zombie000Base] = []
 	var center := center_pos + CENTER_OFFSET
 	for zombie: Zombie000Base in all_zombies_1d:
@@ -521,7 +530,9 @@ func electric_aoe_hit(center_pos: Vector2, attack_value: int, paralyze_time: flo
 			continue
 		var zombie_center := zombie.global_position + CENTER_OFFSET
 		if zombie_center.distance_to(center) <= AOE_RADIUS:
+			var prev_source := Global.push_damage_source(source)
 			zombie.be_attacked_bullet(attack_value, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Electric)
+			Global.pop_damage_source(prev_source)
 			zombie.be_paralyze(paralyze_time)
 			hit_zombies.append(zombie)
 	return hit_zombies
@@ -550,7 +561,8 @@ func electric_detonate_burn(zombie: Zombie000Base, play_sound: bool = true) -> v
 		## 用 Norm 而不是 Penetration：Penetration 分支在扣完二类防具（铁网门就是
 		## armor2=1100）后没有把 attack_value 归零，会同一发同时扣门和本体，
 		## 打门板僵尸两三下就能隔着门炸死。Norm 会先把伤害停在防具上
-		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Fire)
+		## 飘字用 Orange：火是红的、电是橙黄的，这个爆炸是两者撞出来的，取中间橙
+		target.be_attacked_bullet(DETONATE_DAMAGE, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Orange)
 	## 火苗被消耗掉
 	zombie.cancel_burn()
 	## 播放博士机甲爆炸特效

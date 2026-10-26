@@ -64,6 +64,9 @@ func _throw_orbs() -> void:
 	if center_rc.x < 0:
 		return
 	var picks: Array[Vector2i] = _pick_cells(pcm, center_rc)
+	## 水球落地要等 1.4~1.6 秒，那时炸弹组件的 push/pop 早退出了，
+	## 所以在抛出去的这一刻就把来源记进水球里，落地结算时自己挂回去
+	var orb_source: StringName = Global.get_current_damage_source()
 	for rc in picks:
 		var cell: PlantCell = pcm.all_plant_cells[rc.x][rc.y] as PlantCell
 		if cell == null:
@@ -74,6 +77,7 @@ func _throw_orbs() -> void:
 		Global.main_game.bombs.add_child(orb)
 		orb.damage = orb_damage
 		orb.wet_time = orb_wet_time
+		orb.damage_source = orb_source
 		## 落点在泳池水行时，落地特效应换成落水那套
 		orb.lane = rc.x
 		orb.arc_height = randf_range(300.0, 360.0)

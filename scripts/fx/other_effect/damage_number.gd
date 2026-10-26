@@ -48,6 +48,8 @@ func _apply_element_color(element: int) -> void:
 			fill = Color("1fd3bf")
 		Global.E_DamageElement.Electric:
 			fill = Color("ffaa08")
+		Global.E_DamageElement.Orange:
+			fill = Color("ff8f1f")
 		_:
 			pass
 	if element != Global.E_DamageElement.Normal:

@@ -37,10 +37,13 @@ func bomb_once():
 	## 可以爆炸并且还没爆炸
 	if is_enabling and not is_bomb:
 		is_bomb = true
+		## 标上伤害来源（关卡结束的伤害统计）：炸弹组件的 owner 就是它所属的植物。
+		## push 要包住 _start_bomb_fx() —— 有的爆炸特效会顺手生成延时结算的东西
+		## （玉露的水球就是，特效里抛出去、1.5 秒后才砸下来结算），
+		## 那类东西得在创建的那一刻就把来源记到自己身上
+		var prev_source := Global.push_damage_source(_damage_source_key())
 		_play_bome_sfx()
 		_start_bomb_fx()
-		## 标上伤害来源（关卡结束的伤害统计）：炸弹组件的 owner 就是它所属的植物
-		var prev_source := Global.push_damage_source(_damage_source_key())
 		_bomb_all_enemy()
 		Global.pop_damage_source(prev_source)
 		signal_bomb_once.emit()

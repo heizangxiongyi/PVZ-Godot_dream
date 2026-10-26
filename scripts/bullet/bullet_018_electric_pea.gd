@@ -62,6 +62,11 @@ func attack_once(enemy: Character000Base):
 		player.pitch_scale = hit_sfx_pitch
 		player.volume_db = linear_to_db(hit_sfx_volume)
 	if enemy is Character000Base:
+		## super() 里基类的 push/pop 已经走完，之后这几笔结算全在空上下文里，
+		## 不自己标来源会一律记成「其他」。整块包住：
+		## 火电引爆、水点范围电击、电链首跳都算这发电豌豆的
+		## （电链后续跳靠 conduct_electric_chain 自己在入口留的来源，这里管不到）
+		var prev_source := Global.push_damage_source(damage_source)
 		enemy.be_paralyze(paralyze_time)
 		## 电+火点爆：命中灼烧僵尸时引爆火苗，周围僵尸吃小范围爆炸
 		if enemy.is_burn() and enemy is Zombie000Base:
@@ -74,3 +79,4 @@ func attack_once(enemy: Character000Base):
 				already_hit = Global.main_game.zombie_manager.electric_aoe_hit(enemy.global_position, attack_value, paralyze_time, enemy)
 			## 末位传 max_chain_jump：电豌豆只跳 3 次（脉冲黄桃不传，走默认 5 次）
 			Global.main_game.zombie_manager.conduct_electric_chain(enemy, attack_value, paralyze_time, hit_sfx_pitch, hit_sfx_volume, already_hit, max_chain_jump)
+		Global.pop_damage_source(prev_source)

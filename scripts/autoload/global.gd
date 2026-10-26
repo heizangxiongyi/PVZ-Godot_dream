@@ -435,6 +435,7 @@ enum E_DamageElement {
 	Ice,		## 冰系：蓝
 	Water,		## 水系：青绿
 	Electric,	## 电系：橙黄
+	Orange,		## 火+电（火电爆炸）：橙，取红与橙黄之间，一眼看出是两种元素撞出来的
 }
 ## 受击时在僵尸身上弹出一个数字（真实扣血值，含护甲分摊）
 var is_show_damage_number := true
@@ -548,6 +549,11 @@ func push_damage_source(source: StringName) -> StringName:
 ## 还原伤害来源
 func pop_damage_source(prev: StringName) -> void:
 	_damage_source = prev
+
+## 读当前正在结算的来源。给"延迟/异步结算"用：函数入口把来源记在局部变量里，
+## 等 await 之后（上下文早退出了）再挂回去，例如电链的后续跳、电火引爆
+func get_current_damage_source() -> StringName:
+	return _damage_source
 
 ## 记一笔僵尸受到的伤害（由 HpComponentZombie.Hp_loss 调用）
 func record_zombie_damage(amount: int) -> void:
