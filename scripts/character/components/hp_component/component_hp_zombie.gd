@@ -272,8 +272,10 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 		## 其他情况（普通僵尸/路障/铁桶等）：飘字受总血量池限制
 		display_damage = mini(shown_damage, damage_number_remaining)
 		damage_number_remaining -= display_damage
-	## 伤害统计记账（关卡结束面板）：与飘字保持一致
-	Global.record_zombie_damage(display_damage)
+	## 伤害统计记账（关卡结束面板）：记这一发的真实掉血（本体+防具）
+	## 不能用 display_damage —— 它被飘字池截断（普通僵尸池上限只有 200，
+	## 路障 570），会把黄桃的 480 记成 240、甚至只剩「剩余血量」
+	Global.record_zombie_damage(int(loss_hp))
 	if is_can_look_hp and display_damage > 0:
 		Global.spawn_damage_number(owner_character.global_position, display_damage, element)
 	if flag_loss & 1:
