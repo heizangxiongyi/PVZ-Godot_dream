@@ -309,6 +309,10 @@ func ready_norm_signal_connect():
 		Global.IronType.IronArmor2:
 			hp_component.signal_armor2_death.connect(func():iron_type=Global.IronType.Null)
 
+	## 手持防具(铁网门、梯子、报纸)被打掉后，蓝色调试矩形一并隐藏
+	## 没有 DebugBlueRect 的僵尸走 get_node_or_null 会拿到 null，无副作用
+	hp_component.signal_armor2_death.connect(hide_debug_blue_rect)
+
 	## 掉落战利品
 	hp_component.signal_hp_component_death.connect(drop_item_component.drop_coin)
 	hp_component.signal_hp_component_death.connect(drop_item_component.drop_garden_plant)
@@ -358,6 +362,11 @@ func character_death():
 	swim_box_component._on_owner_is_death()
 	#attack_component.queue_free()
 	## 死亡时隐藏调试用的蓝色矩形
+	hide_debug_blue_rect()
+
+## 隐藏调试用的蓝色矩形（DebugBlueRect）
+## 只有铁网门、梯子、报纸这三只手上有防具的僵尸才有这个节点
+func hide_debug_blue_rect():
 	var debug_rect = get_node_or_null("Body/BodyCorrect/DebugBlueRect")
 	if debug_rect:
 		debug_rect.visible = false

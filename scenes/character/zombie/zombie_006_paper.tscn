@@ -1520,12 +1520,11 @@ position = Vector2(27, 74)
 polygon = PackedVector2Array(-32, -31, -9, -31, -9, -18, 29, -18, 29, 41, -32, 41)
 color = Color(0, 0, 1, 0.5)
 
-[node name="DebugArea" type="Area2D" parent="Body/BodyCorrect/DebugBlueRect" index="0"]
+[node name="DebugArea" type="Area2D" parent="Body/BodyCorrect/DebugBlueRect" index="0" groups=["debug_blue_rect"]]
 collision_layer = 512
 collision_mask = 0
 monitoring = true
 monitorable = true
-groups = ["debug_blue_rect"]
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Body/BodyCorrect/DebugBlueRect/DebugArea" index="0"]
 polygon = PackedVector2Array(-32, -31, -9, -31, -9, -18, 29, -18, 29, 41, -32, 41)

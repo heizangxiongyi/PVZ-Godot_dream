@@ -240,12 +240,11 @@ position = Vector2(18, 77)
 polygon = PackedVector2Array(-23, -42.5, 23, -42.5, 23, 42.5, -23, 42.5)
 color = Color(0, 0, 1, 0)
 
-[node name="DebugArea" type="Area2D" parent="Body/BodyCorrect/DebugBlueRect" index="0"]
+[node name="DebugArea" type="Area2D" parent="Body/BodyCorrect/DebugBlueRect" index="0" groups=["debug_blue_rect"]]
 collision_layer = 512
 collision_mask = 0
 monitoring = true
 monitorable = true
-groups = ["debug_blue_rect"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Body/BodyCorrect/DebugBlueRect/DebugArea" index="0"]
 shape = SubResource("RectangleShape2D_screendoor_debug")
