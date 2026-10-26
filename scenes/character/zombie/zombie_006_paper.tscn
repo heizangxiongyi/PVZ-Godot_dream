@@ -1518,7 +1518,7 @@ centered = false
 [node name="DebugBlueRect" type="Polygon2D" parent="Body/BodyCorrect" index="24"]
 position = Vector2(27, 74)
 polygon = PackedVector2Array(-32, -31, -9, -31, -9, -18, 29, -18, 29, 41, -32, 41)
-color = Color(0, 0, 1, 0.5)
+color = Color(0, 0, 1, 0)
 
 [node name="DebugArea" type="Area2D" parent="Body/BodyCorrect/DebugBlueRect" index="0" groups=["debug_blue_rect"]]
 collision_layer = 512
