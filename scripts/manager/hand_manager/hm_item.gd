@@ -337,6 +337,10 @@ func _glove_create_cell_shadow() -> bool:
 	temporary_character.add_child(glove_cell_shadow)
 	glove_cell_shadow.position = Vector2.ZERO
 	glove_cell_shadow.modulate = Color(1, 1, 1, 0.5)
+	## ⚠️ 必须用绝对 z：temporary_character.z_index = 4095，相对的 z 会被抬到 4094 左右，
+	##    反过来盖住手套（绝对 0）和手上那株植物（绝对 -1）。改成绝对值压到本层最低。
+	glove_cell_shadow.z_as_relative = false
+	glove_cell_shadow.z_index = -100
 	return true
 
 ## 清除目标格子虚影
