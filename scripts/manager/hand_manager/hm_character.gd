@@ -47,7 +47,13 @@ func click_card(card:Card) -> void:
 		## 静态植物以及植物虚影
 		characte_static = card.character_static.duplicate()
 		characte_static.get_child(0).scale = Vector2.ONE
-		characte_static_shadow = characte_static.get_child(0).duplicate()
+		## 虚影源：卡片可额外提供名为 ShadowAvatar 的子节点（卡片正面改用插画时，格子虚影仍用和游戏内一致的贴图）
+		var shadow_src: Node2D = characte_static.get_node_or_null("ShadowAvatar")
+		if shadow_src == null:
+			shadow_src = characte_static.get_child(0)
+		characte_static_shadow = shadow_src.duplicate()
+		characte_static_shadow.scale = Vector2.ONE
+		characte_static_shadow.visible = true
 		characte_static_shadow.modulate.a = 0
 		characte_static.z_index = 1
 

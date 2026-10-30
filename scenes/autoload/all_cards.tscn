@@ -1,4 +1,4 @@
-[gd_scene load_steps=832 format=3 uid="uid://bb24ydyvk8c3u"]
+[gd_scene load_steps=833 format=3 uid="uid://bb24ydyvk8c3u"]
 
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
@@ -811,6 +811,7 @@
 [ext_resource type="Texture2D" uid="uid://t551xtj4flg0" path="res://assets/reanim/WaterPea/PeaShooter_mouth.png" id="911_wp10"]
 [ext_resource type="Texture2D" uid="uid://ceju7dfaieap5" path="res://assets/reanim/WaterPea/PeaShooter_blink1.png" id="911_wp11"]
 [ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_00.png" id="920_lotus"]
+[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/card_icon.png" id="921_lotus_icon"]
 
 [sub_resource type="CurveTexture" id="CurveTexture_p2ylm"]
 
@@ -6878,14 +6879,29 @@ sun_cost = 300
 [node name="CardBg" parent="PlantCards/Card56" index="0"]
 texture = ExtResource("3_m4n4y")
 
-[node name="LotusFairy" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic" index="0"]
+[node name="CardIcon" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic" index="0"]
 position = Vector2(1, 14)
 scale = Vector2(0.4333, 0.4333)
 
-[node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/LotusFairy"]
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/CardIcon"]
+position = Vector2(0, 10)
 scale = Vector2(0.42, 0.42)
 
-[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/LotusFairy/ArtRoot"]
+[node name="Icon" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/CardIcon/ArtRoot"]
+position = Vector2(-192, -252)
+texture = ExtResource("921_lotus_icon")
+centered = false
+
+[node name="ShadowAvatar" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic" index="1"]
+visible = false
+position = Vector2(1, 14)
+scale = Vector2(0.4333, 0.4333)
+
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/ShadowAvatar"]
+position = Vector2(0, 10)
+scale = Vector2(0.42, 0.42)
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/ShadowAvatar/ArtRoot"]
 position = Vector2(-192, -252)
 texture = ExtResource("920_lotus")
 centered = false

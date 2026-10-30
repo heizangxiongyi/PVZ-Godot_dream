@@ -13,7 +13,7 @@ node_no_change_direction = [NodePath("HpComponent"), NodePath("SleepComponent"),
 node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection")]
 
 [node name="ArtRoot" type="Node2D" parent="Body/BodyCorrect" index="0"]
-position = Vector2(0, 7)
+position = Vector2(0, 10)
 scale = Vector2(0.42, 0.42)
 
 [node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="0"]
