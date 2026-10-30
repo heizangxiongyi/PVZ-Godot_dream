@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_000_base.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/character/plant/plant_067_lotus_fairy.gd" id="2_script"]
+[ext_resource type="SpriteFrames" path="res://animation/character/plant/067_lotus_fairy/LotusFairy_frames.tres" id="3_frames"]
+[ext_resource type="Script" path="res://scripts/character/components/anim_component/component_anim_sprite_frames.gd" id="9_anim"]
+
+[node name="Plant067LotusFairy" node_paths=PackedStringArray("node_no_change_direction", "node2d_detect_in_slope") instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+plant_type = 67
+ultimate_particle_y_offset = -40.0
+node_no_change_direction = [NodePath("HpComponent"), NodePath("SleepComponent"), null]
+node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection")]
+
+[node name="ArtRoot" type="Node2D" parent="Body/BodyCorrect" index="0"]
+position = Vector2(0, 7)
+scale = Vector2(0.42, 0.42)
+
+[node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="0"]
+position = Vector2(-192, -252)
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+
+[node name="AnimComponent" parent="." index="2"]
+script = ExtResource("9_anim")
+
+[node name="ProgressBarHp" parent="HpComponent/HpControl" index="0"]
+visible = false
+
+[node name="LabelHp" parent="HpComponent/HpControl" index="1"]
+visible = false
+
+[node name="BlinkComponent" parent="." index="5"]
+is_enable_default = false
+
+[node name="CollisionShape2D" parent="HurtBoxComponent/HurtBoxDetection" index="0"]
+visible = false
+
+[node name="CollisionShape2D" parent="HurtBoxComponent/HurtBoxReal" index="0"]
+visible = false

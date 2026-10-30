@@ -835,6 +835,7 @@ var curr_plant = [
 
 	PlantType.P065QiongJiangYuLu,
 	PlantType.P066EMPeach,
+	PlantType.P067LotusFairy,
 
 	#PlantType.P049PeaShooterDoubleReverse,
 	#PlantType.P1001WallNutBowling,
@@ -961,6 +962,9 @@ enum PlantType {
 
 	## 脉冲黄桃（自建一次性电系植物）
 	P066EMPeach = 66,
+
+	## 藕花仙子（自建投手类植物，当前只装待机动画）
+	P067LotusFairy = 67,
 
 	## 模仿者
 	P999Imitater = 999,
@@ -1395,6 +1399,15 @@ const  PlantInfo = {
 		PlantInfoAttribute.SunCost: 50,
 		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_066_em_peach.tscn")
+		},
+
+	## 藕花仙子（自建投手类植物）：第一步只播待机动画，不发射子弹
+	PlantType.P067LotusFairy: {
+		PlantInfoAttribute.PlantName: "LotusFairy",
+		PlantInfoAttribute.CoolTime: 7.5,
+		PlantInfoAttribute.SunCost: 300,
+		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
+		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_067_lotus_fairy.tscn")
 		},
 
 	## 模仿者

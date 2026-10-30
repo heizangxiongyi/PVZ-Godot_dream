@@ -1,4 +1,4 @@
-[gd_scene load_steps=831 format=3 uid="uid://bb24ydyvk8c3u"]
+[gd_scene load_steps=832 format=3 uid="uid://bb24ydyvk8c3u"]
 
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
@@ -810,6 +810,7 @@
 [ext_resource type="Texture2D" uid="uid://dbty6p1ely8ju" path="res://assets/reanim/WaterPea/PeaShooter_Head.png" id="911_wp09"]
 [ext_resource type="Texture2D" uid="uid://t551xtj4flg0" path="res://assets/reanim/WaterPea/PeaShooter_mouth.png" id="911_wp10"]
 [ext_resource type="Texture2D" uid="uid://ceju7dfaieap5" path="res://assets/reanim/WaterPea/PeaShooter_blink1.png" id="911_wp11"]
+[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_00.png" id="920_lotus"]
 
 [sub_resource type="CurveTexture" id="CurveTexture_p2ylm"]
 
@@ -6865,6 +6866,28 @@ scale = Vector2(0.75, 0.75)
 position = Vector2(-49.64502, -149.75293)
 scale = Vector2(1.02572, 1.02572)
 texture = ExtResource("660_emp")
+centered = false
+
+[node name="Card56" parent="PlantCards" instance=ExtResource("2_5pqky")]
+layout_mode = 2
+card_id = 55
+card_plant_type = 67
+cool_time = 7.5
+sun_cost = 300
+
+[node name="CardBg" parent="PlantCards/Card56" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="LotusFairy" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic" index="0"]
+position = Vector2(1, 14)
+scale = Vector2(0.4333, 0.4333)
+
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/LotusFairy"]
+scale = Vector2(0.42, 0.42)
+
+[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/LotusFairy/ArtRoot"]
+position = Vector2(-192, -252)
+texture = ExtResource("920_lotus")
 centered = false
 
 [node name="PlantCards2" type="GridContainer" parent="."]
