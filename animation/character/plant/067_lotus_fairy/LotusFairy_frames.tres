@@ -1,296 +1,337 @@
-[gd_resource type="SpriteFrames" load_steps=73 format=3]
+[gd_resource type="SpriteFrames" load_steps=30 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_00.png" id="1_qpwb8"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_01.png" id="2_cb2qu"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_02.png" id="3_58rdh"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_03.png" id="4_n267m"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_04.png" id="5_qsk6r"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_05.png" id="6_twkoi"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_06.png" id="7_8kicc"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_07.png" id="8_8q78d"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_08.png" id="9_thx4n"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_09.png" id="10_27wxd"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_10.png" id="11_i8cox"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_11.png" id="12_nnld2"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_12.png" id="13_h1f6t"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_13.png" id="14_pkb64"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_14.png" id="15_sqa7o"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_15.png" id="16_22dqc"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_16.png" id="17_ltabi"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_17.png" id="18_5y0b3"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_18.png" id="19_spi8v"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_19.png" id="20_k4rjb"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_20.png" id="21_0so3c"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_21.png" id="22_3bjih"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_22.png" id="23_53yyv"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_23.png" id="24_duy6i"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_24.png" id="25_106gf"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_25.png" id="26_5h6ai"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_26.png" id="27_01g1g"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_27.png" id="28_vsl1y"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_28.png" id="29_p4634"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_29.png" id="30_dqra1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_30.png" id="31_utlwg"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_31.png" id="32_nhyq5"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_32.png" id="33_mmx6o"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_33.png" id="34_wiyxh"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_34.png" id="35_1blgc"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_35.png" id="36_wlwiy"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_36.png" id="37_726v6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_37.png" id="38_cwfqj"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_38.png" id="39_835hv"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_39.png" id="40_yvlk5"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_40.png" id="41_aogwd"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_41.png" id="42_w3ndg"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_42.png" id="43_u08b2"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_43.png" id="44_hl7b6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_44.png" id="45_0318r"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_45.png" id="46_anmja"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_46.png" id="47_obdse"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_47.png" id="48_bqaoj"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_48.png" id="49_ysw0l"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_49.png" id="50_0fguu"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_50.png" id="51_8exow"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_51.png" id="52_jyxgo"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_52.png" id="53_ns7y0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_53.png" id="54_a8331"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_54.png" id="55_5wwpf"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_55.png" id="56_b2jpy"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_56.png" id="57_w1aoo"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_57.png" id="58_2k332"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_58.png" id="59_6lyje"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_59.png" id="60_x8u33"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_60.png" id="61_62ubc"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_61.png" id="62_ejcbu"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_62.png" id="63_ewyxw"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_63.png" id="64_ai8de"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_64.png" id="65_gk6q1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_65.png" id="66_2nuhy"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_66.png" id="67_w30j0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_67.png" id="68_7eoev"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_68.png" id="69_cjogx"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_69.png" id="70_ww2tj"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_70.png" id="71_cekq6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_71.png" id="72_dntvp"]
+[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle_atlas.png" id="1_atlas"]
+
+[sub_resource type="AtlasTexture" id="atlas_00"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 4, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_01"]
+atlas = ExtResource("1_atlas")
+region = Rect2(396, 4, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_02"]
+atlas = ExtResource("1_atlas")
+region = Rect2(788, 4, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_03"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1180, 4, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_04"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1572, 4, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_05"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1964, 4, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_06"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 268, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_07"]
+atlas = ExtResource("1_atlas")
+region = Rect2(396, 268, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_08"]
+atlas = ExtResource("1_atlas")
+region = Rect2(788, 268, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_09"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1180, 268, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_10"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1572, 268, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_11"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1964, 268, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_12"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 532, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_13"]
+atlas = ExtResource("1_atlas")
+region = Rect2(396, 532, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_14"]
+atlas = ExtResource("1_atlas")
+region = Rect2(788, 532, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_15"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1180, 532, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_16"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1572, 532, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_17"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1964, 532, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_18"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 796, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_19"]
+atlas = ExtResource("1_atlas")
+region = Rect2(396, 796, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_20"]
+atlas = ExtResource("1_atlas")
+region = Rect2(788, 796, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_21"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1180, 796, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_22"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1572, 796, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_23"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1964, 796, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_24"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 1060, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_25"]
+atlas = ExtResource("1_atlas")
+region = Rect2(396, 1060, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_26"]
+atlas = ExtResource("1_atlas")
+region = Rect2(788, 1060, 384, 256)
+
+[sub_resource type="AtlasTexture" id="atlas_27"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1180, 1060, 384, 256)
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_qpwb8")
+"texture": SubResource("atlas_00")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_cb2qu")
+"texture": SubResource("atlas_01")
 }, {
 "duration": 1.0,
-"texture": ExtResource("3_58rdh")
+"texture": SubResource("atlas_02")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_n267m")
+"texture": SubResource("atlas_03")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_qsk6r")
+"texture": SubResource("atlas_04")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_twkoi")
+"texture": SubResource("atlas_05")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_8kicc")
+"texture": SubResource("atlas_06")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_8q78d")
+"texture": SubResource("atlas_07")
 }, {
 "duration": 1.0,
-"texture": ExtResource("9_thx4n")
+"texture": SubResource("atlas_08")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_27wxd")
+"texture": SubResource("atlas_09")
 }, {
 "duration": 1.0,
-"texture": ExtResource("11_i8cox")
+"texture": SubResource("atlas_10")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_nnld2")
+"texture": SubResource("atlas_11")
 }, {
 "duration": 1.0,
-"texture": ExtResource("13_h1f6t")
+"texture": SubResource("atlas_12")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_pkb64")
+"texture": SubResource("atlas_13")
 }, {
 "duration": 1.0,
-"texture": ExtResource("15_sqa7o")
+"texture": SubResource("atlas_14")
 }, {
 "duration": 1.0,
-"texture": ExtResource("16_22dqc")
+"texture": SubResource("atlas_15")
 }, {
 "duration": 1.0,
-"texture": ExtResource("17_ltabi")
+"texture": SubResource("atlas_16")
 }, {
 "duration": 1.0,
-"texture": ExtResource("18_5y0b3")
+"texture": SubResource("atlas_17")
 }, {
 "duration": 1.0,
-"texture": ExtResource("19_spi8v")
+"texture": SubResource("atlas_18")
 }, {
 "duration": 1.0,
-"texture": ExtResource("20_k4rjb")
+"texture": SubResource("atlas_19")
 }, {
 "duration": 1.0,
-"texture": ExtResource("21_0so3c")
+"texture": SubResource("atlas_20")
 }, {
 "duration": 1.0,
-"texture": ExtResource("22_3bjih")
+"texture": SubResource("atlas_21")
 }, {
 "duration": 1.0,
-"texture": ExtResource("23_53yyv")
+"texture": SubResource("atlas_22")
 }, {
 "duration": 1.0,
-"texture": ExtResource("24_duy6i")
+"texture": SubResource("atlas_23")
 }, {
 "duration": 1.0,
-"texture": ExtResource("25_106gf")
+"texture": SubResource("atlas_00")
 }, {
 "duration": 1.0,
-"texture": ExtResource("26_5h6ai")
+"texture": SubResource("atlas_01")
 }, {
 "duration": 1.0,
-"texture": ExtResource("27_01g1g")
+"texture": SubResource("atlas_02")
 }, {
 "duration": 1.0,
-"texture": ExtResource("28_vsl1y")
+"texture": SubResource("atlas_03")
 }, {
 "duration": 1.0,
-"texture": ExtResource("29_p4634")
+"texture": SubResource("atlas_04")
 }, {
 "duration": 1.0,
-"texture": ExtResource("30_dqra1")
+"texture": SubResource("atlas_05")
 }, {
 "duration": 1.0,
-"texture": ExtResource("31_utlwg")
+"texture": SubResource("atlas_06")
 }, {
 "duration": 1.0,
-"texture": ExtResource("32_nhyq5")
+"texture": SubResource("atlas_07")
 }, {
 "duration": 1.0,
-"texture": ExtResource("33_mmx6o")
+"texture": SubResource("atlas_08")
 }, {
 "duration": 1.0,
-"texture": ExtResource("34_wiyxh")
+"texture": SubResource("atlas_09")
 }, {
 "duration": 1.0,
-"texture": ExtResource("35_1blgc")
+"texture": SubResource("atlas_10")
 }, {
 "duration": 1.0,
-"texture": ExtResource("36_wlwiy")
+"texture": SubResource("atlas_11")
 }, {
 "duration": 1.0,
-"texture": ExtResource("37_726v6")
+"texture": SubResource("atlas_12")
 }, {
 "duration": 1.0,
-"texture": ExtResource("38_cwfqj")
+"texture": SubResource("atlas_13")
 }, {
 "duration": 1.0,
-"texture": ExtResource("39_835hv")
+"texture": SubResource("atlas_14")
 }, {
 "duration": 1.0,
-"texture": ExtResource("40_yvlk5")
+"texture": SubResource("atlas_15")
 }, {
 "duration": 1.0,
-"texture": ExtResource("41_aogwd")
+"texture": SubResource("atlas_16")
 }, {
 "duration": 1.0,
-"texture": ExtResource("42_w3ndg")
+"texture": SubResource("atlas_17")
 }, {
 "duration": 1.0,
-"texture": ExtResource("43_u08b2")
+"texture": SubResource("atlas_18")
 }, {
 "duration": 1.0,
-"texture": ExtResource("44_hl7b6")
+"texture": SubResource("atlas_19")
 }, {
 "duration": 1.0,
-"texture": ExtResource("45_0318r")
+"texture": SubResource("atlas_20")
 }, {
 "duration": 1.0,
-"texture": ExtResource("46_anmja")
+"texture": SubResource("atlas_21")
 }, {
 "duration": 1.0,
-"texture": ExtResource("47_obdse")
+"texture": SubResource("atlas_22")
 }, {
 "duration": 1.0,
-"texture": ExtResource("48_bqaoj")
+"texture": SubResource("atlas_23")
 }, {
 "duration": 1.0,
-"texture": ExtResource("49_ysw0l")
+"texture": SubResource("atlas_00")
 }, {
 "duration": 1.0,
-"texture": ExtResource("50_0fguu")
+"texture": SubResource("atlas_01")
 }, {
 "duration": 1.0,
-"texture": ExtResource("51_8exow")
+"texture": SubResource("atlas_02")
 }, {
 "duration": 1.0,
-"texture": ExtResource("52_jyxgo")
+"texture": SubResource("atlas_03")
 }, {
 "duration": 1.0,
-"texture": ExtResource("53_ns7y0")
+"texture": SubResource("atlas_04")
 }, {
 "duration": 1.0,
-"texture": ExtResource("54_a8331")
+"texture": SubResource("atlas_05")
 }, {
 "duration": 1.0,
-"texture": ExtResource("55_5wwpf")
+"texture": SubResource("atlas_06")
 }, {
 "duration": 1.0,
-"texture": ExtResource("56_b2jpy")
+"texture": SubResource("atlas_07")
 }, {
 "duration": 1.0,
-"texture": ExtResource("57_w1aoo")
+"texture": SubResource("atlas_08")
 }, {
 "duration": 1.0,
-"texture": ExtResource("58_2k332")
+"texture": SubResource("atlas_09")
 }, {
 "duration": 1.0,
-"texture": ExtResource("59_6lyje")
+"texture": SubResource("atlas_10")
 }, {
 "duration": 1.0,
-"texture": ExtResource("60_x8u33")
+"texture": SubResource("atlas_11")
 }, {
 "duration": 1.0,
-"texture": ExtResource("61_62ubc")
+"texture": SubResource("atlas_24")
 }, {
 "duration": 1.0,
-"texture": ExtResource("62_ejcbu")
+"texture": SubResource("atlas_25")
 }, {
 "duration": 1.0,
-"texture": ExtResource("63_ewyxw")
+"texture": SubResource("atlas_26")
 }, {
 "duration": 1.0,
-"texture": ExtResource("64_ai8de")
+"texture": SubResource("atlas_27")
 }, {
 "duration": 1.0,
-"texture": ExtResource("65_gk6q1")
+"texture": SubResource("atlas_16")
 }, {
 "duration": 1.0,
-"texture": ExtResource("66_2nuhy")
+"texture": SubResource("atlas_17")
 }, {
 "duration": 1.0,
-"texture": ExtResource("67_w30j0")
+"texture": SubResource("atlas_18")
 }, {
 "duration": 1.0,
-"texture": ExtResource("68_7eoev")
+"texture": SubResource("atlas_19")
 }, {
 "duration": 1.0,
-"texture": ExtResource("69_cjogx")
+"texture": SubResource("atlas_20")
 }, {
 "duration": 1.0,
-"texture": ExtResource("70_ww2tj")
+"texture": SubResource("atlas_21")
 }, {
 "duration": 1.0,
-"texture": ExtResource("71_cekq6")
+"texture": SubResource("atlas_22")
 }, {
 "duration": 1.0,
-"texture": ExtResource("72_dntvp")
+"texture": SubResource("atlas_23")
 }],
 "loop": true,
 "name": &"idle",
