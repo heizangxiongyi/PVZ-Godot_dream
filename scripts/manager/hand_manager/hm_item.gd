@@ -270,6 +270,12 @@ func _glove_pick_up(plant_cell:PlantCell):
 	real_glove.add_child(glove_carried_visual)
 	glove_carried_visual.z_index = -1
 
+	## 拿起瞬间鼠标还停在同一格，不会触发 mouse_enter → 这里主动补一次原格子的虚影，
+	## 否则要先移到别的格子再移回来才看得到
+	## 用 glove_plant_cell 而非点击格子：玉米加农炮这类点击格子≠实际格子，虚影要落在真位置上
+	if is_instance_valid(glove_plant_cell):
+		_glove_update_cell_shadow(glove_plant_cell)
+
 ## 复制植物时剔除种植特效，避免复制体重新播放种植音和泥土特效
 func _glove_clean_carried_visual(visual: Node2D):
 	for effect: Node in visual.find_children("*", "PlantStartEffect", true, false):
