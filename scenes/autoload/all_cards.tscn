@@ -810,7 +810,6 @@
 [ext_resource type="Texture2D" uid="uid://dbty6p1ely8ju" path="res://assets/reanim/WaterPea/PeaShooter_Head.png" id="911_wp09"]
 [ext_resource type="Texture2D" uid="uid://t551xtj4flg0" path="res://assets/reanim/WaterPea/PeaShooter_mouth.png" id="911_wp10"]
 [ext_resource type="Texture2D" uid="uid://ceju7dfaieap5" path="res://assets/reanim/WaterPea/PeaShooter_blink1.png" id="911_wp11"]
-[ext_resource type="Texture2D" uid="uid://cbptfuqwfrdui" path="res://assets/reanim/LotusFairy/idle/idle_00.png" id="920_lotus"]
 [ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/card_icon_small.png" id="921_lotus_icon"]
 [ext_resource type="Texture2D" uid="uid://b28xs2ww7ven" path="res://assets/reanim/LotusFairy/card_icon.png" id="922_lotus_icon_hd"]
 
@@ -6898,26 +6897,12 @@ centered = false
 [node name="ShadowAvatar" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic" index="1"]
 visible = false
 position = Vector2(1, 14)
-scale = Vector2(0.4333, 0.4333)
 
 [node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/ShadowAvatar"]
 position = Vector2(0, 10)
-scale = Vector2(0.42, 0.42)
+scale = Vector2(0.46522, 0.47262)
 
-[node name="Anim_idle" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/ShadowAvatar/ArtRoot"]
-position = Vector2(-192, -252)
-texture = ExtResource("920_lotus")
-centered = false
-
-[node name="HandAvatar" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic"]
-visible = false
-position = Vector2(1, 14)
-
-[node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/HandAvatar"]
-position = Vector2(0, 10)
-scale = Vector2(0.42, 0.42)
-
-[node name="Icon" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/HandAvatar/ArtRoot"]
+[node name="Icon" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/ShadowAvatar/ArtRoot"]
 position = Vector2(-176.66248, -227.12183)
 scale = Vector2(0.90281963, 0.90281963)
 texture = ExtResource("922_lotus_icon_hd")

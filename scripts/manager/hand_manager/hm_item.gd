@@ -268,6 +268,7 @@ func _glove_pick_up(plant_cell:PlantCell):
 	glove_carried_visual = glove_plant.body.duplicate() as Node2D
 	_glove_clean_carried_visual(glove_carried_visual)
 	real_glove.add_child(glove_carried_visual)
+	_glove_freeze_visual(glove_carried_visual)
 	glove_carried_visual.z_index = -1
 
 	## 拿起瞬间鼠标还停在同一格，不会触发 mouse_enter → 这里主动补一次原格子的虚影，
@@ -280,6 +281,18 @@ func _glove_pick_up(plant_cell:PlantCell):
 func _glove_clean_carried_visual(visual: Node2D):
 	for effect: Node in visual.find_children("*", "PlantStartEffect", true, false):
 		effect.free()
+
+## 冻结搬运中的植物动画：手上的植物是 body 的副本，不冻结会在手套上继续播 idle（看起来在动）
+## ⚠️ 必须在 add_child 之后调用：AnimatedSprite2D 的 autoplay 会在入树时重新起播，之前 pause 会被冲掉
+func _glove_freeze_visual(visual: Node2D):
+	for anim_tree: Node in visual.find_children("*", "AnimationTree", true, false):
+		(anim_tree as AnimationTree).active = false
+	for anim_player: Node in visual.find_children("*", "AnimationPlayer", true, false):
+		(anim_player as AnimationPlayer).pause()
+	for anim_sprite: Node in visual.find_children("*", "AnimatedSprite2D", true, false):
+		var sp := anim_sprite as AnimatedSprite2D
+		sp.autoplay = ""
+		sp.pause()
 
 ## 点击目标格子
 func _glove_click_target_cell(target_cell:PlantCell) -> bool:

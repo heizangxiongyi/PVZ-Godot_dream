@@ -46,15 +46,16 @@ func click_card(card:Card) -> void:
 		plant_condition = Global.get_plant_info(curr_card.card_plant_type, Global.PlantInfoAttribute.PlantConditionResource)
 		## 静态植物以及植物虚影
 		characte_static = card.character_static.duplicate()
-		## 手持用高清图：卡片若额外提供名为 HandAvatar 的子节点（卡面正面已换成预降采样小图时），手持改用它
-		var hand_src: Node2D = characte_static.get_node_or_null("HandAvatar")
+		## 手持源：卡片正面若只是给卡槽用的预降采样小图，会额外提供 ShadowAvatar 大图节点，手持与虚影都改用它；
+		## 没有这个节点的卡片（绝大多数）完全走原来的老逻辑
+		var hand_src: Node2D = characte_static.get_node_or_null("ShadowAvatar")
 		if hand_src != null:
 			hand_src.visible = true
 			characte_static.get_child(0).visible = false
 		else:
 			characte_static.get_child(0).scale = Vector2.ONE
-		## 虚影源：卡片可额外提供名为 ShadowAvatar 的子节点（卡片正面改用插画时，格子虚影仍用和游戏内一致的贴图）
-		var shadow_src: Node2D = characte_static.get_node_or_null("ShadowAvatar")
+		## 虚影源：同样优先用 ShadowAvatar
+		var shadow_src: Node2D = hand_src
 		if shadow_src == null:
 			shadow_src = characte_static.get_child(0)
 		characte_static_shadow = shadow_src.duplicate()
