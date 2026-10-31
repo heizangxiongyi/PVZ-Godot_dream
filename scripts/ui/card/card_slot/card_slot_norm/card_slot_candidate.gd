@@ -46,6 +46,40 @@ func _ready() -> void:
 	all_card_page_array_imitater[0].visible = true
 
 	card_imitater.signal_card_click.connect(imitater_card_slot_appear)
+	_force_sort_all_pages()
+
+## 强制给所有分页排版
+## ⚠️ Godot 的 Container 只对「可见」容器排版：隐藏页的 48 个占位节点会全部叠在 (0,0)，
+## 该页卡片「取消选择」时就飞向网格原点（看着是往左下角飞），而不是飞回自己的格子。
+## 所以只有翻到过那一页之后才正常——翻页那一刻它才被排一次版。
+## 修法：趁待选面板还在屏幕外（y=615），把每页各亮一帧逼它排一次版，然后恢复隐藏。
+func _force_sort_all_pages() -> void:
+	if all_card_page_array.is_empty():
+		return
+	for grid: GridContainer in all_card_page_array:
+		if grid.visible:
+			continue
+		grid.visible = true
+		await get_tree().process_frame
+		grid.visible = false
+	await get_tree().process_frame
+	## 兜底：万一某页没排上，用第一页的占位位置/尺寸覆盖（所有分页的布局参数一致）
+	var ref: GridContainer = all_card_page_array[0]
+	var ref_last: Control = ref.get_child(ref.get_child_count() - 1)
+	if ref_last.position == Vector2.ZERO:
+		return
+	for i in range(1, all_card_page_array.size()):
+		var grid: GridContainer = all_card_page_array[i]
+		if grid.get_child_count() != ref.get_child_count():
+			continue
+		var last: Control = grid.get_child(grid.get_child_count() - 1)
+		if last.position != Vector2.ZERO:
+			continue
+		for j in ref.get_child_count():
+			var src: Control = ref.get_child(j)
+			var dst: Control = grid.get_child(j)
+			dst.position = src.position
+			dst.size = src.size
 
 
 ## 初始化生成植物待选卡槽
