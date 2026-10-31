@@ -33,12 +33,24 @@ const FAKE_ORB_RATIO_2: float = 0.80
 ## 攻击动画 12fps → 每一帧持续 1/12 秒
 const ATTACK_FRAME_TIME: float = 1.0 / 12.0
 
+## ── 假球出场时的下沉量（正数=往下，形成「从下方浮上来」的出场感）──
+##   编号 0（0 ms）   下移 30px
+##   编号 1（+83 ms） 下移 25px
+##   编号 2（+167 ms）左移 6px、下移 15px
+##   编号 3（+250 ms）真子弹接管，回到嘴前原位（偏移 0）
+const FAKE_ORB_OFFSET_Y_0: float = 30.0
+const FAKE_ORB_OFFSET_Y_1: float = 25.0
+const FAKE_ORB_OFFSET_X_2: float = -6.0
+const FAKE_ORB_OFFSET_Y_2: float = 15.0
+
 @onready var anim_idle: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
 @onready var anim_attack: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_attack
 ## 纯视觉假球：攻击动画第 0~2 帧顶在嘴前，第 3 帧由真子弹接管（同位置同大小）
 @onready var fake_orb: Sprite2D = $Body/BodyCorrect/Fake_orb
 @onready var attack_component: AttackComponentPultAnim = $AttackComponent
 
+## 动手前的假球原始位置（嘴前），出场下沉都以它为基准
+var _fake_orb_home_pos := Vector2.ZERO
 ## 攻击动画正在播（防重入）
 var _is_attacking := false
 ## 假球的缩放 tween（重复攻击时先 kill 旧的）
@@ -46,6 +58,11 @@ var _fake_orb_tween: Tween
 
 
 func _ready() -> void:
+	## ⚠️ 必须在 super() 之前取：父类 _ready 会走到 ready_norm → _reset_to_idle，
+	##    那里会用 _fake_orb_home_pos 复位假球。若此时它还是 (0,0)，
+	##    会把 tscn 里的嘴前位置 (-9,-54) 直接覆盖掉。
+	if is_instance_valid(fake_orb):
+		_fake_orb_home_pos = fake_orb.position
 	super()
 	## AttackComponent 是子节点，_ready 早于本节点，此时信号可用
 	if is_instance_valid(attack_component):
@@ -82,6 +99,7 @@ func _reset_to_idle() -> void:
 		anim_attack.visible = false
 	if is_instance_valid(fake_orb):
 		fake_orb.visible = false
+		fake_orb.position = _fake_orb_home_pos
 	if is_instance_valid(anim_idle):
 		anim_idle.visible = true
 	_play_idle()
@@ -113,21 +131,32 @@ func _play_attack() -> void:
 	_shoot_on_release_frame()
 
 
-## 假球按攻击动画的帧节奏从 30% 长到 80%
-## 位置、旋转都不动，只改 scale，所以不影响真子弹的出生点和抛物线
+## 假球按攻击动画的帧节奏从 30% 长到 80%，同时从下方 40px 处浮到 20px 处
+## 旋转不动；位置只影响假球本身，真子弹的出生点由 Marker2DBullet 决定，不受影响
 func _start_fake_orb_grow() -> void:
 	if _fake_orb_tween != null and _fake_orb_tween.is_valid():
 		_fake_orb_tween.kill()
 	fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_0
+	fake_orb.position = _fake_orb_home_pos + Vector2(0.0, FAKE_ORB_OFFSET_Y_0)
 	_fake_orb_tween = create_tween()
 	_fake_orb_tween.tween_property(
 		fake_orb, "scale",
 		Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_1,
 		ATTACK_FRAME_TIME
 	)
+	_fake_orb_tween.parallel().tween_property(
+		fake_orb, "position",
+		_fake_orb_home_pos + Vector2(0.0, FAKE_ORB_OFFSET_Y_1),
+		ATTACK_FRAME_TIME
+	)
 	_fake_orb_tween.tween_property(
 		fake_orb, "scale",
 		Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_2,
+		ATTACK_FRAME_TIME
+	)
+	_fake_orb_tween.parallel().tween_property(
+		fake_orb, "position",
+		_fake_orb_home_pos + Vector2(FAKE_ORB_OFFSET_X_2, FAKE_ORB_OFFSET_Y_2),
 		ATTACK_FRAME_TIME
 	)
 
