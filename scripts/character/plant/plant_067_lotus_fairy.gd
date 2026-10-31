@@ -82,6 +82,16 @@ func _ready() -> void:
 		## 每翻一帧发一次：假球跟着帧号硬切，不需要计时器，天生和动画同步
 		if not anim_attack.frame_changed.is_connected(_on_attack_frame_changed):
 			anim_attack.frame_changed.connect(_on_attack_frame_changed)
+	## 【临时调试】头顶冷却倒计时（用完删这行 + scripts/debug/debug_cd_counter.gd）
+	_debug_attach_cd_counter()
+
+
+## 【临时调试】头顶冷却倒计时挂载
+func _debug_attach_cd_counter() -> void:
+	var script := load("res://scripts/debug/debug_cd_counter.gd")
+	if script != null:
+		var dbg: Node2D = script.new()
+		dbg.attach(self)
 
 
 ## 正常出战 / 图鉴 / 花园 —— 都从待机开始

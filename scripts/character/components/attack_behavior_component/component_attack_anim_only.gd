@@ -37,6 +37,9 @@ func attack_start():
 	if not is_inside_tree():
 		return
 	super()
+	## 手套刚把这个植物放下：冷却接着上次的进度走，不重新抽首发等待
+	if consume_carry_cd():
+		return
 	## 首次出手前随机等一段（原版：0 ~ 一个完整基准间隔），避免同屏植物齐射
 	## process_always 传 false：软暂停时这个等待也跟着停
 	await get_tree().create_timer(get_first_attack_delay(), false).timeout

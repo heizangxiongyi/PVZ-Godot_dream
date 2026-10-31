@@ -259,6 +259,8 @@ func _glove_pick_up(plant_cell:PlantCell):
 
 	if not plant_cell.take_out_plant(plant):
 		return
+	## 拿起瞬间记下攻击冷却还剩多少（放在 take_out 之后：这一秒计时器还带着剩余时间）
+	_glove_take_cd_snapshot(plant)
 	glove_plant = plant
 	glove_plant_cell = plant.plant_cell
 	if is_instance_valid(glove_look_plant):
@@ -267,8 +269,14 @@ func _glove_pick_up(plant_cell:PlantCell):
 
 	glove_carried_visual = glove_plant.body.duplicate() as Node2D
 	_glove_clean_carried_visual(glove_carried_visual)
+	## 入树前先清 autoplay：否则 add_child 时 AnimatedSprite2D 会从 autoplay 动画第0帧重播，
+	## 手上摆件就停不到「拿起那一刻的帧」
+	_glove_disable_autoplay(glove_carried_visual)
 	real_glove.add_child(glove_carried_visual)
 	_glove_freeze_visual(glove_carried_visual)
+	## duplicate 不会复制 AnimatedSprite2D 的 frame（运行时状态），把帧号手动搬过去，
+	## 让手上摆件定格在拿起时那一帧
+	_glove_align_frozen_frames(glove_carried_visual)
 	glove_carried_visual.z_index = -1
 
 	## 拿起瞬间鼠标还停在同一格，不会触发 mouse_enter → 这里主动补一次原格子的虚影，
@@ -282,6 +290,11 @@ func _glove_clean_carried_visual(visual: Node2D):
 	for effect: Node in visual.find_children("*", "PlantStartEffect", true, false):
 		effect.free()
 
+## 入树前清掉副本里所有 AnimatedSprite2D 的 autoplay，避免 add_child 时从第0帧重播
+func _glove_disable_autoplay(visual: Node2D):
+	for anim_sprite: Node in visual.find_children("*", "AnimatedSprite2D", true, false):
+		(anim_sprite as AnimatedSprite2D).autoplay = ""
+
 ## 冻结搬运中的植物动画：手上的植物是 body 的副本，不冻结会在手套上继续播 idle（看起来在动）
 ## ⚠️ 必须在 add_child 之后调用：AnimatedSprite2D 的 autoplay 会在入树时重新起播，之前 pause 会被冲掉
 func _glove_freeze_visual(visual: Node2D):
@@ -293,6 +306,20 @@ func _glove_freeze_visual(visual: Node2D):
 		var sp := anim_sprite as AnimatedSprite2D
 		sp.autoplay = ""
 		sp.pause()
+
+## 把摆件的帧号对齐回本体拿起时那一帧。duplicate() 不复制 AnimatedSprite2D 的
+## frame（运行时状态），所以得从本体逐个搬。本体的 body 与副本结构完全一致，
+## find_children 遍历顺序也一致，按序一一对应即可。
+func _glove_align_frozen_frames(visual: Node2D):
+	if not is_instance_valid(glove_plant):
+		return
+	var src_sprites := glove_plant.body.find_children("*", "AnimatedSprite2D", true, false)
+	var dst_sprites := visual.find_children("*", "AnimatedSprite2D", true, false)
+	var n := mini(src_sprites.size(), dst_sprites.size())
+	for i in n:
+		var src := src_sprites[i] as AnimatedSprite2D
+		var dst := dst_sprites[i] as AnimatedSprite2D
+		dst.frame = src.frame
 
 ## 点击目标格子
 func _glove_click_target_cell(target_cell:PlantCell) -> bool:
@@ -372,6 +399,8 @@ func _glove_clear_cell_shadow():
 func _glove_place(target_cell:PlantCell) -> bool:
 	if not target_cell.put_in_plant(glove_plant):
 		return false
+	## 接回拿起时剩下的攻击冷却（放在 clear_carried 之前：那一步会把 glove_plant 置空）
+	_glove_restore_cd_snapshot(glove_plant)
 	## 放下后刷新植物睡眠状态（处理昼夜切换后拿起来再放下的情况）
 	if is_instance_valid(glove_plant) and glove_plant is Plant000Base:
 		Global.main_game.refresh_plant_sleep(glove_plant)
@@ -385,7 +414,25 @@ func _glove_place(target_cell:PlantCell) -> bool:
 func _glove_cancel():
 	if is_instance_valid(glove_plant) and is_instance_valid(glove_plant_cell):
 		glove_plant_cell.put_in_plant(glove_plant, false)
+		## 放回原格同样要把冷却接回去
+		_glove_restore_cd_snapshot(glove_plant)
 	_glove_clear_carried()
+
+## 手套搬移：记下攻击冷却剩余量，放下时接回去
+## 不这么做的话，重新入树后检测组件会误判「没敌人」把冷却清掉，植物要重新等一段随机时间
+func _glove_take_cd_snapshot(plant: Plant000Base):
+	if not is_instance_valid(plant):
+		return
+	var attack_comp := plant.get_node_or_null(^"AttackComponent") as AttackComponentBase
+	if attack_comp != null:
+		attack_comp.take_cd_snapshot()
+
+func _glove_restore_cd_snapshot(plant: Plant000Base):
+	if not is_instance_valid(plant):
+		return
+	var attack_comp := plant.get_node_or_null(^"AttackComponent") as AttackComponentBase
+	if attack_comp != null:
+		attack_comp.restore_cd_snapshot()
 
 ## 清空手套搬运数据
 func _glove_clear_carried():

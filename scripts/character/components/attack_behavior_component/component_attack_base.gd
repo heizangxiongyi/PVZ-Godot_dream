@@ -127,3 +127,73 @@ func calc_attack_cd_wait_time() -> float:
 func get_first_attack_delay() -> float:
 	return randf_range(0.0, get_attack_cd_base())
 #endregion
+
+
+#region 手套搬运：攻击冷却快照
+## 手套搬移植物只是 remove_child / add_child，植物实例没变，但**重新入树后头两帧
+## get_overlapping_areas() 是空的**，检测组件会误判「敌人走了」→ attack_end()
+## → 计时器 stop()，把已经走了大半的冷却清掉；随后叠加重建、重新发现敌人
+## → attack_start() → 又要重新等一段随机首发延迟。表现就是「明明快出手了，
+## 拿起来再放下又从头等」。
+##
+## 这里用一份快照把剩余冷却带过这段搬移：拿起时记下 time_left，放下后由
+## attack_start() 直接接着这个进度计时，不重新抽首发延迟。
+##
+## 剩下的秒数；< 0 表示拿起时本来就不在冷却中（无需恢复）
+var carry_cd_left: float = -1.0
+## 拿起时计时器是否处于暂停（被冰冻/麻痹减速到 0）
+var carry_cd_paused: bool = false
+
+
+## 本组件的冷却计时器：两族字段名不同（AttackCdTimer / BulletAttackCdTimer）
+func get_cd_timer() -> Timer:
+	var t: Variant = get("attack_cd_timer")
+	if t is Timer:
+		return t as Timer
+	t = get("bullet_attack_cd_timer")
+	if t is Timer:
+		return t as Timer
+	return null
+
+
+## 手套拿起时调用：记下距离下一发还剩多少秒
+func take_cd_snapshot() -> void:
+	var t := get_cd_timer()
+	if t == null or t.is_stopped():
+		carry_cd_left = -1.0
+		carry_cd_paused = false
+		return
+	carry_cd_left = t.time_left
+	carry_cd_paused = t.paused
+
+
+## 把手套搬移留下的冷却接回计时器，成功返回 true（调用方应当跳过首发随机延迟）
+## 只消费一次：接完就清空快照，之后走正常循环
+func consume_carry_cd() -> bool:
+	if carry_cd_left < 0.0:
+		return false
+	var t := get_cd_timer()
+	if t == null:
+		carry_cd_left = -1.0
+		carry_cd_paused = false
+		return false
+	var left := carry_cd_left
+	var was_paused := carry_cd_paused
+	carry_cd_left = -1.0
+	carry_cd_paused = false
+	t.start(maxf(left, ATTACK_CD_MIN))
+	t.paused = was_paused
+	return true
+
+
+## 手套放下（含放回原格取消）时调用。
+## 这里**不做任何主动判定**：主动调 judge_is_have_enemy() 时 get_overlapping_areas()
+## 可能还没重建好，会误判「没敌人」把快照丢光（可视化抓到的 bug 根因）。
+## 快照的接回完全交给检测组件的自然信号流：
+##   add_child 后 area_entered 会重发 → need_judge → 判定 → 有敌人就
+##   signal_can_attack → attack_start() → consume_carry_cd() 接回剩余冷却；
+##   没敌人则检测组件静默（快照残留无害：下次敌人来了才消费，且
+##   _on_attack_cd_timer_timeout 有空放保护）。
+func restore_cd_snapshot() -> void:
+	pass
+#endregion
