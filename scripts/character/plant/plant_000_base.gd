@@ -135,7 +135,10 @@ func init_plant(plant_init_para:Dictionary):
 func ready_norm_signal_connect():
 	super()
 	## 发射子弹攻击组件影响植物眨眼
-	var attack_component :AttackComponentBulletBase = get_node_or_null(^"AttackComponent")
+	## ⚠️ 类型用 AttackComponentBase 而不是 AttackComponentBulletBase：
+	##    这里只用到 signal_change_is_attack（定义在基类上），
+	##    写成具体子类会让「只播动画的组件」赋值失败并刷脚本错误。
+	var attack_component :AttackComponentBase = get_node_or_null(^"AttackComponent")
 	if attack_component:
 		attack_component.signal_change_is_attack.connect(
 			## 可以攻击时禁用眨眼

@@ -1,0 +1,67 @@
+[gd_resource type="SpriteFrames" load_steps=10 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/attack_atlas.png" id="1_atlas"]
+
+[sub_resource type="AtlasTexture" id="atlas_00"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 4, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_01"]
+atlas = ExtResource("1_atlas")
+region = Rect2(258, 4, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_02"]
+atlas = ExtResource("1_atlas")
+region = Rect2(512, 4, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_03"]
+atlas = ExtResource("1_atlas")
+region = Rect2(766, 4, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_04"]
+atlas = ExtResource("1_atlas")
+region = Rect2(4, 267, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_05"]
+atlas = ExtResource("1_atlas")
+region = Rect2(258, 267, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_06"]
+atlas = ExtResource("1_atlas")
+region = Rect2(512, 267, 246, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_07"]
+atlas = ExtResource("1_atlas")
+region = Rect2(766, 267, 246, 255)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("atlas_00")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_01")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_02")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_03")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_04")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_05")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_06")
+}, {
+"duration": 1.0,
+"texture": SubResource("atlas_07")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}]
