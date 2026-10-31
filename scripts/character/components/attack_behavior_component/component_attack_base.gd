@@ -73,3 +73,57 @@ func owner_be_hypno():
 
 @abstract
 func owner_update_speed(speed_product:float)
+
+
+#region 攻击间隔（对齐原版）
+## 原版 PVZ 的攻击间隔规则（PVZ Wiki 精确数据，源自内存逆向）：
+##   · 豌豆/蘑菇/仙人掌类：1.36 ~ 1.50 秒（基准 1.50）
+##   · 投掷类（卷心菜/玉米/西瓜）：2.86 ~ 3.00 秒（基准 3.00）
+##   · 忧郁菇：1.86 ~ 2.00 秒（基准 2.00）
+##   · 地刺：1.01 秒（固定）
+## 也就是说：**只会比基准值短 0~0.14 秒，永远不会比基准长**，
+## 而且这个随机是**每次发射都重抽一次**（内存里那个厘秒计数器归零时重新 rand）。
+##
+## 本项目原先用的是「种下时抽一次 0.9~1.1 的终身因子」，
+## 结果两株植物的节奏会永久错开，越打越不同步；原版因为每发重抽，长期平均一致。
+## 所以这里把 InitRandomSpeed 从攻击冷却里剔除，改用下面的原版规则。
+const ATTACK_CD_JITTER: float = 0.14
+## 冷却下限，防止配置异常时算出 0 或负数把计时器打飞
+const ATTACK_CD_MIN: float = 0.05
+
+
+## 攻击冷却的基准值：各组件都有自己的 attack_cd 字段（默认 1.5）
+func get_attack_cd_base() -> float:
+	var v: Variant = get("attack_cd")
+	if v is float or v is int:
+		return float(v)
+	return 1.5
+
+
+## 影响冷却的速度因子乘积，**不含 InitRandomSpeed**
+## （那个因子是种下时定死的，喂给冷却会造成永久漂移；冰冻减速等仍照常生效）
+func get_attack_cd_speed_product() -> float:
+	var product := 1.0
+	if owner is Character000Base:
+		var factors: Dictionary = owner.influence_speed_factors
+		for key in factors:
+			if key == Character000Base.E_Influence_Speed_Factor.InitRandomSpeed:
+				continue
+			product *= float(factors[key])
+	## 归零说明被冻住/麻痹，调用方会走暂停分支，这里不参与除法
+	if product <= 0.0:
+		return 1.0
+	return product
+
+
+## 算出这一轮冷却的 wait_time：基准值减去 0~0.14 秒的随机量，再按其它速度因子缩放
+func calc_attack_cd_wait_time() -> float:
+	var base := get_attack_cd_base()
+	var jitter := randf_range(0.0, minf(ATTACK_CD_JITTER, base * 0.5))
+	return maxf(ATTACK_CD_MIN, (base - jitter) / get_attack_cd_speed_product())
+
+
+## 首次出手前的随机等待（原版：刚种下时计数器是 0~基准值 的随机数）
+func get_first_attack_delay() -> float:
+	return randf_range(0.0, get_attack_cd_base())
+#endregion

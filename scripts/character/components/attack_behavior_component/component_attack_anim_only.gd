@@ -37,16 +37,15 @@ func attack_start():
 	if not is_inside_tree():
 		return
 	super()
-	## 先随机等一小段，避免同屏植物齐射
+	## 首次出手前随机等一段（原版：0 ~ 一个完整基准间隔），避免同屏植物齐射
 	## process_always 传 false：软暂停时这个等待也跟着停
-	await get_tree().create_timer(randf_range(0, attack_cd_timer.wait_time / 3.0), false).timeout
+	await get_tree().create_timer(get_first_attack_delay(), false).timeout
 	if not is_inside_tree():
 		return
 	if is_attack_res:
-		## 首次进入攻击不额外等冷却，先打一发再进循环
+		## 首次进入攻击不额外等冷却，先打一发再进循环（timeout 回调里会自己 start）
 		if attack_cd_timer.is_stopped():
 			_on_attack_cd_timer_timeout()
-			attack_cd_timer.start()
 	else:
 		attack_end()
 
@@ -59,6 +58,8 @@ func attack_end():
 
 ## 冷却到点：前方有敌人就播一次攻击动画
 func _on_attack_cd_timer_timeout() -> void:
+	## 原版规则：这一发之后重新抽一个间隔（见 AttackComponentBase.calc_attack_cd_wait_time）
+	attack_cd_timer.start(calc_attack_cd_wait_time())
 	if not is_instance_valid(detect_component):
 		return
 	var enemy := detect_component.update_first_enemy()
@@ -75,5 +76,6 @@ func owner_update_speed(speed_product: float):
 		return
 	if not attack_cd_timer.is_stopped():
 		attack_cd_timer.paused = false
-		attack_cd_timer.start(attack_cd_timer.time_left / speed_product)
-	attack_cd_timer.wait_time = attack_cd / speed_product
+		## 剩余时间只按「其它因子」缩放；种下时的 ±10% 终身因子不参与冷却
+		attack_cd_timer.start(attack_cd_timer.time_left / get_attack_cd_speed_product())
+	attack_cd_timer.wait_time = calc_attack_cd_wait_time()

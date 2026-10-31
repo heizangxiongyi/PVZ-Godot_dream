@@ -45,22 +45,23 @@ func owner_update_speed(speed_product:float):
 		else:
 			bullet_attack_cd_timer.paused = false
 
-			bullet_attack_cd_timer.start(bullet_attack_cd_timer.time_left / speed_product)
+			## 剩余时间只按「其它因子」缩放；种下时的 ±10% 终身因子不参与冷却，
+			## 否则两株植物会永久错开（原版是每发重抽，长期平均一致）
+			bullet_attack_cd_timer.start(bullet_attack_cd_timer.time_left / get_attack_cd_speed_product())
 
-	bullet_attack_cd_timer.wait_time = attack_cd / speed_product
+	bullet_attack_cd_timer.wait_time = calc_attack_cd_wait_time()
 
 ## 开始攻击
 func attack_start():
 	if not is_inside_tree():
 		return
 	super()
-	## 先随机等待一段时间调用一次攻击
-	await get_tree().create_timer(randf_range(0, bullet_attack_cd_timer.wait_time/3)).timeout
+	## 首次出手前随机等一段（原版：0 ~ 一个完整基准间隔）
+	await get_tree().create_timer(get_first_attack_delay()).timeout
 	if is_attack_res:
-		## 首次攻击还未使用计时器循环攻击
+		## 首次攻击还未使用计时器循环攻击（timeout 回调里会自己 start）
 		if bullet_attack_cd_timer.is_stopped():
 			_on_bullet_attack_cd_timer_timeout()
-			bullet_attack_cd_timer.start()
 	## 等待一段时间后可能为非攻击状态
 	else:
 		attack_end()
@@ -74,6 +75,8 @@ func attack_end():
 
 ## 攻击间隔后触发执行攻击
 func _on_bullet_attack_cd_timer_timeout() -> void:
+	## 原版规则：这一发之后重新抽一个间隔（基准值减去 0~0.14 秒），不是种下时定死
+	bullet_attack_cd_timer.start(calc_attack_cd_wait_time())
 	# 在这里调用实际攻击逻辑
 	animation_tree.set(attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 

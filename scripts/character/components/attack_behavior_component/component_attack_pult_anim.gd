@@ -41,6 +41,8 @@ func _ready() -> void:
 
 ## 冷却到点：锁定目标并发信号让植物播动画
 func _on_attack_cd_timer_timeout() -> void:
+	## 原版规则：这一发之后重新抽一个间隔（见 AttackComponentBase.calc_attack_cd_wait_time）
+	attack_cd_timer.start(calc_attack_cd_wait_time())
 	if not is_instance_valid(detect_component):
 		return
 	var enemy := detect_component.update_first_enemy()

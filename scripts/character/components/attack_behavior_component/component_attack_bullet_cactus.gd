@@ -21,6 +21,8 @@ func update_is_have_zombie_in_sky(value:bool):
 
 ## 攻击间隔后触发执行攻击
 func _on_bullet_attack_cd_timer_timeout() -> void:
+	## 原版规则：这一发之后重新抽一个间隔（见 AttackComponentBase.calc_attack_cd_wait_time）
+	bullet_attack_cd_timer.start(calc_attack_cd_wait_time())
 	if is_have_zombie_in_sky:
 		animation_tree.set("parameters/StateMachine/BlendTree 2/OneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	else:

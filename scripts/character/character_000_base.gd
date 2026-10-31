@@ -50,7 +50,13 @@ var is_zombie_mode:=false
 
 @export_group("角色速度")
 ## 角色速度随机范围
-@export var random_speed_range :Vector2 = Vector2(0.9, 1.1)
+## 原版 PVZ 里植物动画播放速度和僵尸移动速度都是固定值，没有 ±10% 的浮动，
+## 不同步靠各自的起始相位（种下 / 出场的先后）自然错开。
+## 所以这里固定为 (1,1)：抽取结果恒为 1.0，等于该因子不参与计算。
+## 攻击节奏本来就已经不走这个因子了（见 component_attack_base.get_attack_cd_speed_product），
+## 现在动画速度、僵尸移动速度也一起固定。
+## 若要回滚成旧手感：改成 Vector2(0.9, 1.1)。
+@export var random_speed_range :Vector2 = Vector2(1, 1)
 ## 角色所在行
 var lane:int = -1
 ## 速度改变量

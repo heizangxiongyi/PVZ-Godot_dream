@@ -8,6 +8,8 @@ var last_target_enemy:Character000Base
 ## 每次攻击时,先更新最前面敌人
 ## 攻击间隔后触发执行攻击
 func _on_bullet_attack_cd_timer_timeout() -> void:
+	## 原版规则：这一发之后重新抽一个间隔（见 AttackComponentBase.calc_attack_cd_wait_time）
+	bullet_attack_cd_timer.start(calc_attack_cd_wait_time())
 	last_target_enemy = detect_component.update_first_enemy()
 	#print(last_target_enemy)
 	if is_instance_valid(last_target_enemy):
