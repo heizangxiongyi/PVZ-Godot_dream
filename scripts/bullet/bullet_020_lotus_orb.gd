@@ -71,12 +71,18 @@ const FX_OFFSET_X: float = -20.0
 
 ## 剩余可弹射次数
 var _bounce_left := 0
-## 已经打过的僵尸：球弹开后仍压在上面的受击框里，area_entered 会重复报同一只
+## 本轮已经挨过伤害的僵尸（直击 + 被溅射挂到水的都算）。
+## ⚠️ 它**不是禁打名单**，只是弹射选目标时的降权标记（见 _find_target）：
+##    圈里还有没挨过的就跳它们，实在没得选了才回来跳这些。
 var _hit_enemies: Array[Character000Base] = []
 ## 场景里配的原始伤害（弹射衰减按它算，不按被改过的 attack_value 算）
 var _base_attack_value := 0
 ## 正在消散，防止落地那一帧被 _physics_process 反复调 attack_once(null)
 var _is_finishing := false
+## 同一物理帧内挡 area_entered 的重复上报：同一只僵尸在一帧里只结算一次。
+## 跨帧再报同一只就是球真的又飞回它身上了，那是正常命中，不拦。
+var _last_hit_enemy: Character000Base = null
+var _last_hit_frame: int = -1
 
 
 func _ready() -> void:
@@ -119,17 +125,16 @@ func attack_once(enemy: Character000Base) -> void:
 		_finish_hit(global_position)
 		return
 
-	## ② 同一只僵尸不重复结算直击
-	##    ⚠️ 这个名单现在**同时收直击和被溅射的**（见 _spatter 末尾）：
-	##    用户口径是「只要被这一轮的水挂到，就算本发已经挨过攻击」，
-	##    所以它一旦被溅射到，后面弹射就不会再选它。
-	##    万一还是落到它头上（比如它是首发的瞄准目标、中途又被上一跳溅射顺带刮过），
-	##    不能就这么 return 把链断死，要继续找下一只。
-	if _hit_enemies.has(enemy):
-		if not _try_bounce(enemy.global_position):
-			_finish()
+	## ② 同一只僵尸在**同一物理帧**里只结算一次。
+	##    只挡 area_entered 在一帧内对同一只的重复上报；球弹走之后跨帧再飞回它身上，
+	##    那是真的又一次命中，正常结算（用户要的「没得选了就再打它」）。
+	var hit_frame: int = Engine.get_physics_frames()
+	if enemy == _last_hit_enemy and hit_frame == _last_hit_frame:
 		return
-	_hit_enemies.append(enemy)
+	_last_hit_enemy = enemy
+	_last_hit_frame = hit_frame
+	if not _hit_enemies.has(enemy):
+		_hit_enemies.append(enemy)
 
 	## ③ 结算伤害。attack_value 是成员变量，_attack_enemy 直接读它
 	##    ⚠️ 衰减序号必须用 curr_attack_num（只数直击、只数这一发），
@@ -159,8 +164,9 @@ func attack_once(enemy: Character000Base) -> void:
 	SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
 
 	## ⑥ 还有弹射次数就飞向下一只，没有就消散
-	##    圆心就是**这只正在挨打的僵尸的位置**（不是球砸在头上的那个点）
-	if _try_bounce(enemy.global_position):
+	##    圆心就是**这只正在挨打的僵尸的位置**（不是球砸在头上的那个点）；
+	##    exclude 传它自己，免得原地跳自己（距离 0 必然命中、原地空转）
+	if _try_bounce(enemy.global_position, enemy):
 		return
 	_finish()
 
@@ -226,8 +232,8 @@ func _spatter(direct_hit: Character000Base) -> void:
 		if z is Zombie000Base:
 			(z as Zombie000Base).be_wet(wet_time)
 		## 🔴 被这一轮的溅射挂到水 = 本发已经挨过攻击：
-		## 记进同一个名单，后面 _find_target() 选弹射目标时就会把它排除掉。
-		## 但这只影响「球往谁头上飞」，不影响范围伤害 —— 它照样会被后续的溅射刮到。
+		## 记进同一个名单，_find_target() 选弹射目标时会把它**降权**（只在没得选时才选它）。
+		## 这只影响「球往谁头上飞」的优先级，不影响范围伤害 —— 它照样会被后续的溅射刮到。
 		if not _hit_enemies.has(z):
 			_hit_enemies.append(z)
 
@@ -235,11 +241,12 @@ func _spatter(direct_hit: Character000Base) -> void:
 ## 尝试弹射到下一只僵尸
 ##
 ## [param center_pos]: 圆心 = 上一只被打中的僵尸的 global_position（跟电链同一个口径）
+## [param exclude_enemy]: 刚打中的那一只，不让球原地跳自己
 ## [return]: true = 已经开始下一跳（子弹保留）；false = 附近没有可跳的目标
-func _try_bounce(center_pos: Vector2) -> bool:
+func _try_bounce(center_pos: Vector2, exclude_enemy: Character000Base = null) -> bool:
 	if _bounce_left <= 0:
 		return false
-	var next := _find_target(center_pos, bounce_radius)
+	var next := _find_target(center_pos, bounce_radius, exclude_enemy)
 	if not is_instance_valid(next):
 		return false
 	_bounce_left -= 1
@@ -307,7 +314,8 @@ func _switch_lane(new_lane: int) -> void:
 ## 曾经踩过的坑：拿「球当前位置」当圆心。球命中时停在僵尸头顶（aim = 受击框中心 -20，
 ## 受击框又在原点上方 50），圆心比僵尸实际位置高一整个身高，于是「到上一行僵尸」恒比
 ## 「到下一行僵尸」近 70~90px，实战表现就是永远往上弹、只有上面没人了才肯往下。
-func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
+## [param exclude_enemy]: 刚被打中的那一只，不能原地跳自己（距离 0 会必然命中、原地空转）
+func _find_target(center_pos: Vector2, radius: float, exclude_enemy: Character000Base = null) -> Zombie000Base:
 	var manager: ZombieManager = null
 	var game: MainGameManager = Global.main_game
 	if is_instance_valid(game):
@@ -317,13 +325,18 @@ func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
 	## 跨行以球**当前所在行**为基准（_bounce_to 里会把球搬到命中的那一行），
 	## 也就是每一跳都是「当前行 + 上下相邻」，连跳几次就会一路挪过去
 	var anchor_lane: int = lane
-	var candidates: Array[Zombie000Base] = []
+	## 和电链 `conduct_electric_chain()` 同一个思路：
+	## 已经挨过本轮伤害的**不是被排除，而是降权** —— 圈里还有没挨过的就先跳它们；
+	## 实在没得选了（周围只剩挨过的），才从它们里随机挑一只，
+	## 让球不至于因为「都打过了」而提前消散，弹射次数能正常用满。
+	var preferred: Array[Zombie000Base] = []
+	var fallback: Array[Zombie000Base] = []
 	for z: Zombie000Base in manager.all_zombies_1d:
 		if not is_instance_valid(z):
 			continue
-		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
+		if z == exclude_enemy:
 			continue
-		if _hit_enemies.has(z):
+		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
 			continue
 		## 行属性：本行 ± bounce_lane_range
 		if is_activate_lane and absi(z.lane - anchor_lane) > bounce_lane_range:
@@ -333,10 +346,15 @@ func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
 		## 只要在圆内就算合格，远近不参与排序
 		if z.global_position.distance_to(center_pos) > radius:
 			continue
-		candidates.append(z)
-	if candidates.is_empty():
-		return null
-	return candidates.pick_random()
+		if _hit_enemies.has(z):
+			fallback.append(z)
+		else:
+			preferred.append(z)
+	if not preferred.is_empty():
+		return preferred.pick_random()
+	if not fallback.is_empty():
+		return fallback.pick_random()
+	return null
 
 
 ## 球自己所在行的地面 y（只在「砸空、没有僵尸可当圆心」时用来兜底）
