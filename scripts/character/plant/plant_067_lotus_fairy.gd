@@ -157,10 +157,16 @@ const HALO_LAYER_BRIGHTNESS: float = 1.25
 ## 用户看到的永远是「一圈糊影」，不是一圈完整的彩色窄环。
 const HALO_PULSE_HOLD_RATIO: float = 0.45
 ## duration 必须 < interval：两批 tween 抢同一批属性会让光环抖动。
-## 节奏档位（用户对频闪敏感，已调过两轮）：0.55/0.50 = 太慢；0.36/0.30 = 太快；
-## 0.46/0.38 定稿 —— 飞行不到 1 秒闪 2 次。
-const HALO_PULSE_INTERVAL: float = 0.46
-const HALO_PULSE_DURATION: float = 0.38
+## 🔴 口径：用户说的「1.2 倍 / 1.4 倍 / 1.5 倍」= **相对佛光组件原速（1.2s / 0.7s，坚果墙那套）的倍率**。
+##    提速 1.5 倍 → 整个节奏等比除 1.5：interval 1.2/1.5 = 0.8，duration 0.7/1.5 ≈ 0.467。
+## 水球飞行时长（为什么是这个量级）：弧长 / 速度，控制点在两端中点上方 500
+## （parabola_height），速度 600（写在父场景 bullet_000_parabola_base.tscn，
+## 不是脚本默认的 300）→ T = 2×√((水平距离/2)² + 500²) / 600 ≈ 1.67s（贴脸）~ 2.1s（隔几格）。
+## 校验 0.8/0.467：0~0.467、0.8~1.267 两次完整；第三次 1.6 起头，贴脸（T=1.67）只剩 0.07s 一瞬。
+## 调参史：0.55/0.50 太慢；0.36/0.30 太快；0.46/0.38 三次起头、后两次被截断；1.2/0.7 只闪一次；
+##         1.4 倍速（0.857/0.5）仍嫌不够快。
+const HALO_PULSE_INTERVAL: float = 0.8
+const HALO_PULSE_DURATION: float = 0.467
 ## 本发子弹是否来自大招（决定要不要挂佛光），每次出手后自动复位
 var _is_ultimate_shot := false
 
@@ -331,9 +337,9 @@ func _attach_buddha_halo(orb: Node2D) -> void:
 	halo.layer_brightness = HALO_LAYER_BRIGHTNESS
 	halo.rays_scale = HALO_RAYS_SCALE
 	halo.rays_offset_y = 0.0
-	## 15 秒一圈对植物合适，对飞不到 1 秒的子弹等于不转，这里加快到 6 秒
+	## 15 秒一圈对植物合适，对飞不到 2 秒的子弹等于不转，这里加快到 6 秒
 	halo.rotation_period = 6.0
-	## 脉冲也调快：默认 1.2 秒间隔，子弹飞完都赶不上第二次
+	## 脉冲 = 组件原速 1.5 倍（0.8s / 0.467s 等比缩放），水球飞一趟 1.67~2.1s
 	halo.pulse_interval = HALO_PULSE_INTERVAL
 	halo.pulse_duration = HALO_PULSE_DURATION
 	halo.halo_z_index = -1

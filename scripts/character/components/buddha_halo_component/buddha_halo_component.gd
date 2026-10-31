@@ -25,6 +25,7 @@ var _buddha_halo: Sprite2D = null   ## 窄环脉冲（最底层）
 var _buddha_base: Sprite2D = null   ## 常驻原版（中间层）
 var _gold_rays: Sprite2D = null     ## 金色光线（最上层）
 var _pulse_timer: Timer = null
+var _pulse_tween: Tween = null
 var _gold_rot_tween: Tween = null
 
 ## 贴图路径常量
@@ -89,7 +90,14 @@ func _process(delta: float) -> void:
 func _trigger_pulse() -> void:
 	if not is_instance_valid(_buddha_halo):
 		return
-	var tw := create_tween()
+	## 🔴 必须先把上一批杀掉：两批 tween 同时改 scale / modulate:a 会互相抢写，
+	## 表现为光环「缩回去一截又接着扩」，看着像第二次第三次比第一次快、还没播完。
+	## 每批 tween 的实际长度是 0.05 + pulse_duration（金色光线那条），
+	## 留的余量只有 interval - duration，帧一抖动就会真的叠上。
+	if _pulse_tween != null and _pulse_tween.is_valid():
+		_pulse_tween.kill()
+	_pulse_tween = create_tween()
+	var tw := _pulse_tween
 	tw.set_parallel(true)
 
 	## 窄环脉冲：scale 扩张 + 透明度 0→peak→0
@@ -112,13 +120,17 @@ func _trigger_pulse() -> void:
 		0.0, fade_dur
 	).set_delay(fade_delay).set_ease(Tween.EASE_OUT)
 
+	## 常驻层/金光的回落时长不能越过下一次脉冲（它前面还有个 0.05 的起亮）：
+	## 一旦被 kill 在中途，亮度就永远回不到 layers_min_alpha，整组佛光会一直偏亮。
+	var decay_dur: float = minf(pulse_duration, maxf(pulse_interval - 0.05, 0.05))
+
 	## 金色光线同步：瞬间亮到1.0，然后渐暗到 layers_min_alpha
 	if is_instance_valid(_gold_rays):
 		tw.tween_property(_gold_rays, "modulate:a",
 			1.0, 0.05
 		).from(_gold_rays.modulate.a).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_gold_rays, "modulate:a",
-			layers_min_alpha, pulse_duration
+			layers_min_alpha, decay_dur
 		).set_delay(0.05).set_ease(Tween.EASE_IN)
 
 	## 常驻原版同步：和金色光线相同参数
@@ -127,5 +139,5 @@ func _trigger_pulse() -> void:
 			1.0, 0.05
 		).from(_buddha_base.modulate.a).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_buddha_base, "modulate:a",
-			layers_min_alpha, pulse_duration
+			layers_min_alpha, decay_dur
 		).set_delay(0.05).set_ease(Tween.EASE_IN)
