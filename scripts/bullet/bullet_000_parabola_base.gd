@@ -82,13 +82,29 @@ func init_bullet(bullet_paras:Dictionary[E_InitParasAttr,Variant]):
 	self.enemy_last_global_pos = bullet_paras[E_InitParasAttr.EnemyGloPos]
 
 
+## 抛物线子弹的瞄准点（世界坐标）
+##
+## ⚠️ 默认值是「受击框组件原点上方 20」，而 `hurt_box_component` 的原点其实在僵尸**脚底**
+## （= 僵尸节点原点），真正的框是它子节点 `%HurtBoxReal` 里那个往上 offset 过的碰撞形状
+## （典型：CollisionShape2D 偏移 (0,-50) + 胶囊高 100，覆盖脚到头整条）。
+## 也就是说这个默认点落在**小腿**上 —— 普通抛物线子弹从高处落下，进框顶边就被
+## `area_entered` 截停了，所以一直没暴露出来。
+## 需要真正瞄头的子弹（水球）覆写本函数。
+func get_aim_global_pos(enemy: Character000Base) -> Vector2:
+	if is_instance_valid(enemy) and is_instance_valid(enemy.hurt_box_component):
+		return enemy.hurt_box_component.global_position + Vector2(0, -20)
+	if is_instance_valid(enemy):
+		return enemy.global_position
+	return Vector2.ZERO
+
+
 func _physics_process(delta: float) -> void:
 	## 若敌人存在且敌人还未死亡,更新其位置
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
 		##$ 计算敌人移动的水平差距
 		curr_diff_x += abs(target_enemy.hurt_box_component.global_position.x - enemy_last_global_pos.x)
 		if curr_diff_x < max_diff_x:
-			enemy_last_global_pos = target_enemy.hurt_box_component.global_position + Vector2(0, -20)
+			enemy_last_global_pos = get_aim_global_pos(target_enemy)
 
 	current_time += delta
 	var t :float= min(current_time / all_time, 1)
