@@ -12,6 +12,18 @@ class_name AlmanacPlantPage
 ## 每页卡片数量（6 行 × 8 列）
 const PAGE_SIZE := 48
 
+## 翻页按钮「点一下变暗」的反馈：压下去快、在暗处停一下、再慢慢回弹
+## ⚠️ 不再按「能不能翻」把按钮长期压暗（disable 那种灰），按钮始终是原色，
+##    只有真正点下去的那一下才暗一瞬 —— 到底了也一样闪，只是不翻页。
+const PRESS_FLASH_COLOR := Color(0.6, 0.6, 0.6)
+const PRESS_FLASH_DOWN := 0.07
+## 停在最暗处的时长，想让"暗一下"更长就调这个
+const PRESS_FLASH_HOLD := 0.12
+const PRESS_FLASH_UP := 0.18
+
+## 每个按钮正在跑的反馈 tween：连点要先掐掉上一条，否则两次 modulate 会打架
+var _press_flash_tweens: Dictionary = {}
+
 ## 当前页（从 1 开始）
 var curr_page := 1
 ## 总页数
@@ -57,21 +69,37 @@ func update_page() -> void:
 		card_grid_container.add_child(curr_plant_card)
 		curr_plant_card.signal_card_click.connect(almanac_character_show_panel.almanac_update_plant_panel.bind(curr_plant_card.card_plant_type))
 
-	## 更新按钮状态和页码
-	prev_page_button.disabled = curr_page <= 1
-	next_page_button.disabled = curr_page >= total_page_count
-	prev_page_button.modulate = Color(0.6, 0.6, 0.6) if prev_page_button.disabled else Color.WHITE
-	next_page_button.modulate = Color(0.6, 0.6, 0.6) if next_page_button.disabled else Color.WHITE
+	## 更新页码（按钮不再有常驻的"禁用变暗"状态）
 	page_label.text = "%d/%d" % [curr_page, total_page_count]
+
+
+## 点下去的那一下暗一下，然后弹回原色
+func _flash_press(button: TextureButton) -> void:
+	var old: Tween = _press_flash_tweens.get(button)
+	if old != null and old.is_valid():
+		old.kill()
+	var tween := create_tween()
+	_press_flash_tweens[button] = tween
+	tween.tween_property(button, "modulate", PRESS_FLASH_COLOR, PRESS_FLASH_DOWN)
+	tween.tween_interval(PRESS_FLASH_HOLD)
+	tween.tween_property(button, "modulate", Color.WHITE, PRESS_FLASH_UP)
 
 
 ## 上一页
 func _on_prev_page_pressed() -> void:
-	curr_page = maxi(1, curr_page - 1)
+	_flash_press(prev_page_button)
+	## 已经在第一页：只给点击反馈，不重画卡片
+	if curr_page <= 1:
+		return
+	curr_page -= 1
 	update_page()
 
 
 ## 下一页
 func _on_next_page_pressed() -> void:
-	curr_page = mini(total_page_count, curr_page + 1)
+	_flash_press(next_page_button)
+	## 已经在最后一页：只给点击反馈，不重画卡片
+	if curr_page >= total_page_count:
+		return
+	curr_page += 1
 	update_page()
