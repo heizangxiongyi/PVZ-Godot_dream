@@ -2,11 +2,13 @@ extends Plant000Base
 class_name Plant067LotusFairy
 ## 藕花仙子：投手类植物
 ##
-## ── 当前阶段：待机循环 + 攻击动画（无子弹、无伤害）──
-## 攻击只播 8 帧出手动画，播完回到待机。子弹和伤害留到下一步。
+## ── 当前阶段：待机 + 攻击动画 + 抛水球（暂无溅射）──
+## 出手流程：AttackComponent 冷却到点 → 发 signal_attack_anim
+##   → 本脚本播 8 帧攻击动画，并在第 4 帧（花瓣张到最大）调 shoot_bullet()
+##   → 组件生成 Bullet020LotusOrb，轨迹完全沿用西瓜投手那套贝塞尔抛物线
 ##
 ## 美术：整帧序列 384×256
-##   idle   = 待机 72 帧 @12fps 循环（3 个呼吸周期，第三轮眨眼）
+##   idle   = 待机 72 帧 @12fps 循环（3 个呼吸周期，第三轮眨眼，眨眼在第 60~63 帧）
 ##   attack = 攻击  8 帧 @12fps 不循环（第 8 帧回到待机姿态，收尾无跳变）
 ## 两套裁剪框不同（idle 234×255 @ (77,1)、attack 246×255 @ (74,1)），
 ## 所以是两个 AnimatedSprite2D，各自的 position 按 `-192 + 裁剪起点x` / `-252 + 起点y` 算，
@@ -15,9 +17,12 @@ class_name Plant067LotusFairy
 const ANIM_IDLE := &"idle"
 const ANIM_ATTACK := &"attack"
 
+## 出手帧：攻击 8 帧 @12fps，第 4 帧花瓣张到最大、把水球吐出去（3/12 ≈ 0.25 秒）
+const SHOOT_DELAY: float = 0.25
+
 @onready var anim_idle: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
 @onready var anim_attack: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_attack
-@onready var attack_component: AttackComponentAnimOnly = $AttackComponent
+@onready var attack_component: AttackComponentPultAnim = $AttackComponent
 
 ## 攻击动画正在播（防重入）
 var _is_attacking := false
@@ -71,7 +76,7 @@ func _play_idle() -> void:
 		anim_idle.play(ANIM_IDLE)
 
 
-## 攻击组件说该出手了：播一次攻击动画
+## 攻击组件说该出手了：播一次攻击动画，播到出手帧再抛水球
 func _play_attack() -> void:
 	if _is_attacking or not is_instance_valid(anim_attack):
 		return
@@ -80,6 +85,17 @@ func _play_attack() -> void:
 		anim_idle.visible = false
 	anim_attack.visible = true
 	anim_attack.play(ANIM_ATTACK)
+	_shoot_on_release_frame()
+
+
+## 等动画走到出手帧，再让组件抛子弹
+## process_always 传 false：软暂停时这一小段也跟着停，恢复后继续
+func _shoot_on_release_frame() -> void:
+	await get_tree().create_timer(SHOOT_DELAY, false).timeout
+	if not is_instance_valid(self) or not _is_attacking:
+		return
+	if is_instance_valid(attack_component):
+		attack_component.shoot_bullet()
 
 
 ## 攻击动画播完，回到待机
@@ -90,13 +106,12 @@ func _on_attack_anim_finished() -> void:
 
 
 # ──────────────────────────────────────────────────────────────
-# 下一步：接子弹和伤害
+# 下一步（可选）
 #
-# 1. 子弹：extends Bullet000ParabolaBase（抛物线），参考 bullet_012_melon.gd。
-#    西瓜溅射走 SpatterComponent，注意 super() 之后要自己 push_damage_source，
-#    否则溅射伤害会记成「其他」。
-# 2. 出手点：在 Body/BodyCorrect 下加 Marker2D 放在花心前方，
-#    在 _play_attack() 里按帧号或延时 instantiate。
-# 3. 攻击节奏：目前 AttackComponent.attack_cd = 3.0（同西瓜投手），
-#    只播动画看不出手感，接子弹时一起定。
+# 1. 溅射：西瓜是 SpatterComponent（sum 574 / 每格 1~26），水球目前单发单体 40。
+#    要溅射就照 bullet_012_melon.gd 加一个 SpatterComponent，注意 super() 之后
+#    要自己 push_damage_source，否则溅射伤害会记成「其他」。
+# 2. 元素反应：现在是 Water + be_wet(8s)，水+冰会走 _try_freeze_reaction()。
+# 3. 命中音效目前借西瓜的 melonimpact（type_bullet_SFX = 5），
+#    要换成水声就改子弹场景里那一行，或加 SoundManager.TypeBulletSFX。
 # ──────────────────────────────────────────────────────────────

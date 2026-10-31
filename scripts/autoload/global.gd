@@ -1779,6 +1779,8 @@ enum BulletType{
 	Bullet018ElectricPea,	## 电豌豆子弹
 	Bullet019WaterPea,	## 水豌豆子弹
 
+	Bullet020LotusOrb,	## 藕花仙子的水球（抛物线）
+
 }
 
 const BulletTypeMap := {
@@ -1805,6 +1807,7 @@ const BulletTypeMap := {
 	BulletType.Bullet017FireMelon :preload("res://scenes/bullet/bullet_017_fire_melon.tscn"),
 	BulletType.Bullet018ElectricPea :preload("res://scenes/bullet/bullet_018_electric_pea.tscn"),
 	BulletType.Bullet019WaterPea :preload("res://scenes/bullet/bullet_019_water_pea.tscn"),
+	BulletType.Bullet020LotusOrb :preload("res://scenes/bullet/bullet_020_lotus_orb.tscn"),
 }
 
 ## 获取子弹场景方法

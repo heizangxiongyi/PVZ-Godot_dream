@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/character/plant/plant_067_lotus_fairy.gd" id="2_script"]
 [ext_resource type="SpriteFrames" path="res://animation/character/plant/067_lotus_fairy/LotusFairy_frames.tres" id="3_frames"]
 [ext_resource type="SpriteFrames" path="res://animation/character/plant/067_lotus_fairy/LotusFairy_attack_frames.tres" id="4_attack_frames"]
-[ext_resource type="Script" path="res://scripts/character/components/attack_behavior_component/component_attack_anim_only.gd" id="5_attack_script"]
+[ext_resource type="Script" path="res://scripts/character/components/attack_behavior_component/component_attack_pult_anim.gd" id="5_attack_script"]
 [ext_resource type="Script" path="res://scripts/character/components/detect_component/component_detect.gd" id="6_detect"]
 [ext_resource type="Script" path="res://scripts/character/components/anim_component/component_anim_sprite_frames.gd" id="9_anim"]
 
@@ -36,6 +36,9 @@ sprite_frames = ExtResource("4_attack_frames")
 animation = &"attack"
 centered = false
 
+[node name="Marker2DBullet" type="Marker2D" parent="Body/BodyCorrect" index="1"]
+position = Vector2(-9, -54)
+
 [node name="AnimComponent" parent="." index="2"]
 script = ExtResource("9_anim")
 
@@ -48,9 +51,11 @@ visible = false
 [node name="BlinkComponent" parent="." index="5"]
 is_enable_default = false
 
-[node name="AttackComponent" type="Node2D" parent="." index="8"]
+[node name="AttackComponent" type="Node2D" parent="." index="8" node_paths=PackedStringArray("markers_2d_bullet")]
 script = ExtResource("5_attack_script")
 attack_cd = 3.0
+attack_bullet_type = 20
+markers_2d_bullet = [NodePath("../Body/BodyCorrect/Marker2DBullet")]
 
 [node name="AttackCdTimer" type="Timer" parent="AttackComponent" index="0"]
 one_shot = false
