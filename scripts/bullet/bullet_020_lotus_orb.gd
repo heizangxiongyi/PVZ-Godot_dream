@@ -100,10 +100,22 @@ const HEAD_REACH_TOLERANCE: float = 6.0
 
 ## 剩余可弹射次数
 var _bounce_left := 0
-## 本轮已经挨过伤害的僵尸（直击 + 被溅射挂到水的都算）。
-## ⚠️ 它**不是禁打名单**，只是弹射选目标时的降权标记（见 _find_target）：
+## 本次攻击已经挨过伤害的僵尸 → 挨打时的「弹射轮次」。
+##
+## ⚠️ 它**不是禁打名单**，只是弹射选目标时的**降权标记**（见 _find_target）：
 ##    圈里还有没挨过的就跳它们，实在没得选了才回来跳这些。
-var _hit_enemies: Array[Character000Base] = []
+##
+## 🔴 挨过伤害的僵尸自己也分两档，不能一视同仁：
+##    · 在**更早的弹射**里挨过的 —— 优先级中等；
+##    · 在**刚刚这一下**（最近一轮）里挨过的 —— 优先级最低。
+##    这样球才会在两小撮僵尸之间来回跑，而不是赖在刚打完的那一堆里内部消化：
+##    打完左边 →（右边没挨过，最高）弹右边 →（左边是早前挨的、右边是刚挨的）
+##    → 优先回左边，而不是在右边那一小撮里再挑一只。
+##    ⚠️ 直击 80 和被溅射挂到的，都算「挨过」，两者平级 —— 分档只看**时间**，不看伤害来源。
+var _hit_round: Dictionary = {}
+## 当前是第几轮结算。一次 `attack_once()` = 一轮：它打出的直击 + 由它带出的溅射
+## 全部记成同一轮（同一"下"），下一跳的命中才 `_round += 1`。
+var _round := 0
 ## 场景里配的原始伤害（弹射衰减按它算，不按被改过的 attack_value 算）
 var _base_attack_value := 0
 ## 正在消散，防止落地那一帧被 _physics_process 反复调 attack_once(null)
@@ -281,12 +293,14 @@ func attack_once(enemy: Character000Base) -> void:
 		return
 	_last_hit_enemy = enemy
 	_last_hit_frame = hit_frame
-	if not _hit_enemies.has(enemy):
-		_hit_enemies.append(enemy)
+	## 新一轮结算：直击这只 + 下面 _spatter() 刮到的那些，全部记成同一个轮次号。
+	## 「刚刚这一下」就是 _round 这个值，更早的弹射都是比它小的号（见 _find_target）。
+	_round += 1
+	_hit_round[enemy] = _round
 
 	## ③ 结算伤害。attack_value 是成员变量，_attack_enemy 直接读它
 	##    ⚠️ 衰减序号必须用 curr_attack_num（只数直击、只数这一发），
-	##    不能用 _hit_enemies.size()：那个数组里现在混着被溅射的僵尸，
+	##    不能用 _hit_round.size()：那张表里混着被溅射的僵尸，
 	##    数量会跳着涨，衰减倍率会算错。
 	curr_attack_num += 1
 	attack_value = _damage_of_hit(curr_attack_num - 1)
@@ -356,7 +370,7 @@ func _spatter(direct_hit: Character000Base) -> void:
 			continue
 		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
 			continue
-		## ⚠️ 这里**不排除** _hit_enemies：名单只决定「球下一跳往谁头上飞」，
+		## ⚠️ 这里**不排除** _hit_round：名单只决定「球下一跳往谁头上飞」，
 		##    不管范围伤害。已经挨过打的那只，只要站在落点 ±35 里，该吃的溅射照吃。
 		## 只在自己这一行扩散（西瓜是 ±1 行；水球范围窄，不跨行）
 		if z.lane != direct_hit.lane:
@@ -381,11 +395,11 @@ func _spatter(direct_hit: Character000Base) -> void:
 		## 水球的水本来就带湿身，被溅到的一起湿
 		if z is Zombie000Base:
 			(z as Zombie000Base).be_wet(wet_time)
-		## 🔴 被这一轮的溅射挂到水 = 本发已经挨过攻击：
-		## 记进同一个名单，_find_target() 选弹射目标时会把它**降权**（只在没得选时才选它）。
-		## 这只影响「球往谁头上飞」的优先级，不影响范围伤害 —— 它照样会被后续的溅射刮到。
-		if not _hit_enemies.has(z):
-			_hit_enemies.append(z)
+		## 🔴 被这一轮的溅射挂到水 = 这一"下"已经挨过攻击：
+		## 记成**同一个轮次号** `_round`，和上面的直击同档（直击 80 与溅射平级，
+		## 分档只看时间先后，不看伤害来源）。这只影响「球往谁头上飞」的优先级，
+		## 不影响范围伤害 —— 它照样会被后续的溅射刮到。
+		_hit_round[z] = _round
 
 
 ## 尝试弹射到下一只僵尸
@@ -477,10 +491,18 @@ func _find_target(center_pos: Vector2, radius: float, exclude_enemy: Character00
 	var anchor_lane: int = lane
 	## 和电链 `conduct_electric_chain()` 同一个思路：
 	## 已经挨过本轮伤害的**不是被排除，而是降权** —— 圈里还有没挨过的就先跳它们；
-	## 实在没得选了（周围只剩挨过的），才从它们里随机挑一只，
-	## 让球不至于因为「都打过了」而提前消散，弹射次数能正常用满。
-	var preferred: Array[Zombie000Base] = []
-	var fallback: Array[Zombie000Base] = []
+	## 实在没得选了，才从打过的里随机挑一只，让球不至于因为「都打过了」而提前消散。
+	##
+	## 🔴 但「挨过」内部还要再分两档（用户 06:29 定的）：
+	##    ① fresh —— 本次攻击从头到尾没挨过（含溅射），优先级最高；
+	##    ② stale —— 在**更早的弹射**里挨过（`轮次 < _round`），优先级中等；
+	##    ③ hot   —— 在**刚刚这一下**里挨过（`轮次 == _round`，含被这次溅射刮到的），最低。
+	##    为什么必须拆开：两小撮僵尸时，打完左边会去右边（fresh）；
+	##    右边打完时左边已变成 stale、右边自己却是 hot，
+	##    这样球就会**跑回左边**，而不是赖在右边那一小撮里内部消化。
+	var fresh: Array[Zombie000Base] = []
+	var stale: Array[Zombie000Base] = []
+	var hot: Array[Zombie000Base] = []
 	for z: Zombie000Base in manager.all_zombies_1d:
 		if not is_instance_valid(z):
 			continue
@@ -496,14 +518,19 @@ func _find_target(center_pos: Vector2, radius: float, exclude_enemy: Character00
 		## 只要在圆内就算合格，远近不参与排序
 		if z.global_position.distance_to(center_pos) > radius:
 			continue
-		if _hit_enemies.has(z):
-			fallback.append(z)
+		var hit_round: int = int(_hit_round.get(z, 0))
+		if hit_round == 0:
+			fresh.append(z)
+		elif hit_round < _round:
+			stale.append(z)
 		else:
-			preferred.append(z)
-	if not preferred.is_empty():
-		return preferred.pick_random()
-	if not fallback.is_empty():
-		return fallback.pick_random()
+			hot.append(z)
+	if not fresh.is_empty():
+		return fresh.pick_random()
+	if not stale.is_empty():
+		return stale.pick_random()
+	if not hot.is_empty():
+		return hot.pick_random()
 	return null
 
 
