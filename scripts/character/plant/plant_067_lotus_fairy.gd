@@ -373,6 +373,6 @@ func _on_attack_anim_finished() -> void:
 #    要溅射就照 bullet_012_melon.gd 加一个 SpatterComponent，注意 super() 之后
 #    要自己 push_damage_source，否则溅射伤害会记成「其他」。
 # 2. 元素反应：现在是 Water + be_wet(8s)，水+冰会走 _try_freeze_reaction()。
-# 3. 命中音效目前借西瓜的 melonimpact（type_bullet_SFX = 5），
-#    要换成水声就改子弹场景里那一行，或加 SoundManager.TypeBulletSFX。
+# 3. 命中音效已定：子弹场景里 type_bullet_SFX 置 0（Null，不再播西瓜的 melonimpact），
+#    改由 bullet_020_lotus_orb.gd 的 attack_once() 播玉露水爆的 water_bomb（0 dB）。
 # ──────────────────────────────────────────────────────────────

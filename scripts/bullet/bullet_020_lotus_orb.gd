@@ -23,6 +23,17 @@ class_name Bullet020LotusOrb
 ## 停顿剩余时间
 var _launch_delay_left := 0.0
 
+## ── 命中音效 ──
+## 借琼浆玉露水爆那一发（component_bomb_water 里的 bomb_sfx = &"water_bomb"，
+## 资源实际是 zombiesplash.ogg）。音量跟玉露本体保持一致 = +6 dB，不做衰减。
+## 西瓜的 melonimpact 已经在场景里关掉（type_bullet_SFX = 0 = Null），不会两声叠着响。
+const SFX_ON_HIT: StringName = &"water_bomb"
+const SFX_ON_HIT_VOLUME_DB: float = 6.0
+
+## 命中水花相对受击点的横向偏移（px，负 = 左）。
+## 基类把特效原点对齐僵尸受击框中心，看着偏右，所以整体往左推这么多。
+const FX_OFFSET_X: float = -20.0
+
 
 func _ready() -> void:
 	super()
@@ -44,3 +55,13 @@ func attack_once(enemy: Character000Base) -> void:
 	## 水属性额外挂湿身。from_pea 传 false：这不是豌豆类的水
 	if is_instance_valid(enemy):
 		enemy.be_wet(wet_time)
+		## 🔴 命中水花的横向修正必须在 super() 之后再补：
+		## bullet_000_base.attack_once() 里有一句
+		##   `bullet_effect.global_position.x = enemy.hurt_box_component.global_position.x`
+		## 直接把特效原点钉在受击框中心，所以场景里给 BulletEffect 设 position 是被覆盖掉的
+		## （试过，改 tscn 里的 position 完全不生效）。只能事后按偏移量纠正。
+		if is_instance_valid(bullet_effect):
+			bullet_effect.global_position.x += FX_OFFSET_X
+		## 只在真砸到僵尸时响。砸空气（落点没目标）走的是 attack_once(null)，
+		## 那种情况已经有 splash 水花，不用再叠一声水爆。
+		SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
