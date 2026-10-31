@@ -70,7 +70,14 @@ func init_bullet(bullet_paras:Dictionary[E_InitParasAttr,Variant]):
 	super(bullet_paras)
 
 	## 抛物线子弹初始化
-	self.target_enemy = bullet_paras.get(E_InitParasAttr.Enemy, null)
+	## ⚠️ 投手是「冷却到点锁目标 → 播攻击动画 → 播到出手帧才发子弹」，
+	## 中间隔了大半秒，这期间目标可能已经被别的植物打死并 queue_free。
+	## 此时传进来的是「已释放对象」，直接赋给 target_enemy 会抛：
+	## Invalid assignment of property or key 'target_enemy' with value of type 'previously freed'
+	## 这种情况退化成 null，抛物线依旧按 EnemyGloPos 记录的锁定位置飞（原版设计：
+	## 「若发射时敌人死亡,使用该位置」），命中空气后自行销毁。
+	var locked_enemy: Variant = bullet_paras.get(E_InitParasAttr.Enemy, null)
+	self.target_enemy = locked_enemy if is_instance_valid(locked_enemy) else null
 
 	self.enemy_last_global_pos = bullet_paras[E_InitParasAttr.EnemyGloPos]
 

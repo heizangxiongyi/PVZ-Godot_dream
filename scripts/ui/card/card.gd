@@ -107,6 +107,13 @@ func card_not_can_click():
 
 ## 卡片开始冷却
 func card_cool():
+	## 僵尸卡片不做冷却：放下僵尸后卡片立刻回到可用状态，
+	## 可以连着放，暂停里也能一口气铺满一波。
+	## ⚠️ 只按 card_zombie_type 判断，植物卡（0）不受影响。
+	if card_zombie_type != Global.ZombieType.Null:
+		set_card_cool_end()
+		judge_card_ready()
+		return
 	_is_cooling = true
 	_cool_mask.visible = true
 	_cool_timer = cool_time

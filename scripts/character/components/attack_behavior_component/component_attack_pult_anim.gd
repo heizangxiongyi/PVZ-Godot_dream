@@ -84,7 +84,9 @@ func shoot_bullet() -> void:
 			Bullet000Base.E_InitParasAttr.Direction: direction,
 			Bullet000Base.E_InitParasAttr.CanAttackPlantState: 1,
 			Bullet000Base.E_InitParasAttr.CanAttackZombieState: 5,
-			Bullet000Base.E_InitParasAttr.Enemy: last_target_enemy,
+			## 锁目标到现在隔了出手帧（约 0.4s），目标可能已被打死释放，
+			## 已释放对象不能进子弹参数，退化成 null，落点仍用下面记下的位置
+			Bullet000Base.E_InitParasAttr.Enemy: last_target_enemy if is_instance_valid(last_target_enemy) else null,
 			Bullet000Base.E_InitParasAttr.EnemyGloPos: last_target_enemy_global_pos,
 		}
 		bullet.init_bullet(paras)
