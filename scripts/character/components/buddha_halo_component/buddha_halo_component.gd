@@ -15,7 +15,9 @@ class_name BuddhaHaloComponent
 @export var pulse_interval: float = 1.2                    ## 脉冲间隔（秒）
 @export var pulse_duration: float = 0.7                    ## 单次脉冲时长（秒）
 @export var pulse_peak_alpha: float = 0.8                  ## 窄环脉冲峰值透明度
+@export var pulse_hold_ratio: float = 0.0                  ## 峰值保持比例（0=升满即淡出；0.45=保持到扩张后期才淡出）
 @export var layers_min_alpha: float = 0.9                   ## 常驻层/光线最低透明度
+@export var layer_brightness: float = 1.0                  ## 两层彩虹的亮度增益（>1 更艳；贴图缩小后颜色会被稀释，靠它补）
 @export var halo_z_index: int = -1                         ## 佛光层级（-1=在宿主背后）
 
 ## === 内部节点 ===
@@ -34,13 +36,14 @@ func _ready() -> void:
 	_init_layers()
 
 func _init_layers() -> void:
+	var bright: float = maxf(layer_brightness, 0.01)
 	## 窄环脉冲（最底层）
 	_buddha_halo = Sprite2D.new()
 	_buddha_halo.texture = load(TEX_HALO_NARROW)
 	_buddha_halo.z_index = halo_z_index
 	_buddha_halo.scale = Vector2(pulse_scale_min, pulse_scale_min)
 	_buddha_halo.position = offset
-	_buddha_halo.modulate = Color(1, 1, 1, 0)
+	_buddha_halo.modulate = Color(bright, bright, bright, 0)
 	add_child(_buddha_halo)
 
 	## 常驻原版（中间层）
@@ -49,7 +52,7 @@ func _init_layers() -> void:
 	_buddha_base.z_index = halo_z_index
 	_buddha_base.scale = Vector2(base_scale, base_scale)
 	_buddha_base.position = offset
-	_buddha_base.modulate = Color(1, 1, 1, 1)
+	_buddha_base.modulate = Color(bright, bright, bright, 1)
 	add_child(_buddha_base)
 
 	## 金色光线（最上层）
@@ -96,9 +99,18 @@ func _trigger_pulse() -> void:
 	tw.tween_property(_buddha_halo, "modulate:a",
 		pulse_peak_alpha, 0.15
 	).from(0.0).set_ease(Tween.EASE_IN)
+	## 淡出起点：默认 0.3 秒的淡出、跟着峰值走（旧行为）。
+	## pulse_hold_ratio > 0 时把淡出推迟到扩张后期，让「环推到最外」和「最亮」
+	## 落在同一时刻——否则环还在球体内时最亮，等推到球外已经淡得看不见了。
+	var fade_dur: float = 0.3
+	var fade_delay: float = pulse_duration - 0.3
+	if pulse_hold_ratio > 0.0:
+		var hold: float = pulse_duration * clampf(pulse_hold_ratio, 0.0, 0.9)
+		fade_dur = maxf(pulse_duration - 0.15 - hold, 0.06)
+		fade_delay = 0.15 + hold
 	tw.tween_property(_buddha_halo, "modulate:a",
-		0.0, 0.3
-	).set_delay(pulse_duration - 0.3).set_ease(Tween.EASE_OUT)
+		0.0, fade_dur
+	).set_delay(fade_delay).set_ease(Tween.EASE_OUT)
 
 	## 金色光线同步：瞬间亮到1.0，然后渐暗到 layers_min_alpha
 	if is_instance_valid(_gold_rays):

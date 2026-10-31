@@ -123,6 +123,47 @@ func ready_norm_signal_connect():
 ## 攻击动画一整段的时长：8 帧 @12fps ≈ 0.667s，留一点收尾余量
 const ATTACK_ANIM_LENGTH: float = 0.72
 
+## ── 大招子弹的佛光 ──
+## 复用 scripts/character/components/buddha_halo_component/（坚果墙那套三层佛光：
+## 彩虹窄环脉冲 + 常驻彩虹环 + 金色放射光线），只是把尺寸缩到适配 44px 水球。
+## 尺寸不是拍脑袋，是按贴图实测的可见半径反推（见 scratch 里的测量）：
+##   buddha_halo1.0.png   512²，可见环半径 157.4~227.2
+##   buddha_halo_narrow.png 512²，可见环半径 164.9~215.5
+## 水球渲染半径约 20.5px。常驻彩虹环外半径 = 227.2 × 0.14 ≈ 31.8px（球的 1.55 倍）。
+## ⚠️ 尺寸是用户在 0.10 / 0.115 / 0.12 / 0.13 / 0.15 之间一格一格试出来的，0.14 定稿。
+##    此时常驻环外沿 31.8 < 金色光线 33.6 < 脉冲环 40.9，三层还分得开，
+##    但常驻环与金光只差 1.8px，金色基本被它压住、只剩环缝里一点。
+## 🔴 再往大调要同步抬 `HALO_PULSE_SCALE_MAX`，否则脉冲环会被常驻环包住、看不出扩张。
+const HALO_BASE_SCALE: float = 0.14
+## 金色放射光线：贴图 1024²，可见半径 336px，所以外半径 = 336 × scale。
+## 0.10 → 外半径 33.6px，夹在常驻环（31.8）与脉冲环（40.9）之间，金光从环缝里露出来。
+## 🔴 不能超过脉冲环（40.9）：一旦越过，整组佛光就变成「一圈很长的金色光线」，把两道彩虹全盖住。
+const HALO_RAYS_SCALE: float = 0.10
+## 窄环脉冲（两道彩虹的分工，别搞反）：
+##   常驻环 = 紧贴球体、只露一圈；
+##   脉冲环 = 从球体内部往外顶，最终露在常驻环外侧，成为最外那圈彩色。
+## pulse_max 0.19 → 外半径 40.9px，是球半径的 2.0 倍；内沿 31.3px 落在常驻环外沿（31.8）之内 0.5px，
+## 等于正好接在常驻环外沿上，扩张到位后能读成一圈独立完整的彩色窄环。
+## 🔴 上限参考：0.32（3.4 倍球）就是用户说的「环好大」；0.135（1.3 倍）又被说「太小」。
+##    2 倍左右是实测下来既不散、又有存在感的一档。
+const HALO_PULSE_SCALE_MIN: float = 0.07
+const HALO_PULSE_SCALE_MAX: float = 0.19
+const HALO_PULSE_ALPHA: float = 1.0
+## 两层彩虹的亮度增益。512² 的贴图缩到 60~70px 时，环带上的紫/绿/黄被插值洗淡，
+## 结果看着更像「一层白黄光」而不是彩虹。乘 1.25 把颜色拉回来，再高就发白过曝。
+const HALO_LAYER_BRIGHTNESS: float = 1.25
+## 峰值保持比例：0.45 表示升满后一直保持到 0.375s（=0.5×0.75）才开始淡出。
+## 不设这个的话，脉冲在球体内时最亮、推到球外时只剩两成透明度，
+## 用户看到的永远是「一圈糊影」，不是一圈完整的彩色窄环。
+const HALO_PULSE_HOLD_RATIO: float = 0.45
+## duration 必须 < interval：两批 tween 抢同一批属性会让光环抖动。
+## 节奏档位（用户对频闪敏感，已调过两轮）：0.55/0.50 = 太慢；0.36/0.30 = 太快；
+## 0.46/0.38 定稿 —— 飞行不到 1 秒闪 2 次。
+const HALO_PULSE_INTERVAL: float = 0.46
+const HALO_PULSE_DURATION: float = 0.38
+## 本发子弹是否来自大招（决定要不要挂佛光），每次出手后自动复位
+var _is_ultimate_shot := false
+
 
 func has_ultimate() -> bool:
 	return true
@@ -167,6 +208,8 @@ func _on_fertilizer_ultimate() -> void:
 	comp.last_target_enemy = enemy
 	comp.last_target_enemy_global_pos = enemy.hurt_box_component.global_position + Vector2(0, -20)
 	## 发信号 → 本脚本 _play_attack() 播动画 → 第 5 帧 shoot_bullet()
+	## 先打上「这发是大招弹」的标记，_shoot_bullet() 出手时读到它就挂佛光
+	_is_ultimate_shot = true
 	comp.signal_attack_anim.emit()
 	await get_tree().create_timer(ATTACK_ANIM_LENGTH, true).timeout
 	## 恢复冷却（沿用冻结前的进度，不重新计时）
@@ -190,6 +233,9 @@ func ready_garden():
 func _reset_to_idle() -> void:
 	_is_attacking = false
 	_shot_fired = false
+	## 兜底：大招标记没被 _shoot_bullet() 消费掉（比如动画被打断）就别留着，
+	## 否则下一次普通攻击的子弹会莫名其妙带佛光
+	_is_ultimate_shot = false
 	if is_instance_valid(anim_attack):
 		anim_attack.visible = false
 	if is_instance_valid(fake_orb):
@@ -239,8 +285,60 @@ func _on_attack_frame_changed() -> void:
 		_shot_fired = true
 		if is_instance_valid(fake_orb):
 			fake_orb.visible = false
-		if is_instance_valid(attack_component):
-			attack_component.shoot_bullet()
+		_shoot_bullet()
+
+
+## 出手：普通子弹直接发；大招那一发额外给子弹挂佛光
+##
+## 佛光要挂在「刚生成的这颗」子弹上，而 shoot_bullet() 是同步 add_child 的，
+## 所以出手前记下容器子节点数，出手后只处理新增的那几个——
+## 这样绝不会误伤到同一帧里别的植物发出的水球。
+func _shoot_bullet() -> void:
+	if not is_instance_valid(attack_component):
+		return
+	if not _is_ultimate_shot:
+		attack_component.shoot_bullet()
+		return
+	_is_ultimate_shot = false
+	var container: Node2D = attack_component.bullets
+	## 容器在 shoot_bullet() 里才惰性赋值，先探一次好记下标；探不到就退化成「全扫一遍」
+	var start_index := container.get_child_count() if is_instance_valid(container) else 0
+	attack_component.shoot_bullet()
+	if not is_instance_valid(container):
+		container = attack_component.bullets
+	if not is_instance_valid(container):
+		return
+	for i in range(start_index, container.get_child_count()):
+		var child := container.get_child(i)
+		if child is Bullet020LotusOrb:
+			_attach_buddha_halo(child)
+
+
+## 给一颗水球挂上三层佛光
+## 参数都写死在这里，不改公共组件；改尺寸/节奏只动上面三个常量（还有下面几行）
+func _attach_buddha_halo(orb: Node2D) -> void:
+	if not is_instance_valid(orb) or orb.has_meta(&"ultimate_halo"):
+		return
+	orb.set_meta(&"ultimate_halo", true)
+	var halo := BuddhaHaloComponent.new()
+	## 水球是 44px 的小球，佛光要正对球心，不能像植物那样上抬 40px
+	halo.offset = Vector2.ZERO
+	halo.base_scale = HALO_BASE_SCALE
+	halo.pulse_scale_min = HALO_PULSE_SCALE_MIN
+	halo.pulse_scale_max = HALO_PULSE_SCALE_MAX
+	halo.pulse_peak_alpha = HALO_PULSE_ALPHA
+	halo.pulse_hold_ratio = HALO_PULSE_HOLD_RATIO
+	halo.layer_brightness = HALO_LAYER_BRIGHTNESS
+	halo.rays_scale = HALO_RAYS_SCALE
+	halo.rays_offset_y = 0.0
+	## 15 秒一圈对植物合适，对飞不到 1 秒的子弹等于不转，这里加快到 6 秒
+	halo.rotation_period = 6.0
+	## 脉冲也调快：默认 1.2 秒间隔，子弹飞完都赶不上第二次
+	halo.pulse_interval = HALO_PULSE_INTERVAL
+	halo.pulse_duration = HALO_PULSE_DURATION
+	halo.halo_z_index = -1
+	## 子弹本体是 Body 子节点在自转，佛光是它的兄弟节点，不会被带着甩
+	orb.add_child(halo)
 
 
 ## 把假球直接摆到第 frame 帧的固定位置、大小和朝向（无过渡）
