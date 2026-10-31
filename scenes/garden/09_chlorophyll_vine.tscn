@@ -112,3 +112,26 @@ theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")
+
+[node name="相框_电" type="Sprite2D" parent="."]
+z_index = 4002
+z_as_relative = false
+material = SubResource("ShaderMaterial_mask")
+position = Vector2(0, 120)
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("3_badge")
+
+[node name="Button" type="Button" parent="相框_电"]
+offset_left = -46.0
+offset_top = -46.0
+offset_right = 46.0
+offset_bottom = 46.0
+focus_mode = 0
+mouse_filter = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hover")

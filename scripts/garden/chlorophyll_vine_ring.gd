@@ -43,26 +43,43 @@ const RING_SCALE := 0.8
 
 ## 相框分布半径（距藤蔓环中心的像素距离）
 const BADGE_RADIUS := 120.0
-## 4个相框的节点名（按角度分配顺序，index 0 永远是 9 点方向的叉号）
-const BADGE_NAMES := ["相框_9点", "相框_12点", "相框_3点", "相框_6点"]
+
+## ===== 相框自身大小 =====
+## 相框里的一切（展示植物、阳光条带、前景木框）都是相框的**子节点**，
+## 所以只改相框的 scale，整组会一起等比缩小 —— 不用单独去缩植物。
+##
+## 中间行：5 个点均分整圆 72°，相邻弦长 2×120×sin36° ≈ 141px，0.75 很宽松
+const BADGE_SCALE_ROOMY := 0.75
+## 第一行 / 最后一行：5 个点全挤在 180° 里，间隔 45°，弦长只有 2×120×sin22.5° ≈ 92px。
+## 0.75 时相框直径 69px → 间隙只剩 23px，屏幕上看着会连成一圈；
+## 缩到 0.6 后直径 55px、间隙 37px，才分得开。
+const BADGE_SCALE_HALF_ARC := 0.6
+## 叉号贴图 90×90、场景里 scale = 1，比相框还大一圈。
+## 它位置固定在 9 点，半圆时离最近的相框只有 92px 弦长，必须跟着缩，
+## 否则 90px 的圆会直接压到隔壁 45° 的相框上。
+const CLOSE_BADGE_SCALE_ROOMY := 1.0
+const CLOSE_BADGE_SCALE_HALF_ARC := 0.75
+## 5 个相框的节点名（按角度分配顺序，index 0 永远是 9 点方向的叉号）
+## ⚠️ 名字只是节点标识，**不代表位置**：真正的位置由 resolve_badge_angles() 返回的角度数组决定。
+##    加了第 5 个（电）之后，中间行是 5 点均分 72°，没有一个框正好落在 12/3/6 点，
+##    但节点名沿用旧名不再改 —— 改了要同步改 vine_ring.gd 的 _evolve_badge_name()，
+##    而且 .tscn 里的节点也要一起改名，纯属自找麻烦。
+const BADGE_NAMES := ["相框_9点", "相框_12点", "相框_3点", "相框_6点", "相框_电"]
 
 ## ===== 相框里展示的植物 =====
-## 索引对应 BADGE_NAMES：0 = 9点(叉号)、1 = 12点、2 = 3点、3 = 6点
-## 火爆辣椒固定放 index 1（12 点方向）：
-##   1) 中间行·十字形：正上方就是 -PI/2，index 1
-##   2) 最后一行·上半圆弧 [PI, 4PI/3, 5PI/3, 2PI]：以 9 点(PI) 为起点顺时针(角度增大)最近 → index 1
-##   3) 第一行·下半圆弧 [PI, 2PI/3, PI/3, 0]：以 9 点(PI) 为起点逆时针(角度减小)最近 → index 1
-## 所以不用按行分支，固定用 index 1 即可；BADGE_NAMES 的分配顺序保证了这个位置
-## 寒冰菇固定放 index 2（3 点方向）
-## 琼浆玉露固定放 index 3（6 点方向），只有豌豆射手有「水进化」，西瓜投手会把这个相框整个删掉
+## 索引对应 BADGE_NAMES：0 = 叉号(9点)、1 = 火、2 = 冰、3 = 水、4 = 电
+## 五个框绕叉号顺时针排（第一行是逆时针），顺序固定为 火 → 冰 → 水 → 电，
+## resolve_badge_angles() 返回的角度数组就按这个顺序给，所以这里不用按行分支
 const BADGE_SHOW_INDEX_JALAPENO := 1
 const BADGE_SHOW_INDEX_ICE_SHROOM := 2
 const BADGE_SHOW_INDEX_QIONGJIANG := 3
+const BADGE_SHOW_INDEX_EM_PEACH := 4
 
 ## 展示植物场景
 const BADGE_PLANT_SCENE_JALAPENO := preload("res://scenes/character/plant/plant_021_jalapeno.tscn")
 const BADGE_PLANT_SCENE_ICE_SHROOM := preload("res://scenes/character/plant/plant_015_ice_shroom.tscn")
 const BADGE_PLANT_SCENE_QIONGJIANG := preload("res://scenes/character/plant/plant_064_qiongjiang_yulu.tscn")
+const BADGE_PLANT_SCENE_EM_PEACH := preload("res://scenes/character/plant/plant_066_em_peach.tscn")
 
 ## 植物可用的区域（相框本地坐标）——条带上方，顶部允许少量溢到边框上
 ##   高 61：-40 ~ 21，条带顶 22 → 植物「站在」条带上，中间留 1px
@@ -79,9 +96,21 @@ const BADGE_PLANT_AUTOFIT := true
 ## 自动适配下实测：辣椒 ≈ 0.796、寒冰菇 ≈ 0.809，两个视觉分量相当
 ## 琼浆玉露本体是 ArtRoot 里的 AnimatedSprite2D（120×120，centered=false），
 ## 走 _measure_body_rect 的 AnimatedSprite2D 分支量，自动算出来约 0.5
+##    1.2 倍后视觉分量和辣椒/寒冰菇接近（水球+水花本身比实心植物「虚」，默认偏小）
+## ⚠️ 脉冲黄桃的贴图是 360×680 的「细高条」（本体 + 头顶一道竖向闪电），
+##    按高度填满 BOX 后宽度只剩 32px（辣椒 37、寒冰菇 67），视觉上明显发细发小。
+##    这里放大 1.6 倍让它跟别的相框量感相当：桃子本体撑满框内，闪电顶到上边框。
+##    ⚠️ 再大（>1.7）闪电就会探到木框外面，别继续加。
 const BADGE_PLANT_SCALE_JALAPENO := 1.0
 const BADGE_PLANT_SCALE_ICE_SHROOM := 1.0
-const BADGE_PLANT_SCALE_QIONGJIANG := 1.0
+const BADGE_PLANT_SCALE_QIONGJIANG := 1.2
+const BADGE_PLANT_SCALE_EM_PEACH := 1.6
+
+## 每个相框内植物的位置微调（相框本地坐标，y 正值向下），在「自动居中」之后叠加
+## 默认 (0,0) = 本体中心对齐 BADGE_PLANT_BOX 中心
+## 琼浆玉露：放大到 1.2 后顶部的水花贴住了上边框，整体往下沉一点更稳
+##   5px 本地 ≈ 屏幕 3px（中间行框 0.75）/ 2.4px（半圆行框 0.6）
+const BADGE_PLANT_OFFSET_QIONGJIANG := Vector2(0, 5)
 
 ## 相框内植物节点名（防重复用；各相框下各自一个，同名不冲突）
 const BADGE_PLANT_NODE_NAME := "BadgeShowPlant"
@@ -125,44 +154,111 @@ static func _is_roof_level() -> bool:
 		return false
 	return para.game_sences == Global.MainScenes.MainGameRoof
 
-## 纯逻辑：算出 4 个相框的角度（不碰节点、不读 Global，方便单独验证）
-## row / col 从 0 开始；lane_count 是总行数
-static func resolve_badge_angles(row: int, col: int, lane_count: int, is_roof: bool) -> Array[float]:
+## 这株植物所在的行是否要用「半圆」布局（第一行 / 最后一行，含屋顶关卡特例）
+## 抽出来是因为有两个地方要用同一套判断：排角度、以及决定相框要不要缩小。
+## 两边各写一遍迟早会不一致（改一处忘一处），所以只留这一份。
+static func is_half_arc_layout(row: int, col: int, lane_count: int, is_roof: bool) -> bool:
 	var is_first_row: bool = row == 0
 	var is_last_row: bool = row == lane_count - 1
+	## 屋顶关卡特例：这几格按「正常行」（中间行的均分分布）处理
+	if is_roof:
+		if is_first_row and col <= ROOF_FIRST_ROW_NORMAL_COL_MAX:
+			is_first_row = false
+		elif is_last_row and col >= ROOF_LAST_ROW_NORMAL_COL_MIN:
+			is_last_row = false
+	return is_first_row or is_last_row
 
-	## 屋顶关卡特例：这几格按「正常行」（中间行的十字分布）处理
+## 纯逻辑：算出各相框的角度（不碰节点、不读 Global，方便单独验证）
+## 返回顺序 = BADGE_NAMES：[叉号, 火(辣椒), 冰(寒冰菇), 水(琼浆玉露), 电(脉冲黄桃)]
+## ⚠️ 返回长度 = option_count + 1（含叉号）。调用方按 BADGE_NAMES 遍历时要防越界。
+##
+## 叉号永远是 index 0、永远在 9 点（PI）；其余选项从它出发沿圆弧**均分**：
+##   中间行：整圆 360°，步长 = 360° / (选项数+1)，顺时针（Godot y 轴向下，角度增大 = 视觉顺时针）
+##   最后一行：上半圆 180°，步长 = 180° / 选项数，顺时针（避开屏幕底部）
+##   第一行：下半圆 180°，步长 = 180° / 选项数，逆时针（角度减小，避开顶部选卡槽）
+##
+## option_count = 这株植物实际有几个进化选项（不含叉号）：
+##   豌豆射手 4 个（火/冰/水/电）→ 整圆 72°、半圆 45°，和以前完全一致
+##   西瓜投手 2 个（火/冰）      → 整圆 120°、半圆 90°
+## ⚠️ 必须按「实际选项数」而不是固定 5 个来分：西瓜只有火冰两个框，
+##    若仍用 5 等分，它们会停在 108° 和 36° 两个偏上的位置，
+##    下方空出一大片 —— 就是玩家看到「两个框歪在上面」的原因。
+## row / col 从 0 开始；lane_count 是总行数
+static func resolve_badge_angles(
+	row: int, col: int, lane_count: int, is_roof: bool, option_count: int = 4
+) -> Array[float]:
+	## total 含叉号；最少 2（叉号 + 1 个选项），否则下面要除以 0
+	var total: int = maxi(2, option_count + 1)
+	## 整圆 total 等分、半圆 (total-1) 等分（半圆两端是两个端点，间隔段数少 1）
+	var full_step: float = 2.0 * PI / float(total)
+	var half_step: float = PI / float(total - 1)
+
+	var is_first_row: bool = row == 0
+	var is_last_row: bool = row == lane_count - 1
 	if is_roof:
 		if is_first_row and col <= ROOF_FIRST_ROW_NORMAL_COL_MAX:
 			is_first_row = false
 		elif is_last_row and col >= ROOF_LAST_ROW_NORMAL_COL_MIN:
 			is_last_row = false
 
+	var angles: Array[float] = []
 	if is_first_row:
-		## 第一行：下半圆，从9点(PI)到3点(0)，经过6点(PI/2)，4个点均匀间隔60°
-		## Godot y轴向下：sin>0 是下方，所以 0~PI 是下半圆
-		return [PI, 2.0 * PI / 3.0, PI / 3.0, 0.0]
+		## 第一行：下半圆，从 9 点(PI) 逆时针（角度减小）到 3 点(0)
+		## Godot y 轴向下：sin>0 是下方，所以 0~PI 是下半圆
+		for i in total:
+			angles.append(PI - half_step * float(i))
+		return angles
 	if is_last_row:
-		## 最后一行：上半圆，从9点(PI)到3点(2PI)，经过12点(3PI/2)，4个点均匀间隔60°
+		## 最后一行：上半圆，从 9 点(PI) 顺时针（角度增大）到 3 点(2PI)
 		## sin<0 是上方，所以 PI~2PI 是上半圆
-		return [PI, PI + PI / 3.0, PI + 2.0 * PI / 3.0, 2.0 * PI]
-	## 中间行：十字分布
-	return [PI, -PI / 2.0, 0.0, PI / 2.0]
+		for i in total:
+			angles.append(PI + half_step * float(i))
+		return angles
+	## 中间行：整圆均分 total 份，从 9 点顺时针
+	for i in total:
+		angles.append(PI + full_step * float(i))
+	return angles
 
-## 根据植物所在行，动态分配4个相框的角度位置
-## - 第一行：全在下半圆（9点→7点→5点→3点），避免被选卡槽挡住
-## - 最后一行：全在上半圆（9点→11点→1点→3点），避免超出屏幕底部
-## - 中间行：十字分布（9点→12点→3点→6点）
+## 根据植物所在行，动态分配相框的角度位置 + 决定相框要缩多小
+## - 第一行：全在下半圆（避免被选卡槽挡住）
+## - 最后一行：全在上半圆（避免超出屏幕底部）
+## - 中间行：整圆均分
 ## - 屋顶关卡特例见 ROOF_FIRST_ROW_NORMAL_COL_MAX / ROOF_LAST_ROW_NORMAL_COL_MIN
+## ⚠️ 分几份由「这株植物有几个进化选项」决定，不是固定 5 份，见 resolve_badge_angles()
 static func _assign_badge_positions(ring: Node2D, plant: Plant000Base) -> void:
 	var lane_count: int = Global.main_game.zombie_manager.all_zombie_rows.size()
-	var angles := resolve_badge_angles(plant.row_col.x, plant.row_col.y, lane_count, _is_roof_level())
+	var is_roof: bool = _is_roof_level()
+	var row: int = plant.row_col.x
+	var col: int = plant.row_col.y
+	## 选项数 = EVOLVE_MAP 里除 *_cost 之外的键（火/冰/水/电）
+	var config := get_evolve_config(plant.plant_type)
+	var option_count: int = 0
+	for key: String in config.keys():
+		if not key.ends_with("_cost"):
+			option_count += 1
+	var angles := resolve_badge_angles(row, col, lane_count, is_roof, option_count)
+
+	## 半圆只排 180°，5 个框挤在一起 → 整组缩小；中间行很宽松 → 用原尺寸
+	var half_arc: bool = is_half_arc_layout(row, col, lane_count, is_roof)
+	var badge_scale: float = BADGE_SCALE_HALF_ARC if half_arc else BADGE_SCALE_ROOMY
+	var close_scale: float = CLOSE_BADGE_SCALE_HALF_ARC if half_arc else CLOSE_BADGE_SCALE_ROOMY
 
 	for i in range(BADGE_NAMES.size()):
-		var badge := ring.get_node_or_null(BADGE_NAMES[i])
-		if badge != null and is_instance_valid(badge):
-			var angle: float = angles[i]
-			badge.position = Vector2(cos(angle) * BADGE_RADIUS, sin(angle) * BADGE_RADIUS)
+		## 角度数组只覆盖「叉号 + 实际选项数」，多出来的是马上要被 _remove_badge 删掉的框
+		## （这里先不管位置，挂了也没人看见），但要防越界读
+		if i >= angles.size():
+			continue
+		var badge := ring.get_node_or_null(BADGE_NAMES[i]) as Node2D
+		if badge == null or not is_instance_valid(badge):
+			continue
+		var angle: float = angles[i]
+		badge.position = Vector2(cos(angle) * BADGE_RADIUS, sin(angle) * BADGE_RADIUS)
+		## 叉号和相框原始大小不一样（90 贴图 scale=1 vs 92 贴图 scale=0.75），分开给
+		var s: float = close_scale if i == 0 else badge_scale
+		badge.scale = Vector2(s, s)
+		## 热区跟着缩：Button 是相框的子节点，尺寸是局部坐标，
+		## 不重新量也行（相框缩放会一并缩放它），这里只是让数字保持可读
+
 
 ## 量「植物本体」的包围盒（相框本地坐标，要求 plant 的 position=0、scale=1）
 ## 只取 Body/BodyCorrect 下的实体贴图，排除：
@@ -270,11 +366,13 @@ static func _measure_anim_sprite_rect(badge: Node2D, plant: Plant000Base) -> Rec
 ## 用图鉴同款方式：实例化植物 + init_plant(IsShow)，会自己播 idle 动画，不参与游戏逻辑
 ## badge_index 对应 BADGE_NAMES 的下标
 ## plant_scale 是「自动适配之后再乘」的微调系数
+## plant_offset 是居中之后的位置微调（相框本地坐标）
 static func _attach_badge_plant(
 	ring: Node2D,
 	badge_index: int,
 	plant_scene: PackedScene,
 	plant_scale: float,
+	plant_offset: Vector2 = Vector2.ZERO,
 ) -> void:
 	if plant_scene == null:
 		return
@@ -312,17 +410,17 @@ static func _attach_badge_plant(
 		) * plant_scale
 	plant.scale = Vector2(s, s)
 
-	## ③ 定位：水平+垂直都居中（本体中心对齐到 BOX 中心）
+	## ③ 定位：水平+垂直都居中（本体中心对齐到 BOX 中心），再叠加每种植物的微调
 	##    条带会挡住植物底部一小部分（脚），属预期效果
 	plant.position = Vector2(
 		-body_rect.get_center().x * s,
 		BADGE_PLANT_BOX.get_center().y - body_rect.get_center().y * s
-	)
+	) + plant_offset
 
 ## 按配置把所有展示植物摆进相框
 ## 挂哪几个相框由「这株植物能进化成什么」决定：
-##   豌豆射手 → 辣椒(火) + 寒冰菇(冰) + 琼浆玉露(水)，三个都挂
-##   西瓜投手 → 只有辣椒(火) + 寒冰菇(冰)，6 点相框连框带植物一起删掉，
+##   豌豆射手 → 辣椒(火) + 寒冰菇(冰) + 琼浆玉露(水) + 脉冲黄桃(电)，四个都挂
+##   西瓜投手 → 只有辣椒(火) + 寒冰菇(冰)，水/电两个框连框带植物一起删掉，
 ##             否则会留一个空圆环，玩家点了没反应
 static func _attach_all_badge_plants(ring: Node2D, plant: Plant000Base) -> void:
 	var config := get_evolve_config(plant.plant_type)
@@ -340,19 +438,38 @@ static func _attach_all_badge_plants(ring: Node2D, plant: Plant000Base) -> void:
 	_attach_badge_deco(ring, BADGE_SHOW_INDEX_JALAPENO, int(config.get("fire_cost", 125)))
 	_attach_badge_deco(ring, BADGE_SHOW_INDEX_ICE_SHROOM, int(config.get("ice_cost", 75)))
 
-	## 水进化：目前只有豌豆射手有目标植物（水豌豆 P062）
-	if config.has("water") and config.has("water_cost"):
-		_attach_badge_plant(
-			ring, BADGE_SHOW_INDEX_QIONGJIANG,
-			BADGE_PLANT_SCENE_QIONGJIANG, BADGE_PLANT_SCALE_QIONGJIANG
-		)
-		_attach_badge_deco(ring, BADGE_SHOW_INDEX_QIONGJIANG, int(config["water_cost"]))
-	else:
-		_remove_badge(ring, BADGE_SHOW_INDEX_QIONGJIANG)
+	## 水进化 / 电进化：只有配了目标植物和价格才挂，否则整个相框删掉
+	_attach_optional_badge(
+		ring, config, "water", BADGE_SHOW_INDEX_QIONGJIANG,
+		BADGE_PLANT_SCENE_QIONGJIANG, BADGE_PLANT_SCALE_QIONGJIANG,
+		BADGE_PLANT_OFFSET_QIONGJIANG
+	)
+	_attach_optional_badge(
+		ring, config, "electric", BADGE_SHOW_INDEX_EM_PEACH,
+		BADGE_PLANT_SCENE_EM_PEACH, BADGE_PLANT_SCALE_EM_PEACH
+	)
 
 	## 植物是运行时动态创建的，_ready 时还不存在，
 	## 必须等全部 add_child 完成、植物 body 初始化好后，重新收集遮罩 Sprite
 	ring.call_deferred("refresh_mask_sprites")
+
+
+## 挂一个「可选的」进化相框：config 里有 key 和 <key>_cost 才挂，否则删掉这个框
+static func _attach_optional_badge(
+	ring: Node2D,
+	config: Dictionary,
+	key: String,
+	badge_index: int,
+	plant_scene: PackedScene,
+	plant_scale: float,
+	plant_offset: Vector2 = Vector2.ZERO,
+) -> void:
+	var cost_key: String = key + "_cost"
+	if not config.has(key) or not config.has(cost_key):
+		_remove_badge(ring, badge_index)
+		return
+	_attach_badge_plant(ring, badge_index, plant_scene, plant_scale, plant_offset)
+	_attach_badge_deco(ring, badge_index, int(config[cost_key]))
 
 
 ## 删掉一个用不上的相框（连同它下面的 Button 热区、条带、木框）
@@ -455,32 +572,37 @@ static func has_ring(plant: Plant000Base) -> bool:
 
 # ============================ 五、叶绿素进化 ============================
 ##
-## 点击相框里的辣椒/寒冰菇，消耗阳光把植物进化成火焰/寒冰版本。
+## 点击相框里的辣椒/寒冰菇/琼浆玉露/脉冲黄桃，消耗阳光把植物进化成对应版本。
 ## 进化路线：
-##   豌豆射手 P001 → 火焰豌豆 P059（125阳光）/ 寒冰射手 P006（75阳光）
-##   西瓜投手 P040 → 火焰西瓜 P061（125阳光）/ 冰西瓜 P045（75阳光）
+##   豌豆射手 P001 → 火焰豌豆 P059（125）/ 寒冰射手 P006（75）/ 水豌豆 P062（25）
+##                  / 电能豌豆 P060（50）
+##   西瓜投手 P040 → 火焰西瓜 P061（125）/ 冰西瓜 P045（75）
 ## 阳光不足时：相框里的植物变灰（模仿者材质）、条带字体变红、点击播放 buzzer 音效。
 ## 进化后：血量重置为满血、藤蔓环自动收起。
 
 ## 进化类型
 enum E_EvolveType {
-	Fire,  ## 火焰进化（12点相框，辣椒）
-	Ice,   ## 寒冰进化（3点相框，寒冰菇）
-	Water, ## 水进化（6点相框，琼浆玉露）
+	Fire,     ## 火焰进化（辣椒）
+	Ice,      ## 寒冰进化（寒冰菇）
+	Water,    ## 水进化（琼浆玉露）
+	Electric, ## 电进化（脉冲黄桃）
 }
 
 ## 每种支持进化的植物对应的进化目标和阳光消耗
 ## key: 原植物类型
-## value: { "fire"/"ice"/"water": 目标植物, "*_cost": 阳光 }
-## 没有 "water" 的植物，6 点相框整个不挂（目前只有豌豆射手有）
+## value: { "fire"/"ice"/"water"/"electric": 目标植物, "*_cost": 阳光 }
+## 没有某个分支的植物，那个相框整个不挂（西瓜投手没有水/电）
+## 价格沿用「被展示植物自己的阳光价」：辣椒 125 / 寒冰菇 75 / 琼浆玉露 25 / 脉冲黄桃 50
 const EVOLVE_MAP := {
 	Global.PlantType.P001PeaShooterSingle: {
 		"fire": Global.PlantType.P059FirePea,
 		"ice": Global.PlantType.P006SnowPea,
 		"water": Global.PlantType.P062WaterPea,
+		"electric": Global.PlantType.P060ElectricPea,
 		"fire_cost": 125,
 		"ice_cost": 75,
 		"water_cost": 25,
+		"electric_cost": 50,
 	},
 	Global.PlantType.P040MelonPult: {
 		"fire": Global.PlantType.P061FireMelonPult,
@@ -515,7 +637,7 @@ static func spend_sun(amount: int) -> void:
 
 ## 执行植物进化
 ## plant: 原植物节点
-## evolve_type: 进化类型（Fire / Ice）
+## evolve_type: 进化类型（Fire / Ice / Water / Electric）
 ## 返回: 是否进化成功（阳光不足时返回 false，并播放 buzzer 音效）
 static func evolve_plant(plant: Plant000Base, evolve_type: E_EvolveType) -> bool:
 	if plant == null or not is_instance_valid(plant):
@@ -537,6 +659,9 @@ static func evolve_plant(plant: Plant000Base, evolve_type: E_EvolveType) -> bool
 		E_EvolveType.Water:
 			cost_key = "water_cost"
 			target_key = "water"
+		E_EvolveType.Electric:
+			cost_key = "electric_cost"
+			target_key = "electric"
 	## 这株植物没有对应的进化分支（比如西瓜投手点水相框）——直接当失败
 	if not config.has(cost_key) or not config.has(target_key):
 		return false
