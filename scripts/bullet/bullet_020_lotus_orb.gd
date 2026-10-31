@@ -83,8 +83,8 @@ const SFX_ON_HIT_VOLUME_DB: float = 6.0
 
 ## 命中水花的横向偏移（px，负 = 左）。
 ## 基类把特效原点对齐受击点，看着偏右，所以整体往左推。
-## 纵向不再需要偏移：水花的 y 直接取 `get_aim_global_pos()` 算出的头部高度
-## （见 _enemy_head_pos 的注释 —— 受击框组件的原点在脚底，不能直接拿来当锚）。
+## 纵向不再需要偏移：水花的 y 直接取 `_enemy_head_pos()` 算出的头部高度
+## （见该函数的注释 —— 受击框组件的原点在脚底，不能直接拿来当锚）。
 const FX_OFFSET_X: float = -20.0
 
 ## 头部相对「受击框顶边」往下多少（px）。0 = 正好压在框顶，
@@ -131,13 +131,23 @@ func _ready() -> void:
 	max_attack_num = -1
 
 
-## 覆写基类瞄准点：把「脚上方 20」换成真正的头顶
+## 首发阶段是否已经切到「瞄头」模式
 ##
-## 基类默认瞄 `hurt_box_component.global_position + (0,-20)`，而那个组件的原点在僵尸**脚底**。
-## 普通抛物线子弹从高处落下、在受击框顶边就被 area_entered 截停了，所以一直没暴露；
-## 水球要「跳到下一只头上」，必须真的瞄头，否则球会一路往小腿砸。
+## false（首发）：完全走基类默认瞄准点 —— 第一发的轨迹就是西瓜那一套，
+##                只是把西瓜换成水球，一个多余参数都不加。
+## true（弹射）：改成真瞄头顶。因为基类默认瞄的是 `hurt_box + (0,-20)`，
+##                而受击框组件的原点在僵尸**脚底**，那一发实际指向小腿；
+##                普通子弹从高处落下来、在受击框顶边就被 area_entered 截停，
+##                所以看不出来，但弹射是「从头顶跳到头顶」，起点就在上半身，
+##                再往小腿瞄就会一路往下砸、水花开在腰上甚至脚上（已踩过）。
+var _aim_at_head := false
+
+
+## 覆写基类瞄准点：首发原样交给基类，弹射起才换成真正的头顶
 func get_aim_global_pos(enemy: Character000Base) -> Vector2:
-	return _enemy_head_pos(enemy)
+	if _aim_at_head:
+		return _enemy_head_pos(enemy)
+	return super(enemy)
 
 
 ## 僵尸头顶的世界坐标 = 受击框形状包围盒的顶边 + HEAD_INSET
@@ -147,10 +157,13 @@ func get_aim_global_pos(enemy: Character000Base) -> Vector2:
 ## 受击框结构：Character → HurtBoxComponent（原点 = 脚底）→ %HurtBoxReal（Area2D）
 ##            → CollisionShape2D（典型 offset (0,-50)，胶囊高 100，正好盖住脚到头）
 ##
-## 🔴 **x 必须取受击框形状的 x，不能用 `enemy.global_position.x`**：
-##    受击框组件本身带横向偏移（普通僵尸 `HurtBoxComponent.position = (-7, 0)`），
-##    基类一直是按 `hurt_box_component.global_position.x` 瞄的。
-##    换成僵尸原点 x 会让落点整体右移那几个像素 → 砸到「后脑勺后方」（05:47 踩过）。
+## 🔴 **横向一律取 `hurt_box_component.global_position.x`，跟基类完全同口径**：
+##    1. 受击框组件本身带横向偏移（普通僵尸 `HurtBoxComponent.position = (-7, 0)`），
+##       用 `enemy.global_position.x` 会让落点整体右移那几个像素 → 砸到「后脑勺后方」（05:47 踩过）。
+##    2. 也不能用形状自己的 x：冰车（+20）、雪橇（+40）的形状是偏的。
+##       基类的追踪预算算的是 `abs(受击框x - 瞄准点x)`，瞄准点一旦和受击框差 20，
+##       每帧都凭空累加 20，十几帧就撑爆 `max_diff_x` 把瞄准点冻住。
+##    只把**纵向**换成头顶，横向一个像素都不动。
 func _enemy_head_pos(enemy: Character000Base) -> Vector2:
 	if not is_instance_valid(enemy):
 		return Vector2.ZERO
@@ -162,17 +175,13 @@ func _enemy_head_pos(enemy: Character000Base) -> Vector2:
 	if not is_instance_valid(real_box):
 		return hb.global_position + Vector2(0.0, HEAD_FALLBACK_Y)
 	var top := INF
-	var top_x: float = hb.global_position.x
 	for child in real_box.get_children():
 		if child is CollisionShape2D:
 			var cs: CollisionShape2D = child
 			var h := _hurt_shape_height(cs.shape)
 			if h <= 0.0:
 				continue
-			var shape_top: float = cs.global_position.y - h * 0.5
-			if shape_top < top:
-				top = shape_top
-				top_x = cs.global_position.x
+			top = minf(top, cs.global_position.y - h * 0.5)
 		elif child is CollisionPolygon2D:
 			var cp: CollisionPolygon2D = child
 			if cp.polygon.is_empty():
@@ -180,12 +189,10 @@ func _enemy_head_pos(enemy: Character000Base) -> Vector2:
 			var poly_top := INF
 			for p: Vector2 in cp.polygon:
 				poly_top = minf(poly_top, cp.global_position.y + p.y)
-			if poly_top < top:
-				top = poly_top
-				top_x = cp.global_position.x
+			top = minf(top, poly_top)
 	if top == INF:
 		return hb.global_position + Vector2(0.0, HEAD_FALLBACK_Y)
-	return Vector2(top_x, top + HEAD_INSET)
+	return Vector2(hb.global_position.x, top + HEAD_INSET)
 
 
 ## 各类碰撞形状的高度（算不出就返回 0，调用方跳过）
@@ -293,10 +300,11 @@ func attack_once(enemy: Character000Base) -> void:
 	## ④·5 范围伤害：落点那只前后 35px 内的同批一起挨打（公式照抄西瓜，见 _spatter）
 	_spatter(enemy)
 
-	## ⑤ 水花画在僵尸头顶：位置跟瞄准点用**同一个函数**，保证「球瞄哪、花就开哪」。
-	##    之前用过 global_position.y（球位置，会随进入受击框的高度漂）
-	##    和 hurt_box_component.global_position（原点在脚底，掉到小腿），都不行。
-	_spawn_splash(get_aim_global_pos(enemy) + Vector2(FX_OFFSET_X, 0.0))
+	## ⑤ 水花画在僵尸头顶：位置固定取 `_enemy_head_pos`，**不跟瞄准点走**。
+	##    首发是普通投手弹道（瞄小腿、在受击框顶边被截停），弹射才瞄头；
+	##    若这里跟着 get_aim_global_pos()，首发的水花就会掉到小腿上。
+	##    也不要用 global_position.y（球位置，会随进入受击框的高度漂）。
+	_spawn_splash(_enemy_head_pos(enemy) + Vector2(FX_OFFSET_X, 0.0))
 	SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
 
 	## ⑤·5 开免重入窗口：从这一刻起 hit_grace_time 秒内（且没飞离起跳点前）
@@ -403,7 +411,8 @@ func _bounce_to(next: Zombie000Base) -> void:
 	_switch_lane(next.lane)
 
 	target_enemy = next
-	## 瞄准头部（覆写过 get_aim_global_pos，跟水花用同一套算法）
+	## 从这一跳起才瞄头顶（首发仍是基类默认瞄准点，跟西瓜第一发完全一致）
+	_aim_at_head = true
 	enemy_last_global_pos = get_aim_global_pos(next)
 
 	start_global_pos = global_position
@@ -420,7 +429,8 @@ func _bounce_to(next: Zombie000Base) -> void:
 	)
 	all_time = (start_control_point.distance_to(start_global_pos) + start_control_point.distance_to(enemy_last_global_pos)) / bounce_speed
 	current_time = 0.0
-	curr_diff_x = 0.0
+	## 换目标了，追踪位移预算归零（基类 reset_aim_tracking）
+	reset_aim_tracking()
 	## 不能走「被保护伞弹开」那条曲线：那条是固定终点、不追人
 	is_bounce_update = false
 

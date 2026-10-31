@@ -98,6 +98,12 @@ func get_aim_global_pos(enemy: Character000Base) -> Vector2:
 	return Vector2.ZERO
 
 
+## 换目标时重新开始追踪：位移预算归零
+## （水球弹射换目标时调用 —— 否则「本发飞了多远」会把上一发的余量带进新目标）
+func reset_aim_tracking() -> void:
+	curr_diff_x = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	## 若敌人存在且敌人还未死亡,更新其位置
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
