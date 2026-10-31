@@ -50,6 +50,22 @@ class_name Bullet020LotusOrb
 ## （一格宽约 76~80，所以打进僵尸堆才会扫到第二只）。
 @export_range(0.0, 200.0, 5.0) var spatter_range_x: float = 35.0
 
+@export_group("命中间隔")
+## 每次命中结算后，这么多秒之内忽略碰撞框的上报。
+##
+## 🔴 为什么需要：两只僵尸受击框重叠时，球在**飞向 A 的路上**就已经在 B 的框里了，
+## 于是 A、B 两根 area_entered 会在同一个物理帧里连着触发 —— 零时间差打两只，
+## 肉眼就是「一个球同时砸中两个、中间没有弹射」（用户报的老问题）。
+## 开一个短窗，逼球先飞出去，第二只靠「落下时重新进入」或「落地脚下补判」结算。
+##
+## ⚠️ 窗口只拦 `_on_area_2d_attack_area_entered`，**不能拦** `_physics_process` 里
+##    `eased_t >= 1 → attack_once(null)` 那条到期兜底，否则球飞到头上会被判成砸空、
+##    直接 _finish()，第二只永远打不到。
+@export var hit_grace_time: float = 0.2
+## 窗口期内球还必须**飞离起跳点**这么远，窗口才真正解除（px）。
+## 安全阀：万一时间先到、球还压在原地（重叠时的竖直小跳），不至于被立刻重复命中。
+@export var hit_grace_min_dist: float = 24.0
+
 ## 落地时「脚下这只」也算命中——球贴着僵尸时 area_entered 不会再触发，
 ## 靠这个半径兜住
 const LAND_HIT_RADIUS: float = 90.0
@@ -84,6 +100,11 @@ var _is_finishing := false
 var _last_hit_enemy: Character000Base = null
 var _last_hit_frame: int = -1
 
+## 命中后免重入窗口：剩余时间、起算点、是否已经开过窗
+var _grace_left := 0.0
+var _grace_origin := Vector2.ZERO
+var _grace_started := false
+
 
 func _ready() -> void:
 	super()
@@ -102,7 +123,37 @@ func _physics_process(delta: float) -> void:
 	if _launch_delay_left > 0.0:
 		_launch_delay_left -= delta
 		return
+	if _grace_left > 0.0:
+		_grace_left -= delta
 	super(delta)
+
+
+## 命中后免重入：窗口期内的碰撞上报一律无视
+##
+## 只需要拦这一层。`attack_once()` 本身不能改，因为到期兜底（砸空 → 找脚下僵尸）
+## 也得从 `attack_once()` 走，拦在那里会让球飞到头上反而打不到人。
+func _on_area_2d_attack_area_entered(area: Area2D) -> void:
+	if _is_in_hit_grace():
+		return
+	super(area)
+
+
+## 现在是否还处在「刚结算完、先别急着再结算」的封锁期
+func _is_in_hit_grace() -> bool:
+	if not _grace_started:
+		return false
+	if _grace_left > 0.0:
+		return true
+	## 时间到了但球还压在起跳点附近（重叠僵尸时那一跳几乎是原地竖直上下），
+	## 继续封锁，等它真的飞走
+	return global_position.distance_squared_to(_grace_origin) < hit_grace_min_dist * hit_grace_min_dist
+
+
+## 开一个免重入窗口。每次结算伤害之后调用（首发和每一次弹射都要）
+func _open_hit_grace() -> void:
+	_grace_started = true
+	_grace_left = hit_grace_time
+	_grace_origin = global_position
 
 
 ## 攻击一次（重写基类：基类只会结算一次并把特效节点消耗掉，弹射要打好几次）
@@ -162,6 +213,12 @@ func attack_once(enemy: Character000Base) -> void:
 		fx_x = enemy.global_position.x + FX_OFFSET_X
 	_spawn_splash(Vector2(fx_x, global_position.y))
 	SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
+
+	## ⑤·5 开免重入窗口：从这一刻起 hit_grace_time 秒内（且没飞离起跳点前）
+	##      不再吃任何 area_entered。重叠僵尸的「同一帧连打两只」就断在这里。
+	##      必须开在 _bounce_to() 之前/之后都无所谓（球的位置还没动），
+	##      但要在 ⑥ 之前，否则 _try_bounce 内部已经起跳了。
+	_open_hit_grace()
 
 	## ⑥ 还有弹射次数就飞向下一只，没有就消散
 	##    圆心就是**这只正在挨打的僵尸的位置**（不是球砸在头上的那个点）；
