@@ -20,12 +20,29 @@ const ANIM_ATTACK := &"attack"
 ## 出手帧：攻击 8 帧 @12fps，第 4 帧花瓣张到最大、把水球吐出去（3/12 ≈ 0.25 秒）
 const SHOOT_DELAY: float = 0.25
 
+## ── 假球（纯视觉）三档大小 ──────────────────────────────
+## 基准 = 真子弹的显示大小（scale 0.8，即 44×44）
+##   编号 0（0 ms，起播）      当前 × 0.30 → scale 0.24（16.5 px）
+##   编号 1（+83 ms）          当前 × 0.55 → scale 0.44（24.2 px）
+##   编号 2（+167 ms）         当前 × 0.80 → scale 0.64（35.2 px）
+##   编号 3（+250 ms）         收掉假球，真子弹以 scale 0.80（44 px）接管
+const FAKE_ORB_BASE_SCALE: float = 0.8
+const FAKE_ORB_RATIO_0: float = 0.30
+const FAKE_ORB_RATIO_1: float = 0.55
+const FAKE_ORB_RATIO_2: float = 0.80
+## 攻击动画 12fps → 每一帧持续 1/12 秒
+const ATTACK_FRAME_TIME: float = 1.0 / 12.0
+
 @onready var anim_idle: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
 @onready var anim_attack: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_attack
+## 纯视觉假球：攻击动画第 0~2 帧顶在嘴前，第 3 帧由真子弹接管（同位置同大小）
+@onready var fake_orb: Sprite2D = $Body/BodyCorrect/Fake_orb
 @onready var attack_component: AttackComponentPultAnim = $AttackComponent
 
 ## 攻击动画正在播（防重入）
 var _is_attacking := false
+## 假球的缩放 tween（重复攻击时先 kill 旧的）
+var _fake_orb_tween: Tween
 
 
 func _ready() -> void:
@@ -59,8 +76,12 @@ func ready_garden():
 ## 回到待机：隐藏攻击帧、显示待机帧
 func _reset_to_idle() -> void:
 	_is_attacking = false
+	if _fake_orb_tween != null and _fake_orb_tween.is_valid():
+		_fake_orb_tween.kill()
 	if is_instance_valid(anim_attack):
 		anim_attack.visible = false
+	if is_instance_valid(fake_orb):
+		fake_orb.visible = false
 	if is_instance_valid(anim_idle):
 		anim_idle.visible = true
 	_play_idle()
@@ -85,7 +106,30 @@ func _play_attack() -> void:
 		anim_idle.visible = false
 	anim_attack.visible = true
 	anim_attack.play(ANIM_ATTACK)
+	## 第 0 帧就把假球摆出来（纯视觉，不飞），撑住「嘴里先有水」这一段
+	if is_instance_valid(fake_orb):
+		fake_orb.visible = true
+		_start_fake_orb_grow()
 	_shoot_on_release_frame()
+
+
+## 假球按攻击动画的帧节奏从 30% 长到 80%
+## 位置、旋转都不动，只改 scale，所以不影响真子弹的出生点和抛物线
+func _start_fake_orb_grow() -> void:
+	if _fake_orb_tween != null and _fake_orb_tween.is_valid():
+		_fake_orb_tween.kill()
+	fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_0
+	_fake_orb_tween = create_tween()
+	_fake_orb_tween.tween_property(
+		fake_orb, "scale",
+		Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_1,
+		ATTACK_FRAME_TIME
+	)
+	_fake_orb_tween.tween_property(
+		fake_orb, "scale",
+		Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_2,
+		ATTACK_FRAME_TIME
+	)
 
 
 ## 等动画走到出手帧，再让组件抛子弹
@@ -94,6 +138,9 @@ func _shoot_on_release_frame() -> void:
 	await get_tree().create_timer(SHOOT_DELAY, false).timeout
 	if not is_instance_valid(self) or not _is_attacking:
 		return
+	## 真子弹在同位置、同大小生成，同帧收掉假球，视觉上是同一颗球
+	if is_instance_valid(fake_orb):
+		fake_orb.visible = false
 	if is_instance_valid(attack_component):
 		attack_component.shoot_bullet()
 
