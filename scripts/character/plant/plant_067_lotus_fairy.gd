@@ -81,6 +81,24 @@ func ready_norm():
 	_reset_to_idle()
 
 
+## 初始化正常出战角色信号连接
+## 🔴 必须实现：父类 Plant000Base 的 ready_norm() 会调到这个钩子，原版投手
+##    （西瓜 plant_040、玉米 plant_035…）都在这里把冷却计时器接到速度信号上。
+##    漏掉的后果不是「不攻击」，而是「攻击节奏和别人不一样」：
+##    每株植物出生时 init_random_speed() 会随机一个 0.9~1.1 的出手速度因子，
+##    西瓜的冷却会变成 attack_cd / 因子（比如 3.0/1.047 = 2.87s），
+##    而藕花仙子永远按 attack_cd 原值 3.0s 走。单看一只察觉不到，
+##    并排种上几十秒就会彻底错开，表现为「莲藕越来越跟不上西瓜」。
+##    例外挂「冰冻减速时冷却也变慢」也是这条信号。
+func ready_norm_signal_connect():
+	super()
+	if is_instance_valid(attack_component):
+		var c := attack_component.owner_update_speed
+		if not signal_update_speed.is_connected(c):
+			signal_update_speed.connect(c)
+
+
+## 回图鉴里的展示态
 func ready_show():
 	super()
 	_reset_to_idle()
