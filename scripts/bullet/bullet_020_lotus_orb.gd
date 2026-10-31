@@ -36,6 +36,20 @@ class_name Bullet020LotusOrb
 ## 伤害衰减：第 n 次命中伤害 = 首发伤害 × factor^n（1.0 = 每次都是满伤害）
 @export var bounce_damage_decay: float = 1.0
 
+@export_group("溅射")
+## 溅射总伤害：与西瓜 `SpatterComponent.sum_attack_value` 完全一致（574）。
+## 每次命中按「范围内僵尸数量」均分，结果再被下面两个值钳制。
+## ⚠️ 因为上限只有 26，而 574/1 一直到 574/22 都 ≥ 26，
+##    所以实战里每只额外僵尸基本恒等于 26 点（西瓜本体也是这个结果）。
+@export var spatter_sum_attack_value: int = 574
+## 单只僵尸能拿到的溅射伤害上下限：与西瓜 `range_attack_value = (1, 26)` 一致
+@export var spatter_damage_min: int = 1
+@export var spatter_damage_max: int = 26
+## 溅射半径：以**落点僵尸那个节点**的 x 为圆心，前后各这么多像素。
+## 西瓜是胶囊 60×300、覆盖本行 ±1 行；水球只取落点那一行的 ±35
+## （一格宽约 76~80，所以打进僵尸堆才会扫到第二只）。
+@export_range(0.0, 200.0, 5.0) var spatter_range_x: float = 35.0
+
 ## 落地时「脚下这只」也算命中——球贴着僵尸时 area_entered 不会再触发，
 ## 靠这个半径兜住
 const LAND_HIT_RADIUS: float = 90.0
@@ -105,20 +119,33 @@ func attack_once(enemy: Character000Base) -> void:
 		_finish_hit(global_position)
 		return
 
-	## ② 同一只僵尸只结算一次
+	## ② 同一只僵尸不重复结算直击
+	##    ⚠️ 这个名单现在**同时收直击和被溅射的**（见 _spatter 末尾）：
+	##    用户口径是「只要被这一轮的水挂到，就算本发已经挨过攻击」，
+	##    所以它一旦被溅射到，后面弹射就不会再选它。
+	##    万一还是落到它头上（比如它是首发的瞄准目标、中途又被上一跳溅射顺带刮过），
+	##    不能就这么 return 把链断死，要继续找下一只。
 	if _hit_enemies.has(enemy):
+		if not _try_bounce(enemy.global_position):
+			_finish()
 		return
 	_hit_enemies.append(enemy)
 
 	## ③ 结算伤害。attack_value 是成员变量，_attack_enemy 直接读它
-	attack_value = _damage_of_hit(_hit_enemies.size() - 1)
+	##    ⚠️ 衰减序号必须用 curr_attack_num（只数直击、只数这一发），
+	##    不能用 _hit_enemies.size()：那个数组里现在混着被溅射的僵尸，
+	##    数量会跳着涨，衰减倍率会算错。
 	curr_attack_num += 1
+	attack_value = _damage_of_hit(curr_attack_num - 1)
 	var prev_source: StringName = Global.push_damage_source(damage_source)
 	_attack_enemy(enemy)
 	Global.pop_damage_source(prev_source)
 
 	## ④ 水属性额外挂湿身。from_pea 传 false：这不是豌豆类的水
 	enemy.be_wet(wet_time)
+
+	## ④·5 范围伤害：落点那只前后 35px 内的同批一起挨打（公式照抄西瓜，见 _spatter）
+	_spatter(enemy)
 
 	## ⑤ 水花画在僵尸身上（横向对齐受击框再左移 FX_OFFSET_X）。
 	##    基类是在 super() 里把特效节点 reparent 出去再自毁，只能来一次；
@@ -143,6 +170,66 @@ func _damage_of_hit(index: int) -> int:
 	if index <= 0 or is_equal_approx(bounce_damage_decay, 1.0):
 		return _base_attack_value
 	return maxi(1, roundi(_base_attack_value * pow(bounce_damage_decay, index)))
+
+
+## 范围伤害：公式与西瓜 `SpatterComponent` 完全相同，只是范围缩小
+##
+## 西瓜的算法（`spatter_component.gd:47`）：
+##     damage_per_enemy = clampi(sum_attack_value / 命中数量, 1, 26)
+## 也就是「总量固定、按被打到的僵尸数量均分、单只钳在 1~26」。
+## 直击的那只不算进溅射名单（西瓜里也是 `if direct_hit_enemy == enemy: continue`），
+## 它自己吃 `attack_value`（80）。
+##
+## 唯一不同是选目标的方式：
+## 西瓜靠 `Area2DSpatter`（胶囊 60×300）靠物理重叠，但水球每跳落点都是瞬移的，
+## Area2D 的重叠列表要等下一个物理帧才刷新，落地那一帧会漏人，
+## 所以这里直接遍历僵尸表按 |dx| 判定 —— 同一个公式、同一套钳制，只是换了个检索手段。
+func _spatter(direct_hit: Character000Base) -> void:
+	if not is_instance_valid(direct_hit):
+		return
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return
+	## 圆心 = 落点僵尸那个节点（不是球砸在头顶的位置）
+	var center_x: float = direct_hit.global_position.x
+	var victims: Array[Character000Base] = []
+	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
+		if not is_instance_valid(z):
+			continue
+		if z == direct_hit:
+			continue
+		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
+			continue
+		## ⚠️ 这里**不排除** _hit_enemies：名单只决定「球下一跳往谁头上飞」，
+		##    不管范围伤害。已经挨过打的那只，只要站在落点 ±35 里，该吃的溅射照吃。
+		## 只在自己这一行扩散（西瓜是 ±1 行；水球范围窄，不跨行）
+		if z.lane != direct_hit.lane:
+			continue
+		if absf(z.global_position.x - center_x) > spatter_range_x:
+			continue
+		if (z.curr_be_attack_status & can_attack_zombie_status) == 0:
+			continue
+		victims.append(z)
+	if victims.is_empty():
+		return
+	var dmg: int = clampi(
+		int(float(spatter_sum_attack_value) / victims.size()),
+		spatter_damage_min, spatter_damage_max
+	)
+	for z: Character000Base in victims:
+		var prev_source: StringName = Global.push_damage_source(damage_source)
+		## Norm（不穿门）：水球直击本来就是 Norm，溅射跟着它走，
+		## 否则会出现「本体不穿门、溅射却能隔着铁门打死」的怪事
+		z.be_attacked_bullet(dmg, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Water)
+		Global.pop_damage_source(prev_source)
+		## 水球的水本来就带湿身，被溅到的一起湿
+		if z is Zombie000Base:
+			(z as Zombie000Base).be_wet(wet_time)
+		## 🔴 被这一轮的溅射挂到水 = 本发已经挨过攻击：
+		## 记进同一个名单，后面 _find_target() 选弹射目标时就会把它排除掉。
+		## 但这只影响「球往谁头上飞」，不影响范围伤害 —— 它照样会被后续的溅射刮到。
+		if not _hit_enemies.has(z):
+			_hit_enemies.append(z)
 
 
 ## 尝试弹射到下一只僵尸
