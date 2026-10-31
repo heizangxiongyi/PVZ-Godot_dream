@@ -5,10 +5,8 @@ class_name Bullet020LotusOrb
 ##
 ## 轨迹完全沿用西瓜投手那一套（贝塞尔抛物线 + 逐帧追踪目标修正 + 落地攻击空气），
 ## 外观借琼浆玉露的水球贴图（55×55），飞行时自转。
-## 与西瓜的区别：不溅射、不穿透防具（Norm），命中后额外挂湿身。
-##
-## 「水球」原本在琼浆玉露那边是 scenes/fx/water_orb.tscn，那个是纯特效节点，
-## 自己算 lerp 拱起、没有碰撞也不追踪敌人，所以这里不能直接复用它的轨迹。
+## 与西瓜的区别：不溅射、不穿透防具（Norm）、命中后额外挂湿身，
+## 以及**命中后会在附近的僵尸头上继续弹射**（王者荣耀甄姬二技能那种）。
 
 ## 命中后僵尸湿身持续时间（与琼浆玉露的水球一致）
 @export var wet_time: float = 8.0
@@ -20,13 +18,34 @@ class_name Bullet020LotusOrb
 ## 若将来抛物线起点改回头顶、又需要让球在嘴边多留一帧，可以设回 1.0 / 12.0。
 @export var launch_delay: float = 0.0
 
+@export_group("弹射")
+## 首发命中之后还能再跳几次（0 = 老行为，砸一次就消失）；总命中次数 = 1 + 这个值
+@export var max_bounce_times: int = 5
+## 找下一只僵尸的搜索半径（px，从球当前所在位置量）
+@export var bounce_radius: float = 260.0
+## 每一跳最多跨几行（1 = 以球**当前所在行**为基准的上下相邻两行；0 = 只在本行弹）
+## 注意：球每跳都会搬到自己命中的那一行，所以这个范围是「相对当前行」的，
+## 连跳几次可以一路挪到很远的行去。
+@export_range(0, 3, 1) var bounce_lane_range: int = 1
+## 每一跳的抛物弧高（px，负值向上，跟 parabola_height 同一个口径）
+@export var bounce_arc_height: float = -110.0
+## 每一跳的飞行速度（px/s，跟首发 600 一致）
+@export var bounce_speed: float = 600.0
+## 伤害衰减：第 n 次命中伤害 = 首发伤害 × factor^n（1.0 = 每次都是满伤害）
+@export var bounce_damage_decay: float = 1.0
+
+## 落地时「脚下这只」也算命中——球贴着僵尸时 area_entered 不会再触发，
+## 靠这个半径兜住
+const LAND_HIT_RADIUS: float = 90.0
+
 ## 停顿剩余时间
 var _launch_delay_left := 0.0
 
 ## ── 命中音效 ──
 ## 借琼浆玉露水爆那一发（component_bomb_water 里的 bomb_sfx = &"water_bomb"，
 ## 资源实际是 zombiesplash.ogg）。音量跟玉露本体保持一致 = +6 dB，不做衰减。
-## 西瓜的 melonimpact 已经在场景里关掉（type_bullet_SFX = 0 = Null），不会两声叠着响。
+## 西瓜的 melonimpact 已经在场景里关掉（type_bullet_SFX = 0 = Null，不会两声叠着响）。
+## 每一跳都会响一次，不做去重。
 const SFX_ON_HIT: StringName = &"water_bomb"
 const SFX_ON_HIT_VOLUME_DB: float = 6.0
 
@@ -34,12 +53,26 @@ const SFX_ON_HIT_VOLUME_DB: float = 6.0
 ## 基类把特效原点对齐僵尸受击框中心，看着偏右，所以整体往左推这么多。
 const FX_OFFSET_X: float = -20.0
 
+## 剩余可弹射次数
+var _bounce_left := 0
+## 已经打过的僵尸：球弹开后仍压在上面的受击框里，area_entered 会重复报同一只
+var _hit_enemies: Array[Character000Base] = []
+## 场景里配的原始伤害（弹射衰减按它算，不按被改过的 attack_value 算）
+var _base_attack_value := 0
+## 正在消散，防止落地那一帧被 _physics_process 反复调 attack_once(null)
+var _is_finishing := false
+
 
 func _ready() -> void:
 	super()
 	## 伤害飘字走水色（#1fd3bf）
 	damage_element = Global.E_DamageElement.Water
 	_launch_delay_left = launch_delay
+	_base_attack_value = attack_value
+	_bounce_left = max_bounce_times
+	## 基类在 curr_attack_num >= max_attack_num 时会自毁，弹射要多次命中，
+	## 这里强制改成「无限次数」，由本脚本自己数弹射次数
+	max_attack_num = -1
 
 
 func _physics_process(delta: float) -> void:
@@ -50,18 +83,213 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 
 
+## 攻击一次（重写基类：基类只会结算一次并把特效节点消耗掉，弹射要打好几次）
+##
+## [param enemy]: 命中的敌人；落地砸空时是 null
 func attack_once(enemy: Character000Base) -> void:
-	super(enemy)
-	## 水属性额外挂湿身。from_pea 传 false：这不是豌豆类的水
-	if is_instance_valid(enemy):
-		enemy.be_wet(wet_time)
-		## 🔴 命中水花的横向修正必须在 super() 之后再补：
-		## bullet_000_base.attack_once() 里有一句
-		##   `bullet_effect.global_position.x = enemy.hurt_box_component.global_position.x`
-		## 直接把特效原点钉在受击框中心，所以场景里给 BulletEffect 设 position 是被覆盖掉的
-		## （试过，改 tscn 里的 position 完全不生效）。只能事后按偏移量纠正。
-		if is_instance_valid(bullet_effect):
-			bullet_effect.global_position.x += FX_OFFSET_X
-		## 只在真砸到僵尸时响。砸空气（落点没目标）走的是 attack_once(null)，
-		## 那种情况已经有 splash 水花，不用再叠一声水爆。
-		SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
+	if _is_finishing:
+		return
+
+	## ① 砸空（落点没僵尸 / 目标半路被打死）：先看脚下，再试弹射，都不行才消散
+	##    这种情况没有「被打中的僵尸」可当圆心，才退回老办法：把球投影到本行地面
+	if not is_instance_valid(enemy):
+		var ground_center := Vector2(global_position.x, _lane_ground_y(lane, global_position.y))
+		var under := _find_target(ground_center, LAND_HIT_RADIUS)
+		if is_instance_valid(under):
+			attack_once(under)
+			return
+		if _try_bounce(ground_center):
+			return
+		_finish_hit(global_position)
+		return
+
+	## ② 同一只僵尸只结算一次
+	if _hit_enemies.has(enemy):
+		return
+	_hit_enemies.append(enemy)
+
+	## ③ 结算伤害。attack_value 是成员变量，_attack_enemy 直接读它
+	attack_value = _damage_of_hit(_hit_enemies.size() - 1)
+	curr_attack_num += 1
+	var prev_source: StringName = Global.push_damage_source(damage_source)
+	_attack_enemy(enemy)
+	Global.pop_damage_source(prev_source)
+
+	## ④ 水属性额外挂湿身。from_pea 传 false：这不是豌豆类的水
+	enemy.be_wet(wet_time)
+
+	## ⑤ 水花画在僵尸身上（横向对齐受击框再左移 FX_OFFSET_X）。
+	##    基类是在 super() 里把特效节点 reparent 出去再自毁，只能来一次；
+	##    弹射要打三四次，所以这里每命中一次复制一份新的模板。
+	var fx_x: float = global_position.x
+	if is_instance_valid(enemy.hurt_box_component):
+		fx_x = enemy.hurt_box_component.global_position.x + FX_OFFSET_X
+	else:
+		fx_x = enemy.global_position.x + FX_OFFSET_X
+	_spawn_splash(Vector2(fx_x, global_position.y))
+	SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
+
+	## ⑥ 还有弹射次数就飞向下一只，没有就消散
+	##    圆心就是**这只正在挨打的僵尸的位置**（不是球砸在头上的那个点）
+	if _try_bounce(enemy.global_position):
+		return
+	_finish()
+
+
+## 第 [param index] 次命中的伤害（index = 0 是首发）
+func _damage_of_hit(index: int) -> int:
+	if index <= 0 or is_equal_approx(bounce_damage_decay, 1.0):
+		return _base_attack_value
+	return maxi(1, roundi(_base_attack_value * pow(bounce_damage_decay, index)))
+
+
+## 尝试弹射到下一只僵尸
+##
+## [param center_pos]: 圆心 = 上一只被打中的僵尸的 global_position（跟电链同一个口径）
+## [return]: true = 已经开始下一跳（子弹保留）；false = 附近没有可跳的目标
+func _try_bounce(center_pos: Vector2) -> bool:
+	if _bounce_left <= 0:
+		return false
+	var next := _find_target(center_pos, bounce_radius)
+	if not is_instance_valid(next):
+		return false
+	_bounce_left -= 1
+	_bounce_to(next)
+	return true
+
+
+## 从当前位置重新起一条抛物线，飞向下一只僵尸
+func _bounce_to(next: Zombie000Base) -> void:
+	## 跨行：球自己的行属性、渲染层级、影子地面高度都要跟着搬过去，
+	## 否则基类的「只能打本行」判定会把新行的目标全部挡掉
+	_switch_lane(next.lane)
+
+	target_enemy = next
+	var aim := next.global_position
+	if is_instance_valid(next.hurt_box_component):
+		## 跟基类一样瞄受击框略上方，看着像砸在头上
+		aim = next.hurt_box_component.global_position + Vector2(0, -20)
+	enemy_last_global_pos = aim
+
+	start_global_pos = global_position
+	start_control_point = Vector2(
+		(start_global_pos.x + enemy_last_global_pos.x) / 2,
+		minf(start_global_pos.y, enemy_last_global_pos.y) + bounce_arc_height
+	)
+	all_time = (start_control_point.distance_to(start_global_pos) + start_control_point.distance_to(enemy_last_global_pos)) / bounce_speed
+	current_time = 0.0
+	curr_diff_x = 0.0
+	## 不能走「被保护伞弹开」那条曲线：那条是固定终点、不追人
+	is_bounce_update = false
+
+
+## 把球搬到 another 行：行属性、z（行 z 是 lane*50+45）、影子的地面高度
+func _switch_lane(new_lane: int) -> void:
+	if new_lane < 0 or new_lane == lane:
+		return
+	lane = new_lane
+	z_index = lane * 50 + 45
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return
+	var rows = game.zombie_manager.all_zombie_rows
+	if lane < rows.size():
+		global_pos_y_shadow = rows[lane].zombie_create_position.global_position.y
+	if is_have_slope:
+		update_global_pos_y_shadow_on_have_slope()
+	update_shadow_global_pos()
+
+
+## 找一只可打的僵尸（最近的、没打过的）
+##
+## 🔴 口径与电链 `conduct_electric_chain()` 完全一致：
+##    `僵尸.global_position.distance_to(圆心)`，圆心是**上一只被打中的僵尸的 global_position**。
+##    两点同为僵尸原点（脚底一带），同基准 → 上下行天然对称，斜坡也不用另外补偿。
+##
+## 曾经踩过的坑：拿「球当前位置」当圆心。但球命中时停在僵尸**头顶**（aim = 受击框中心 -20，
+## 而受击框又在原点上方 50），圆心比僵尸实际位置高一整个身高，于是「到上一行僵尸」恒比
+## 「到下一行僵尸」近 70~90px，实战表现就是永远往上弹、只有上面没人了才肯往下。
+func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
+	var manager: ZombieManager = null
+	var game: MainGameManager = Global.main_game
+	if is_instance_valid(game):
+		manager = game.zombie_manager
+	if manager == null:
+		return null
+	## 跨行以球**当前所在行**为基准（_bounce_to 里会把球搬到命中的那一行），
+	## 也就是每一跳都是「当前行 + 上下相邻」，连跳几次就会一路挪过去
+	var anchor_lane: int = lane
+	var best: Zombie000Base = null
+	var best_dist: float = radius
+	for z: Zombie000Base in manager.all_zombies_1d:
+		if not is_instance_valid(z):
+			continue
+		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
+			continue
+		if _hit_enemies.has(z):
+			continue
+		## 行属性：本行 ± bounce_lane_range
+		if is_activate_lane and absi(z.lane - anchor_lane) > bounce_lane_range:
+			continue
+		if (z.curr_be_attack_status & can_attack_zombie_status) == 0:
+			continue
+		var d: float = z.global_position.distance_to(center_pos)
+		## 距离打平时优先本行，再优先更近的行（相同时不抢，保留遍历顺序里的前一只）
+		if is_equal_approx(d, best_dist) and best != null:
+			if absi(z.lane - anchor_lane) >= absi(best.lane - anchor_lane):
+				continue
+		elif d > best_dist:
+			continue
+		best_dist = d
+		best = z
+	return best
+
+
+## 球自己所在行的地面 y（只在「砸空、没有僵尸可当圆心」时用来兜底）
+func _lane_ground_y(target_lane: int, fallback_y: float) -> float:
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return fallback_y
+	var rows = game.zombie_manager.all_zombie_rows
+	if target_lane < 0 or target_lane >= rows.size():
+		return fallback_y
+	return rows[target_lane].zombie_create_position.global_position.y
+
+
+## 在 pos 处放一发水花
+##
+## 基类的 activate_bullet_effect() 会把自己 reparent 到子弹容器再自毁，
+## 同一颗子弹只能用一次；弹射要反复出花，所以每次都从模板复制一份新的，
+## 模板本身永远保持 hidden、不激活。
+func _spawn_splash(pos: Vector2) -> void:
+	var parent := get_parent()
+	if not is_instance_valid(parent) or not is_instance_valid(bullet_effect):
+		return
+	var fx: Node2D = bullet_effect.duplicate()
+	parent.add_child(fx)
+	fx.global_position = pos
+	fx.z_index = z_index
+	fx.visible = true
+	var anim: AnimatedSprite2D = fx.get_node_or_null("SplashAnim") as AnimatedSprite2D
+	if anim == null:
+		fx.queue_free()
+		return
+	## 模板停在最后一帧(frame=2)，先拨回 0 再播，避免「同动画名 play() 不重头」直接结束
+	anim.frame = 0
+	anim.frame_progress = 0.0
+	anim.play(&"default")
+	anim.animation_finished.connect(fx.queue_free)
+
+
+## 落地砸空：在原地出一朵水花然后消散
+func _finish_hit(pos: Vector2) -> void:
+	_spawn_splash(pos)
+	_finish()
+
+
+## 收尾（只做一次）
+func _finish() -> void:
+	if _is_finishing:
+		return
+	_is_finishing = true
+	queue_free()
