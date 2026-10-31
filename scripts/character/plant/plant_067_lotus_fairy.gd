@@ -4,8 +4,11 @@ class_name Plant067LotusFairy
 ##
 ## ── 当前阶段：待机 + 攻击动画 + 抛水球（暂无溅射）──
 ## 出手流程：AttackComponent 冷却到点 → 发 signal_attack_anim
-##   → 本脚本播 8 帧攻击动画，并在第 4 帧（花瓣张到最大）调 shoot_bullet()
+##   → 本脚本播 8 帧攻击动画，播到第 5 帧调 shoot_bullet()
 ##   → 组件生成 Bullet020LotusOrb，轨迹完全沿用西瓜投手那套贝塞尔抛物线
+##
+## 假球用「逐帧表」实现：不做补间、不做插值，第几帧就摆第几组数值，
+## 数值全部集中在 FAKE_ORB_FRAMES 里，要挪位置/改大小只改那张表。
 ##
 ## 美术：整帧序列 384×256
 ##   idle   = 待机 72 帧 @12fps 循环（3 个呼吸周期，第三轮眨眼，眨眼在第 60~63 帧）
@@ -17,44 +20,39 @@ class_name Plant067LotusFairy
 const ANIM_IDLE := &"idle"
 const ANIM_ATTACK := &"attack"
 
-## 出手帧：攻击 8 帧 @12fps，第 4 帧花瓣张到最大、把水球吐出去（3/12 ≈ 0.25 秒）
-const SHOOT_DELAY: float = 0.25
+## 出手帧：攻击 8 帧 @12fps，播到第 5 帧（≈417ms）收掉假球、真子弹接管
+const SHOOT_FRAME: int = 5
 
-## ── 假球（纯视觉）三档大小 ──────────────────────────────
-## 基准 = 真子弹的显示大小（scale 0.8，即 44×44）
-##   编号 0（0 ms，起播）      当前 × 0.30 → scale 0.24（16.5 px）
-##   编号 1（+83 ms）          当前 × 0.55 → scale 0.44（24.2 px）
-##   编号 2（+167 ms）         当前 × 0.80 → scale 0.64（35.2 px）
-##   编号 3（+250 ms）         收掉假球，真子弹以 scale 0.80（44 px）接管
+## ── 假球逐帧表（不做补间，第几帧就取第几项，直接跳过去）──
+## 每项 = Vector3(横向偏移, 纵向偏移, 大小比例)
+##   偏移：以假球在场景里的嘴前位置为基准，x 正数=往右，y 正数=往下
+##   比例：相对真子弹（1.0 = 44px），0.30 就是真弹的 30%
+## 下表 5 项依次对应攻击动画的帧 0~4：
+##   帧0  30%，下 30       帧1  55%，下 25
+##   帧2  80%，左 6 下 15   帧3  80%，帧2 再右 5 上 10
+##   帧4  80%，帧3 再右 5 上 10
+const FAKE_ORB_FRAMES := [
+	Vector3(0.0, 30.0, 0.30),
+	Vector3(0.0, 25.0, 0.55),
+	Vector3(-6.0, 15.0, 0.80),
+	Vector3(-1.0, 5.0, 0.80),
+	Vector3(4.0, -5.0, 0.80),
+]
+## 真子弹的显示大小，也就是表里的「1.0」= 44×44
 const FAKE_ORB_BASE_SCALE: float = 0.8
-const FAKE_ORB_RATIO_0: float = 0.30
-const FAKE_ORB_RATIO_1: float = 0.55
-const FAKE_ORB_RATIO_2: float = 0.80
-## 攻击动画 12fps → 每一帧持续 1/12 秒
-const ATTACK_FRAME_TIME: float = 1.0 / 12.0
-
-## ── 假球出场时的下沉量（正数=往下，形成「从下方浮上来」的出场感）──
-##   编号 0（0 ms）   下移 30px
-##   编号 1（+83 ms） 下移 25px
-##   编号 2（+167 ms）左移 6px、下移 15px
-##   编号 3（+250 ms）真子弹接管，回到嘴前原位（偏移 0）
-const FAKE_ORB_OFFSET_Y_0: float = 30.0
-const FAKE_ORB_OFFSET_Y_1: float = 25.0
-const FAKE_ORB_OFFSET_X_2: float = -6.0
-const FAKE_ORB_OFFSET_Y_2: float = 15.0
 
 @onready var anim_idle: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
 @onready var anim_attack: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_attack
-## 纯视觉假球：攻击动画第 0~2 帧顶在嘴前，第 3 帧由真子弹接管（同位置同大小）
+## 纯视觉假球：帧 0~4 顶在嘴前，帧 5 由真子弹接手
 @onready var fake_orb: Sprite2D = $Body/BodyCorrect/Fake_orb
 @onready var attack_component: AttackComponentPultAnim = $AttackComponent
 
-## 动手前的假球原始位置（嘴前），出场下沉都以它为基准
+## 动手前的假球原始位置（嘴前），表里的偏移都以它为基准
 var _fake_orb_home_pos := Vector2.ZERO
 ## 攻击动画正在播（防重入）
 var _is_attacking := false
-## 假球的缩放 tween（重复攻击时先 kill 旧的）
-var _fake_orb_tween: Tween
+## 这一发的子弹是否已经放出去（防帧信号重复触发）
+var _shot_fired := false
 
 
 func _ready() -> void:
@@ -72,6 +70,9 @@ func _ready() -> void:
 		## 非循环动画播完才发这个信号
 		if not anim_attack.animation_finished.is_connected(_on_attack_anim_finished):
 			anim_attack.animation_finished.connect(_on_attack_anim_finished)
+		## 每翻一帧发一次：假球跟着帧号硬切，不需要计时器，天生和动画同步
+		if not anim_attack.frame_changed.is_connected(_on_attack_frame_changed):
+			anim_attack.frame_changed.connect(_on_attack_frame_changed)
 
 
 ## 正常出战 / 图鉴 / 花园 —— 都从待机开始
@@ -90,16 +91,16 @@ func ready_garden():
 	_reset_to_idle()
 
 
-## 回到待机：隐藏攻击帧、显示待机帧
+## 回到待机：隐藏攻击帧、显示待机帧、假球复位
 func _reset_to_idle() -> void:
 	_is_attacking = false
-	if _fake_orb_tween != null and _fake_orb_tween.is_valid():
-		_fake_orb_tween.kill()
+	_shot_fired = false
 	if is_instance_valid(anim_attack):
 		anim_attack.visible = false
 	if is_instance_valid(fake_orb):
 		fake_orb.visible = false
 		fake_orb.position = _fake_orb_home_pos
+		fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE
 	if is_instance_valid(anim_idle):
 		anim_idle.visible = true
 	_play_idle()
@@ -115,63 +116,44 @@ func _play_idle() -> void:
 		anim_idle.play(ANIM_IDLE)
 
 
-## 攻击组件说该出手了：播一次攻击动画，播到出手帧再抛水球
+## 攻击组件说该出手了：播一次攻击动画，第 0 帧就把假球摆出来
 func _play_attack() -> void:
 	if _is_attacking or not is_instance_valid(anim_attack):
 		return
 	_is_attacking = true
+	_shot_fired = false
 	if is_instance_valid(anim_idle):
 		anim_idle.visible = false
 	anim_attack.visible = true
 	anim_attack.play(ANIM_ATTACK)
-	## 第 0 帧就把假球摆出来（纯视觉，不飞），撑住「嘴里先有水」这一段
-	if is_instance_valid(fake_orb):
-		fake_orb.visible = true
-		_start_fake_orb_grow()
-	_shoot_on_release_frame()
+	## play() 若本来就是第 0 帧，frame_changed 不会发，这里手动摆一次兜底
+	_apply_fake_orb_frame(0)
 
 
-## 假球按攻击动画的帧节奏从 30% 长到 80%，同时从下方 40px 处浮到 20px 处
-## 旋转不动；位置只影响假球本身，真子弹的出生点由 Marker2DBullet 决定，不受影响
-func _start_fake_orb_grow() -> void:
-	if _fake_orb_tween != null and _fake_orb_tween.is_valid():
-		_fake_orb_tween.kill()
-	fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_0
-	fake_orb.position = _fake_orb_home_pos + Vector2(0.0, FAKE_ORB_OFFSET_Y_0)
-	_fake_orb_tween = create_tween()
-	_fake_orb_tween.tween_property(
-		fake_orb, "scale",
-		Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_1,
-		ATTACK_FRAME_TIME
-	)
-	_fake_orb_tween.parallel().tween_property(
-		fake_orb, "position",
-		_fake_orb_home_pos + Vector2(0.0, FAKE_ORB_OFFSET_Y_1),
-		ATTACK_FRAME_TIME
-	)
-	_fake_orb_tween.tween_property(
-		fake_orb, "scale",
-		Vector2.ONE * FAKE_ORB_BASE_SCALE * FAKE_ORB_RATIO_2,
-		ATTACK_FRAME_TIME
-	)
-	_fake_orb_tween.parallel().tween_property(
-		fake_orb, "position",
-		_fake_orb_home_pos + Vector2(FAKE_ORB_OFFSET_X_2, FAKE_ORB_OFFSET_Y_2),
-		ATTACK_FRAME_TIME
-	)
-
-
-## 等动画走到出手帧，再让组件抛子弹
-## process_always 传 false：软暂停时这一小段也跟着停，恢复后继续
-func _shoot_on_release_frame() -> void:
-	await get_tree().create_timer(SHOOT_DELAY, false).timeout
-	if not is_instance_valid(self) or not _is_attacking:
+## 动画翻页：按当前帧号取表里那一组数值，硬切假球；到出手帧就交给真子弹
+func _on_attack_frame_changed() -> void:
+	if not _is_attacking:
 		return
-	## 真子弹在同位置、同大小生成，同帧收掉假球，视觉上是同一颗球
-	if is_instance_valid(fake_orb):
-		fake_orb.visible = false
-	if is_instance_valid(attack_component):
-		attack_component.shoot_bullet()
+	var frame := anim_attack.frame
+	if frame < FAKE_ORB_FRAMES.size():
+		_apply_fake_orb_frame(frame)
+	## 用 >= 兜底：万一某帧被跳过去，也不会漏掉出手
+	if frame >= SHOOT_FRAME and not _shot_fired:
+		_shot_fired = true
+		if is_instance_valid(fake_orb):
+			fake_orb.visible = false
+		if is_instance_valid(attack_component):
+			attack_component.shoot_bullet()
+
+
+## 把假球直接摆到第 frame 帧的固定位置和大小（无过渡）
+func _apply_fake_orb_frame(frame: int) -> void:
+	if not is_instance_valid(fake_orb):
+		return
+	var cfg: Vector3 = FAKE_ORB_FRAMES[frame]
+	fake_orb.visible = true
+	fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE * cfg.z
+	fake_orb.position = _fake_orb_home_pos + Vector2(cfg.x, cfg.y)
 
 
 ## 攻击动画播完，回到待机

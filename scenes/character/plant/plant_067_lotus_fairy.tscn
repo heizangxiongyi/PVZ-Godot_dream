@@ -38,7 +38,7 @@ animation = &"attack"
 centered = false
 
 [node name="Marker2DBullet" type="Marker2D" parent="Body/BodyCorrect" index="1"]
-position = Vector2(-9, -54)
+position = Vector2(1, -59)
 
 [node name="Fake_orb" type="Sprite2D" parent="Body/BodyCorrect" index="2"]
 visible = false
