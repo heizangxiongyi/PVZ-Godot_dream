@@ -33,10 +33,13 @@ script = ExtResource("2_script")
 parabola_height = -500.0
 bullet_type = 20
 is_rotate = true
-attack_value = 40
+attack_value = 80
 bullet_mode = 0
 type_bullet_SFX = 0
 can_attack_zombie_status = 5
+
+[node name="BulletShadow" parent="." index="0"]
+scale = Vector2(1.90476, 1.33333)
 
 [node name="BulletBody" parent="Body" index="0"]
 texture = ExtResource("3_orb")

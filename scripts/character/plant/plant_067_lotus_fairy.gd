@@ -63,6 +63,10 @@ var _is_attacking := false
 ## 这一发的子弹是否已经放出去（防帧信号重复触发）
 var _shot_fired := false
 
+## 头顶「距离下一发还剩几秒」的红色倒计时（scripts/debug/debug_cd_counter.gd）。
+## 默认关闭 —— 这是调试用的计数器，不能让玩家看见。做冷却调试时在编辑器里勾上即可。
+@export var show_debug_cd_counter: bool = false
+
 
 func _ready() -> void:
 	## ⚠️ 必须在 super() 之前取：父类 _ready 会走到 ready_norm → _reset_to_idle，
@@ -83,7 +87,9 @@ func _ready() -> void:
 		if not anim_attack.frame_changed.is_connected(_on_attack_frame_changed):
 			anim_attack.frame_changed.connect(_on_attack_frame_changed)
 	## 【临时调试】头顶冷却倒计时（用完删这行 + scripts/debug/debug_cd_counter.gd）
-	_debug_attach_cd_counter()
+	## 默认不挂：玩家不该看到这个红色数字，只有调冷却时手动勾 show_debug_cd_counter
+	if show_debug_cd_counter:
+		_debug_attach_cd_counter()
 
 
 ## 【临时调试】头顶冷却倒计时挂载
