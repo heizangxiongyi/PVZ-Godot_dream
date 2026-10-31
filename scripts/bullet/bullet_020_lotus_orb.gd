@@ -21,8 +21,10 @@ class_name Bullet020LotusOrb
 @export_group("弹射")
 ## 首发命中之后还能再跳几次（0 = 老行为，砸一次就消失）；总命中次数 = 1 + 这个值
 @export var max_bounce_times: int = 5
-## 找下一只僵尸的搜索半径（px，从球当前所在位置量）
-@export var bounce_radius: float = 260.0
+## 找下一只僵尸的搜索半径（px）：以圆心画圆，**圆内随机挑一只**，跟远近无关
+## 140 与水电反应 `conduct_electric_chain()` 的 CHAIN_RADIUS 完全一致。
+## ⚠️ 行距约 96，所以跨行时横向只剩 ±102（sqrt(140²-96²)），本行是 ±140。
+@export var bounce_radius: float = 140.0
 ## 每一跳最多跨几行（1 = 以球**当前所在行**为基准的上下相邻两行；0 = 只在本行弹）
 ## 注意：球每跳都会搬到自己命中的那一行，所以这个范围是「相对当前行」的，
 ## 连跳几次可以一路挪到很远的行去。
@@ -172,6 +174,13 @@ func _bounce_to(next: Zombie000Base) -> void:
 	enemy_last_global_pos = aim
 
 	start_global_pos = global_position
+	## ⚠️ 曲线形状保持基类原样（三次贝塞尔，控制点 = 两端中点 + 弧高）。
+	## 曾经试过「反解控制点高度」来补偿「两只僵尸重叠时峰顶只有 72%」，
+	## 结果 P1 被甩到 190px 高的位置，前半段几乎是竖直冲上去，整条曲线肉眼可见地变形，
+	## 所以撤掉。
+	## 🔴 两只僵尸几乎重叠时「一个球连着打中两只、中间看不到弹跳」是**有意保留的特色**
+	## （用户认可，别再加拦截）。受击框重叠时球刚离开第一只就已经压在第二只的 area 里，
+	## area_entered 立刻再结算一次 —— 现状就是设计。
 	start_control_point = Vector2(
 		(start_global_pos.x + enemy_last_global_pos.x) / 2,
 		minf(start_global_pos.y, enemy_last_global_pos.y) + bounce_arc_height
@@ -200,14 +209,16 @@ func _switch_lane(new_lane: int) -> void:
 	update_shadow_global_pos()
 
 
-## 找一只可打的僵尸（最近的、没打过的）
+## 从圆内随机挑一只僵尸（不看远近、不看方向）
 ##
-## 🔴 口径与电链 `conduct_electric_chain()` 完全一致：
-##    `僵尸.global_position.distance_to(圆心)`，圆心是**上一只被打中的僵尸的 global_position**。
-##    两点同为僵尸原点（脚底一带），同基准 → 上下行天然对称，斜坡也不用另外补偿。
+## 🔴 口径与电链 `conduct_electric_chain()` 一致：圆心是**上一只被打中的僵尸的 global_position**，
+##    两点同为僵尸原点，同基准 → 上下行天然对称。
+##    区别只在于电链按距离选最近的，这里按用户要求改成**圆内纯随机**：
+##    半径 `bounce_radius` 内的所有合格目标进池子，`pick_random()` 抽一只。
+##    所以球会上下左右乱弹，不会死守本行、也不会总往上偏。
 ##
-## 曾经踩过的坑：拿「球当前位置」当圆心。但球命中时停在僵尸**头顶**（aim = 受击框中心 -20，
-## 而受击框又在原点上方 50），圆心比僵尸实际位置高一整个身高，于是「到上一行僵尸」恒比
+## 曾经踩过的坑：拿「球当前位置」当圆心。球命中时停在僵尸头顶（aim = 受击框中心 -20，
+## 受击框又在原点上方 50），圆心比僵尸实际位置高一整个身高，于是「到上一行僵尸」恒比
 ## 「到下一行僵尸」近 70~90px，实战表现就是永远往上弹、只有上面没人了才肯往下。
 func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
 	var manager: ZombieManager = null
@@ -219,8 +230,7 @@ func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
 	## 跨行以球**当前所在行**为基准（_bounce_to 里会把球搬到命中的那一行），
 	## 也就是每一跳都是「当前行 + 上下相邻」，连跳几次就会一路挪过去
 	var anchor_lane: int = lane
-	var best: Zombie000Base = null
-	var best_dist: float = radius
+	var candidates: Array[Zombie000Base] = []
 	for z: Zombie000Base in manager.all_zombies_1d:
 		if not is_instance_valid(z):
 			continue
@@ -233,16 +243,13 @@ func _find_target(center_pos: Vector2, radius: float) -> Zombie000Base:
 			continue
 		if (z.curr_be_attack_status & can_attack_zombie_status) == 0:
 			continue
-		var d: float = z.global_position.distance_to(center_pos)
-		## 距离打平时优先本行，再优先更近的行（相同时不抢，保留遍历顺序里的前一只）
-		if is_equal_approx(d, best_dist) and best != null:
-			if absi(z.lane - anchor_lane) >= absi(best.lane - anchor_lane):
-				continue
-		elif d > best_dist:
+		## 只要在圆内就算合格，远近不参与排序
+		if z.global_position.distance_to(center_pos) > radius:
 			continue
-		best_dist = d
-		best = z
-	return best
+		candidates.append(z)
+	if candidates.is_empty():
+		return null
+	return candidates.pick_random()
 
 
 ## 球自己所在行的地面 y（只在「砸空、没有僵尸可当圆心」时用来兜底）
