@@ -24,20 +24,29 @@ const ANIM_ATTACK := &"attack"
 const SHOOT_FRAME: int = 5
 
 ## ── 假球逐帧表（不做补间，第几帧就取第几项，直接跳过去）──
-## 每项 = Vector3(横向偏移, 纵向偏移, 大小比例)
+## 每项 = Vector4(横向偏移, 纵向偏移, 大小比例, 自转角度°)
 ##   偏移：以假球在场景里的嘴前位置为基准，x 正数=往右，y 正数=往下
 ##   比例：相对真子弹（1.0 = 44px），0.30 就是真弹的 30%
+##   自转：正数=顺时针（Godot rotation 正向），这里是**负值=逆时针**
 ## 下表 5 项依次对应攻击动画的帧 0~4：
-##   帧0  30%，下 30       帧1  55%，下 25
-##   帧2  80%，左 6 下 15   帧3  80%，帧2 再右 5 上 10
-##   帧4  80%，帧3 再右 5 上 10
+##   帧0  30%，下 30，逆 150°    帧1  55%，下 25，逆 120°
+##   帧2  80%，左 6 下 15，逆 90°  帧3  80%，帧2 再右 5 上 10，逆 60°
+##   帧4  80%，帧3 再右 5 上 10，逆 30°
+##
+## 为什么要逆着转：真子弹出生时 rotation = 0（朝右），_ready() 里有一个
+## 「1 秒转满一圈」的 tween，攻击动画 12fps → 每帧正好 +30°（顺时针）。
+## 所以第 5 帧真球是 0°、第 6 帧是 +30°… 假球要接上第 5 帧那一刻，
+## 就得比它「少转一帧」，于是帧4 = -30°、帧3 = -60°、帧2 = -90°…
+## 帧4(-30°) → 帧5(0°) → 帧6(+30°)，每帧都稳定 +30°，全程无跳变。
 const FAKE_ORB_FRAMES := [
-	Vector3(0.0, 30.0, 0.30),
-	Vector3(0.0, 25.0, 0.55),
-	Vector3(-6.0, 15.0, 0.80),
-	Vector3(-1.0, 5.0, 0.80),
-	Vector3(4.0, -5.0, 0.80),
+	Vector4(0.0, 30.0, 0.30, -150.0),
+	Vector4(0.0, 25.0, 0.55, -120.0),
+	Vector4(-6.0, 15.0, 0.80, -90.0),
+	Vector4(-1.0, 5.0, 0.80, -60.0),
+	Vector4(4.0, -5.0, 0.80, -30.0),
 ]
+## 真子弹每帧自转的角度（1 秒 360° ÷ 攻击动画 12fps），仅用于上面那张表的注释对照
+const ORB_SPIN_PER_FRAME_DEG: float = 30.0
 ## 真子弹的显示大小，也就是表里的「1.0」= 44×44
 const FAKE_ORB_BASE_SCALE: float = 0.8
 
@@ -119,6 +128,8 @@ func _reset_to_idle() -> void:
 		fake_orb.visible = false
 		fake_orb.position = _fake_orb_home_pos
 		fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE
+		## 上一发停在帧4 的 -30°，回待机要摆正，否则下一次第 0 帧会从残角起跳
+		fake_orb.rotation = 0.0
 	if is_instance_valid(anim_idle):
 		anim_idle.visible = true
 	_play_idle()
@@ -164,14 +175,16 @@ func _on_attack_frame_changed() -> void:
 			attack_component.shoot_bullet()
 
 
-## 把假球直接摆到第 frame 帧的固定位置和大小（无过渡）
+## 把假球直接摆到第 frame 帧的固定位置、大小和朝向（无过渡）
 func _apply_fake_orb_frame(frame: int) -> void:
 	if not is_instance_valid(fake_orb):
 		return
-	var cfg: Vector3 = FAKE_ORB_FRAMES[frame]
+	var cfg: Vector4 = FAKE_ORB_FRAMES[frame]
 	fake_orb.visible = true
 	fake_orb.scale = Vector2.ONE * FAKE_ORB_BASE_SCALE * cfg.z
 	fake_orb.position = _fake_orb_home_pos + Vector2(cfg.x, cfg.y)
+	## 表里存的是度数、逆时针为负，直接转弧度
+	fake_orb.rotation = deg_to_rad(cfg.w)
 
 
 ## 攻击动画播完，回到待机
