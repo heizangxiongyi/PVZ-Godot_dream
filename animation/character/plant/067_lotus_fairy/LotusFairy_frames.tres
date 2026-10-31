@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" load_steps=30 format=3]
+[gd_resource type="SpriteFrames" load_steps=30 format=3 uid="uid://cvtw6hcqmm5dp"]
 
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle_atlas.png" id="1_atlas"]
+[ext_resource type="Texture2D" uid="uid://c52hfstepdo3l" path="res://assets/reanim/LotusFairy/idle_atlas.png" id="1_atlas"]
 
 [sub_resource type="AtlasTexture" id="atlas_00"]
 atlas = ExtResource("1_atlas")

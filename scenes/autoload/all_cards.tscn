@@ -810,8 +810,9 @@
 [ext_resource type="Texture2D" uid="uid://dbty6p1ely8ju" path="res://assets/reanim/WaterPea/PeaShooter_Head.png" id="911_wp09"]
 [ext_resource type="Texture2D" uid="uid://t551xtj4flg0" path="res://assets/reanim/WaterPea/PeaShooter_mouth.png" id="911_wp10"]
 [ext_resource type="Texture2D" uid="uid://ceju7dfaieap5" path="res://assets/reanim/WaterPea/PeaShooter_blink1.png" id="911_wp11"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/idle/idle_00.png" id="920_lotus"]
-[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/card_icon.png" id="921_lotus_icon"]
+[ext_resource type="Texture2D" uid="uid://cbptfuqwfrdui" path="res://assets/reanim/LotusFairy/idle/idle_00.png" id="920_lotus"]
+[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/card_icon_small.png" id="921_lotus_icon"]
+[ext_resource type="Texture2D" uid="uid://b28xs2ww7ven" path="res://assets/reanim/LotusFairy/card_icon.png" id="922_lotus_icon_hd"]
 
 [sub_resource type="CurveTexture" id="CurveTexture_p2ylm"]
 
@@ -1007,6 +1008,7 @@ all_plant_card_prefabs = {
 63: NodePath("PlantCards/Card53"),
 65: NodePath("PlantCards/Card54"),
 66: NodePath("PlantCards/Card55"),
+67: NodePath("PlantCards/Card56"),
 1001: NodePath("PlantCards2/Card"),
 1002: NodePath("PlantCards2/Card2"),
 1003: NodePath("PlantCards2/Card3")
@@ -1096,9 +1098,10 @@ plant_card_ids = Dictionary[int, int]({
 63: 52,
 65: 53,
 66: 54,
-1001: 55,
-1002: 56,
-1003: 57
+67: 55,
+1001: 56,
+1002: 57,
+1003: 58
 })
 zombie_card_ids = Dictionary[int, int]({
 1: 0,
@@ -6823,8 +6826,8 @@ centered = false
 layout_mode = 2
 card_id = 53
 card_plant_type = 65
-cool_time = 30.0
-sun_cost = 50
+cool_time = 20.0
+sun_cost = 25
 
 [node name="CardBg" parent="PlantCards/Card54" index="0"]
 texture = ExtResource("3_m4n4y")
@@ -6846,8 +6849,8 @@ centered = false
 layout_mode = 2
 card_id = 54
 card_plant_type = 66
-cool_time = 20.0
-sun_cost = 25
+cool_time = 30.0
+sun_cost = 50
 
 [node name="CardBg" parent="PlantCards/Card55" index="0"]
 texture = ExtResource("3_m4n4y")
@@ -6873,7 +6876,6 @@ centered = false
 layout_mode = 2
 card_id = 55
 card_plant_type = 67
-cool_time = 7.5
 sun_cost = 300
 
 [node name="CardBg" parent="PlantCards/Card56" index="0"]
@@ -6888,7 +6890,8 @@ position = Vector2(0, 10)
 scale = Vector2(0.42, 0.42)
 
 [node name="Icon" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/CardIcon/ArtRoot"]
-position = Vector2(-192, -252)
+position = Vector2(-107.128, -222.617)
+scale = Vector2(2.20026, 2.20026)
 texture = ExtResource("921_lotus_icon")
 centered = false
 
@@ -6906,6 +6909,20 @@ position = Vector2(-192, -252)
 texture = ExtResource("920_lotus")
 centered = false
 
+[node name="HandAvatar" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic"]
+visible = false
+position = Vector2(1, 14)
+
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card56/CardBg/CharacterStatic/HandAvatar"]
+position = Vector2(0, 10)
+scale = Vector2(0.42, 0.42)
+
+[node name="Icon" type="Sprite2D" parent="PlantCards/Card56/CardBg/CharacterStatic/HandAvatar/ArtRoot"]
+position = Vector2(-176.66248, -227.12183)
+scale = Vector2(0.90281963, 0.90281963)
+texture = ExtResource("922_lotus_icon_hd")
+centered = false
+
 [node name="PlantCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
@@ -6917,7 +6934,7 @@ columns = 8
 
 [node name="Card" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 55
+card_id = 56
 card_plant_type = 1001
 sun_cost = 50
 
@@ -6978,7 +6995,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card2" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 56
+card_id = 57
 card_plant_type = 1002
 sun_cost = 50
 
@@ -7040,7 +7057,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card3" parent="PlantCards2" instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 57
+card_id = 58
 card_plant_type = 1003
 sun_cost = 50
 
