@@ -187,13 +187,26 @@ func consume_carry_cd() -> bool:
 
 
 ## 手套放下（含放回原格取消）时调用。
-## 这里**不做任何主动判定**：主动调 judge_is_have_enemy() 时 get_overlapping_areas()
-## 可能还没重建好，会误判「没敌人」把快照丢光（可视化抓到的 bug 根因）。
-## 快照的接回完全交给检测组件的自然信号流：
-##   add_child 后 area_entered 会重发 → need_judge → 判定 → 有敌人就
-##   signal_can_attack → attack_start() → consume_carry_cd() 接回剩余冷却；
-##   没敌人则检测组件静默（快照残留无害：下次敌人来了才消费，且
-##   _on_attack_cd_timer_timeout 有空放保护）。
+## 有敌人时快照由 attack_start() 里的 consume_carry_cd() 接回；这里只负责
+## 「没敌人」时的丢弃：等重叠建立、检测组件完成首次判定后，若还没被
+## attack_start 消费（说明确实没敌人），就把快照丢掉、计数器重置。
+## ⚠️ 不能进 attack_end() 里清：入树第一帧 get_overlapping_areas() 还是空，
+## 检测组件会误判「没敌人」发 signal_not_can_attack → attack_end()，那会把
+## 「有敌人」场景的快照也误删（可视化抓到的 bug）。所以丢弃放到这里，
+## 等判定稳定后再看 is_attack_res。
 func restore_cd_snapshot() -> void:
-	pass
+	if carry_cd_left < 0.0:
+		return
+	## 等重叠建立 + 检测组件完成首次真实判定（实测 add 后第 2 物理帧 overlap 才恢复）
+	for _i in 3:
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		## 已被 attack_start() 接走（有敌人），不用管
+		if carry_cd_left < 0.0:
+			return
+	## 3 帧后重叠已稳定，is_attack_res 反映真实状态：没敌人 → 丢快照
+	if not is_attack_res:
+		carry_cd_left = -1.0
+		carry_cd_paused = false
 #endregion
