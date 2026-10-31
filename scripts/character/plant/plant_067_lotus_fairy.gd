@@ -117,6 +117,64 @@ func ready_norm_signal_connect():
 			signal_update_speed.connect(c)
 
 
+# ──────────────────────────────────────────────────────────────
+# 施肥大招：立即完整演一次普攻（不额外加伤害，先把流程跑通）
+# ──────────────────────────────────────────────────────────────
+## 攻击动画一整段的时长：8 帧 @12fps ≈ 0.667s，留一点收尾余量
+const ATTACK_ANIM_LENGTH: float = 0.72
+
+
+func has_ultimate() -> bool:
+	return true
+
+
+## 施肥：不等冷却，立刻锁目标 + 播攻击动画 + 第 5 帧吐真水球
+##
+## ⚠️ 不能直接调 AttackComponentPultAnim._on_attack_cd_timer_timeout()：
+##    那个函数第一行就 attack_cd_timer.start(重抽间隔)，会把冷却计时器重新点着。
+##    植物前方没僵尸时 attack_end() 本来是 stop 掉的，一旦被大招点着，
+##    timer 就会一直空转，等僵尸真的走进来反而不走 attack_start() 的「立即打首发」，
+##    而是要干等一个完整冷却——手感会明显变木。
+##    所以这里只借用它的两个字段（last_target_enemy / last_target_enemy_global_pos）
+##    和 signal_attack_anim，冷却计时器一根手指都不碰。
+func _on_fertilizer_ultimate() -> void:
+	if not is_instance_valid(attack_component):
+		_end_ultimate()
+		return
+	var comp := attack_component
+	## 上一次攻击还没演完：先等它播完，否则 _play_attack() 会被 _is_attacking 拦掉，
+	## 这一次施肥就空放了（只剩粒子和高亮）。
+	## 用 create_timer(process_always=true)：软暂停下动画帧不推进，只有计时器还会走，
+	## 这样至少不会卡在 _is_in_ultimate 里出不来、导致再也施肥不了。
+	if _is_attacking:
+		await get_tree().create_timer(ATTACK_ANIM_LENGTH, true).timeout
+		if not is_instance_valid(self) or not is_instance_valid(comp):
+			return
+	## 找目标。前方没有僵尸就只演高亮 + 粒子，不发射空弹（和普攻一致）
+	var enemy = null
+	if is_instance_valid(comp.detect_component):
+		enemy = comp.detect_component.update_first_enemy()
+	if not is_instance_valid(enemy):
+		await get_tree().create_timer(0.4, true).timeout
+		_end_ultimate()
+		return
+	## 这 0.7 秒里若冷却正好到点，会额外补一发，看起来像连发两发——先把冷却冻住
+	var cd_timer: Timer = comp.attack_cd_timer
+	var cd_was_running := not cd_timer.is_stopped()
+	if cd_was_running:
+		cd_timer.paused = true
+	## 落点口径与普攻完全一致：受击框中心再上抬 20px（打身体而不是脚）
+	comp.last_target_enemy = enemy
+	comp.last_target_enemy_global_pos = enemy.hurt_box_component.global_position + Vector2(0, -20)
+	## 发信号 → 本脚本 _play_attack() 播动画 → 第 5 帧 shoot_bullet()
+	comp.signal_attack_anim.emit()
+	await get_tree().create_timer(ATTACK_ANIM_LENGTH, true).timeout
+	## 恢复冷却（沿用冻结前的进度，不重新计时）
+	if cd_was_running and is_instance_valid(comp) and not comp.attack_cd_timer.is_stopped():
+		comp.attack_cd_timer.paused = false
+	_end_ultimate()
+
+
 ## 回图鉴里的展示态
 func ready_show():
 	super()
