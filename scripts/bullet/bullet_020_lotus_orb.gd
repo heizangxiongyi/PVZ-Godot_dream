@@ -423,6 +423,7 @@ func _bounce_to(next: Zombie000Base) -> void:
 	## 🔴 两只僵尸几乎重叠时「一个球连着打中两只、中间看不到弹跳」是**有意保留的特色**
 	## （用户认可，别再加拦截）。受击框重叠时球刚离开第一只就已经压在第二只的 area 里，
 	## area_entered 立刻再结算一次 —— 现状就是设计。
+	## 弧高统一取 bounce_arc_height（全行统一，不区分同行/跨行）
 	start_control_point = Vector2(
 		(start_global_pos.x + enemy_last_global_pos.x) / 2,
 		minf(start_global_pos.y, enemy_last_global_pos.y) + bounce_arc_height
