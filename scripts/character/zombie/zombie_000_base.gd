@@ -652,44 +652,68 @@ var _vortex_pull_tween: Tween = null
 ## 到位后冷却一下，否则「刚拉到位 → 恢复行走 → 下一帧又落进矩形」会每帧新建一个 Tween。
 var _vortex_pull_ready_at: int = 0
 
+## 牵引轨迹参数（同时只允许一条牵引，`is_vortex_pulling()` 已经挡住重入）
+## 以 target 为极点的极坐标：半径 `_pull_radius` 线性收到 0，角度同时扫过 `_pull_sweep`
+var _pull_target: Vector2 = Vector2.ZERO
+var _pull_radius: float = 0.0
+var _pull_theta: float = 0.0
+var _pull_sweep: float = 0.0
+
 ## 是否正在被漩涡牵引
 func is_vortex_pulling() -> bool:
 	return _vortex_pull_tween != null and _vortex_pull_tween.is_valid()
 
-## 被漩涡沿**直线**拉向 target（= 漩涡的几何中心）。
+## 被漩涡沿着**螺旋线**卷向 target（= 漩涡的几何中心）。
 ##
 ## 🔴 一旦开始就**一定走完全程**，中途漩涡消失、僵尸出圈都不打断。
 ##    否则僵尸会停在两行之间（y 只走了一半），而 `lane` 字段还是原来那一行 ——
 ##    射手按行找目标、投手按行抛投全都对不上，这只僵尸就等于卡死了。
 ##
 ## [target] 目标点：漩涡生成时记下的几何中心，**固定不动**，所以漩涡没了照样有终点
-## [speed] 牵引速度 px/s
+## [speed] 牵引速度 px/s。⚠️ 这是**径向**速度（离中心近了多少），不是沿线速度，
+##         所以加圈数不会让「吸进去」变慢，只是轨迹绕得更开。
 ## [stop_distance] 离目标多近就不启动（防止在中心微抖时反复起 Tween）
-func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0) -> void:
+## [swirl_turns] 绕中心转几圈再沉进去。0 = 直线（旧行为）
+## [swirl_dir] +1 = 顺时针，-1 = 逆时针，由漩涡的 `spin_period` 推出来
+func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
+		swirl_turns: float = 0.0, swirl_dir: float = -1.0) -> void:
 	if speed <= 0.0 or is_vortex_pulling():
 		return
 	if Time.get_ticks_msec() < _vortex_pull_ready_at:
 		return
 	if is_instance_valid(hp_component) and hp_component.is_death:
 		return
-	var from_pos: Vector2 = global_position
-	var dist: float = from_pos.distance_to(target)
-	if dist <= stop_distance:
+	## 以中心为极点取初始极坐标
+	var to_center: Vector2 = global_position - target
+	var r0: float = to_center.length()
+	if r0 <= stop_distance:
 		return
+	_pull_target = target
+	_pull_radius = r0
+	_pull_theta = to_center.angle()
+	_pull_sweep = swirl_dir * TAU * swirl_turns
 	## 牵引期间停掉自身行走：位置交给 Tween 独占，
 	## 否则「被水推」和「自己走」每帧互相抵消，落点会偏
 	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsVortexPull)
 	_vortex_pull_tween = create_tween()
-	_vortex_pull_tween.tween_method(_vortex_pull_step.bind(from_pos, target),
-		0.0, 1.0, dist / speed)
+	_vortex_pull_tween.tween_method(_vortex_pull_step, 0.0, 1.0, r0 / speed)
 	_vortex_pull_tween.finished.connect(_on_vortex_pull_finished)
 
 ## 牵引插值：位置用**绝对写入**，把 MoveComponent 的增量位移彻底盖掉
-func _vortex_pull_step(k: float, from_pos: Vector2, target: Vector2) -> void:
+func _vortex_pull_step(k: float) -> void:
 	## 途中被打死就别再拖尸体了（不在这里 kill Tween —— 在回调里销毁自己容易踩空）
 	if is_instance_valid(hp_component) and hp_component.is_death:
 		return
-	global_position = from_pos.lerp(target, k)
+	global_position = _vortex_pull_position(k)
+
+## k = 0 → 起点，k = 1 → 正好落在中心。半径线性收，角度按圈数扫。
+##
+## 🔴 屏幕坐标 y 轴向下，所以 `angle()` 的角度**递减**才是视觉上的逆时针；
+##    漩涡的 `spin_period` 为负（逆时针）时传 `swirl_dir = -1`，两者才对得上。
+func _vortex_pull_position(k: float) -> Vector2:
+	var r: float = _pull_radius * (1.0 - k)
+	var th: float = _pull_theta + _pull_sweep * k
+	return _pull_target + Vector2(cos(th), sin(th)) * r
 
 func _on_vortex_pull_finished() -> void:
 	_vortex_pull_tween = null

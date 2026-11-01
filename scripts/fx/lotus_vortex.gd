@@ -94,6 +94,10 @@ class_name LotusVortex
 @export var pull_speed: float = 60.0
 ## 离中心多近就不再启动牵引（px）。留一点死区，否则僵尸在中心附近微抖会被反复拉起
 @export var pull_stop_distance: float = 6.0
+## 被卷进去的僵尸绕中心转几圈再沉进去。0 = 直线走。
+## 🔴 方向**跟着自转走**（由 `spin_period` 推），不用单独配：
+##    以后把转速改成顺时针，僵尸也自动顺时针被卷进去，不会出现"水顺时针转、人逆时针飘"。
+@export var pull_swirl_turns: float = 1.0
 
 ## 伤害来源（统计面板归因到哪株植物），由子弹写入
 var tick_damage_source: StringName = &""
@@ -327,7 +331,8 @@ func _apply_vortex_field() -> void:
 			##    本漩涡只负责「起个头」，之后哪怕漩涡在中途消失，僵尸也会把剩下的路走到中心。
 			##    否则半路漩涡一没，僵尸就停在两行之间（y 只走了一半），lane 却还是原行 ——
 			##    射手/投手按行找不到它，直接卡死。
-			z.be_vortex_pulled(center, pull_speed, pull_stop_distance)
+			z.be_vortex_pulled(center, pull_speed, pull_stop_distance,
+				pull_swirl_turns, _pull_swirl_dir())
 	if slow_enabled:
 		## 这一帧不在圈里的（走出去了 / 死了 / 被移出战场）立刻解速
 		for z in _slowed:
@@ -337,6 +342,18 @@ func _apply_vortex_field() -> void:
 				z.clear_vortex_slow(self)
 		## 用本帧名单替换，顺手把已销毁的僵尸从登记表里清掉
 		_slowed = still
+
+
+## 螺旋牵引的旋向 = 自转方向。
+##
+## `_refresh()` 里写的是 `sprite.rotation = TAU * t / spin_period`：
+## spin_period 为负 → rotation 递减 → 屏幕坐标（y 向下）里是**视觉逆时针**。
+## 僵尸那边 `angle()` 递减同样是视觉逆时针，所以负值直接对应 -1，两者天然对齐。
+## `spin_period = 0`（不转）时给逆时针，随便挑一个方向，至少和"逆时针漩涡"这个默认表述一致。
+func _pull_swirl_dir() -> float:
+	if is_zero_approx(spin_period):
+		return -1.0
+	return -1.0 if spin_period < 0.0 else 1.0
 
 
 ## 把本漩涡登记过的减速全部摘掉
