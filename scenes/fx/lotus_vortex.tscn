@@ -1,15 +1,25 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/fx/lotus_vortex.gd" id="1_vortex"]
 [ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/vortex.png" id="2_tex"]
 [ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/pulse_vortex.png" id="3_pulse"]
+[ext_resource type="Shader" path="res://shaders/my_shader/vine_card_slot_mask.gdshader" id="4_mask"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cardslot_mask"]
+shader = ExtResource("4_mask")
+shader_parameter/mask_rect_uv = Vector4(0, 0, 0, 0)
+shader_parameter/weather_rect_uv = Vector4(0, 0, 0, 0)
+shader_parameter/tool_rect_uv = Vector4(0, 0, 0, 0)
+shader_parameter/mask_enabled = false
 
 [node name="LotusVortex" type="Node2D"]
 script = ExtResource("1_vortex")
 
 [node name="Ripple" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_cardslot_mask")
 modulate = Color(1, 1, 1, 0)
 texture = ExtResource("3_pulse")
 
 [node name="Vortex" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_cardslot_mask")
 texture = ExtResource("2_tex")

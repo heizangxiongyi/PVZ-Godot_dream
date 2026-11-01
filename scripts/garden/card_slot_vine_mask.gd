@@ -54,6 +54,16 @@ const WEATHER_STATION_CANDIDATE_PATHS := [
 	"CanvasLayerUI/WeatherStation/Editbox",
 ]
 
+## 铲子 / 手套按钮的候选路径（相对主场景根节点）
+## 这两个按钮并排在卡槽右端（UIShovel 宽 70、UIGlove 紧跟其后宽 70），
+## 谁显示谁不显示由游戏逻辑控制（初始都是 visible = false），
+## 所以这里只取**当前可见的那几个**，再用 merge 合成一块矩形交给 shader。
+## ⚠️ 两者之间的空位一并被裁掉没关系 —— 那里本来就没东西可画。
+const TOOL_CANDIDATE_PATHS := [
+	"CanvasLayerCardSlot/CardSlotRoot/CardSlotContainer/ShovelContainer/UIShovel",
+	"CanvasLayerCardSlot/CardSlotRoot/CardSlotContainer/ShovelContainer/UIGlove",
+]
+
 ## 调试开关：true 时用蓝色半透明画出遮罩矩形，方便调试边界
 ## 调试合适后改成 false 即可取消
 const DEBUG_DRAW_MASK := false
@@ -63,6 +73,9 @@ const DEBUG_DRAW_MASK := false
 static var mask_uv: Vector4 = Vector4.ZERO
 ## 天气站矩形：屏幕 UV 空间的 (left, top, right, bottom)，0~1
 static var weather_mask_uv: Vector4 = Vector4.ZERO
+## 铲子 + 手套按钮的并集矩形：屏幕 UV 空间的 (left, top, right, bottom)，0~1
+## 两个按钮都不可见时是 ZERO（= 空矩形，不会误裁任何像素）
+static var tool_mask_uv: Vector4 = Vector4.ZERO
 ## 是否生效（找不到卡槽 / 卡槽隐藏时为 false）
 static var mask_on: bool = false
 
@@ -70,12 +83,14 @@ static var mask_on: bool = false
 var _target: Control = null
 var _debug_card_rect: ColorRect = null
 var _debug_weather_rect: ColorRect = null
+var _debug_tool_rect: ColorRect = null
 
 
 func _ready() -> void:
 	mask_on = false
 	mask_uv = Vector4.ZERO
 	weather_mask_uv = Vector4.ZERO
+	tool_mask_uv = Vector4.ZERO
 	if DEBUG_DRAW_MASK:
 		_debug_card_rect = ColorRect.new()
 		_debug_card_rect.color = Color(0.0, 0.3, 1.0, 0.35)
@@ -85,6 +100,10 @@ func _ready() -> void:
 		_debug_weather_rect.color = Color(1.0, 0.5, 0.0, 0.35)
 		_debug_weather_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_debug_weather_rect)
+		_debug_tool_rect = ColorRect.new()
+		_debug_tool_rect.color = Color(0.0, 1.0, 0.2, 0.35)
+		_debug_tool_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_debug_tool_rect)
 
 
 func _process(_delta: float) -> void:
@@ -107,11 +126,14 @@ func _process(_delta: float) -> void:
 	var card_rect := r.grow(RECT_EXPAND)
 	## 天气站矩形（独立，不与卡槽合并）
 	var ws_rect: Rect2 = _get_weather_station_rect()
-	## 分别写入两个矩形
+	## 铲子 / 手套按钮矩形（两者取并集）
+	var tool_rect: Rect2 = _get_tool_rect()
+	## 分别写入三块矩形
 	_apply_card_rect(card_rect)
 	_apply_weather_rect(ws_rect)
+	_apply_tool_rect(tool_rect)
 	mask_on = true
-	## 调试：画出两个遮罩矩形（蓝色=卡槽，橙色=天气站）
+	## 调试：画出三个遮罩矩形（蓝色=卡槽，橙色=天气站，绿色=铲子/手套）
 	if DEBUG_DRAW_MASK:
 		if _debug_card_rect != null:
 			_debug_card_rect.position = card_rect.position
@@ -124,6 +146,13 @@ func _process(_delta: float) -> void:
 				_debug_weather_rect.visible = true
 			else:
 				_debug_weather_rect.visible = false
+		if _debug_tool_rect != null:
+			if tool_rect.size.x > 0.0 and tool_rect.size.y > 0.0:
+				_debug_tool_rect.position = tool_rect.position
+				_debug_tool_rect.size = tool_rect.size
+				_debug_tool_rect.visible = true
+			else:
+				_debug_tool_rect.visible = false
 
 
 func _apply_card_rect(r: Rect2) -> void:
@@ -147,6 +176,22 @@ func _apply_weather_rect(r: Rect2) -> void:
 		weather_mask_uv = Vector4.ZERO
 		return
 	weather_mask_uv = Vector4(
+		r.position.x / vp.x,
+		r.position.y / vp.y,
+		r.end.x / vp.x,
+		r.end.y / vp.y,
+	)
+
+
+func _apply_tool_rect(r: Rect2) -> void:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		tool_mask_uv = Vector4.ZERO
+		return
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		tool_mask_uv = Vector4.ZERO
+		return
+	tool_mask_uv = Vector4(
 		r.position.x / vp.x,
 		r.position.y / vp.y,
 		r.end.x / vp.x,
@@ -189,3 +234,28 @@ func _get_weather_station_rect() -> Rect2:
 			return Rect2()
 		return editbox.get_global_rect()
 	return Rect2()
+
+
+## 获取铲子 / 手套按钮的屏幕矩形（两者并排，取并集）
+## 只统计**当前可见**的：初始两个都是 visible = false，
+## 谁被玩家摆到快捷栏上谁才可见；都不可见时返回空矩形（= 不裁任何像素）
+## 注意用 get_global_rect() 而不是 position/size —— 这两个节点的
+## anchors_preset 是右上角锚定，position 是相对父容器的，不能直接用
+func _get_tool_rect() -> Rect2:
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return Rect2()
+	var merged := Rect2()
+	var found := false
+	for path in TOOL_CANDIDATE_PATHS:
+		var btn := scene.get_node_or_null(path) as Control
+		if btn == null:
+			continue
+		if not btn.is_visible_in_tree():
+			continue
+		var r: Rect2 = btn.get_global_rect()
+		if r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		merged = r if not found else merged.merge(r)
+		found = true
+	return merged if found else Rect2()

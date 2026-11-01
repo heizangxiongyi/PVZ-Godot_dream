@@ -65,6 +65,29 @@ class_name LotusVortex
 ## 涟漪层：同贴图、同尺寸、同转速，树序在 Vortex 之前 → 渲染在它下面
 @onready var ripple: Sprite2D = $Ripple
 
+# ============================ 卡槽遮罩 ============================
+##
+## 问题：漩涡挂在 CanvasLayerEffect(layer 30)、z = lane*50+5，而选卡槽所在画布
+## 游戏中是 layer = -1 —— 于是刷在左边几列草坪上的漩涡会盖住卡槽木板。
+##
+## 做法：照抄叶绿素藤蔓环那一套，**不降层级**（降了就会被植物/僵尸/前景草挡住），
+## 改成让漩涡「自己少画一块」：像素落进卡槽屏幕矩形就丢弃，看起来像钻到卡槽底下。
+## 真正裁像素的是 shaders/my_shader/vine_card_slot_mask.gdshader（复用，不另写），
+## 这里只负责每帧把 CardSlotVineMask 算好的矩形推进材质（值没变就不推）。
+##
+## 为什么复用藤蔓的 shader 而不新建：它的 judging 完全基于 SCREEN_UV，
+## 与「谁在被裁」无关 —— 卡槽和天气站两块矩形都是全局屏幕坐标，
+## 对藤蔓成立对漩涡同样成立。
+@export var mask_by_card_slot: bool = true
+
+## 需要写入遮罩参数的材质（Vortex + Ripple 共用同一个 SubResource 实例，
+## 但这里仍按节点逐个收集，日后有人拆成两个材质也不会漏）
+var _mask_materials: Array[ShaderMaterial] = []
+var _last_mask_on: bool = false
+var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
+var _last_weather_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
+var _last_tool_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
+
 var _elapsed: float = 0.0
 ## 由 display_diameter 和贴图尺寸算出的基础缩放（只在 _ready 算一次）
 var _base_scale: float = 1.0
@@ -87,6 +110,46 @@ func _ready() -> void:
 	## 第 0 帧就摆好：生成瞬间如果还是默认 scale 1.0，会先闪一下满尺寸的原图
 	_refresh(0.0)
 	_init_ripple()
+	_collect_mask_materials()
+	_update_card_slot_mask()
+
+
+## 收集两个 Sprite 上的 ShaderMaterial（场景里是同一个 SubResource，写一次两边都生效）
+func _collect_mask_materials() -> void:
+	_mask_materials.clear()
+	for n in [sprite, ripple]:
+		var ci := n as CanvasItem
+		if ci == null:
+			continue
+		var mat := ci.material as ShaderMaterial
+		if mat == null or _mask_materials.has(mat):
+			continue
+		_mask_materials.append(mat)
+
+
+## 每帧把卡槽 / 天气站的屏幕矩形推进材质。值没变就跳过，稳定时这里是零开销
+func _update_card_slot_mask() -> void:
+	if not mask_by_card_slot or _mask_materials.is_empty():
+		return
+	var on: bool = CardSlotVineMask.mask_on
+	var uv: Vector4 = CardSlotVineMask.mask_uv
+	var weather_uv: Vector4 = CardSlotVineMask.weather_mask_uv
+	var tool_uv: Vector4 = CardSlotVineMask.tool_mask_uv
+	if on == _last_mask_on and (not on or (uv == _last_mask_uv
+			and weather_uv == _last_weather_mask_uv and tool_uv == _last_tool_mask_uv)):
+		return
+	_last_mask_on = on
+	_last_mask_uv = uv
+	_last_weather_mask_uv = weather_uv
+	_last_tool_mask_uv = tool_uv
+	for mat in _mask_materials:
+		if not is_instance_valid(mat):
+			continue
+		mat.set_shader_parameter("mask_enabled", on)
+		if on:
+			mat.set_shader_parameter("mask_rect_uv", uv)
+			mat.set_shader_parameter("weather_rect_uv", weather_uv)
+			mat.set_shader_parameter("tool_rect_uv", tool_uv)
 
 
 ## 涟漪层初始化：尺寸/偏移/转速与主漩涡完全一致，起始全透明，
@@ -148,6 +211,7 @@ func _build_ripple_tween() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	_update_card_slot_mask()
 	if not _refresh(_elapsed):
 		queue_free()
 

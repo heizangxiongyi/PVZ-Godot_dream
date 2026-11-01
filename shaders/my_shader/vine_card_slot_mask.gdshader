@@ -25,12 +25,14 @@ shader_type canvas_item;
 // 参数：
 //   mask_rect_uv = (left, top, right, bottom)，卡槽矩形，屏幕 UV 空间，0~1
 //   weather_rect_uv = (left, top, right, bottom)，天气站矩形，屏幕 UV 空间，0~1
+//   tool_rect_uv = (left, top, right, bottom)，铲子+手套按钮的并集矩形，屏幕 UV 空间，0~1
 //   mask_enabled = 总开关，关掉后藤蔓恢复原样（重新压在卡槽上面）
 //
 // 由 scripts/garden/card_slot_vine_mask.gd 每帧写入，不要手改。
 
 uniform vec4 mask_rect_uv = vec4(0.0, 0.0, 0.0, 0.0);
 uniform vec4 weather_rect_uv = vec4(0.0, 0.0, 0.0, 0.0);
+uniform vec4 tool_rect_uv = vec4(0.0, 0.0, 0.0, 0.0);
 uniform bool mask_enabled = false;
 
 void fragment() {
@@ -42,7 +44,10 @@ void fragment() {
 		// 落在天气站范围内 → 丢弃
 		bool in_weather = (p.x >= weather_rect_uv.x && p.x <= weather_rect_uv.z
 				&& p.y >= weather_rect_uv.y && p.y <= weather_rect_uv.w);
-		if (in_card || in_weather) {
+		// 落在铲子 / 手套按钮范围内 → 丢弃
+		bool in_tool = (p.x >= tool_rect_uv.x && p.x <= tool_rect_uv.z
+				&& p.y >= tool_rect_uv.y && p.y <= tool_rect_uv.w);
+		if (in_card || in_weather || in_tool) {
 			discard;
 		}
 	}
