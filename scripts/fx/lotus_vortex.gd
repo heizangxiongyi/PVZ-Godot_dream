@@ -33,7 +33,8 @@ class_name LotusVortex
 @export var birth_time: float = 0.14
 
 ## 自转一整圈需要多少秒（正数 = 顺时针，负数 = 逆时针）。0 = 不转
-@export var spin_period: float = 8.0
+## 当前 -2.0 = 逆时针、每秒 180°（一圈 2 秒）
+@export var spin_period: float = -2.0
 
 @onready var sprite: Sprite2D = $Vortex
 
