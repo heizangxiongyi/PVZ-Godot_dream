@@ -39,9 +39,16 @@ class_name LotusVortex
 @export_group("浪花涟漪")
 ## 第二层（涟漪）的起始透明度。主漩涡不透明地盖在它上面，平时看不出两层
 @export var ripple_alpha: float = 1.0
-## 每一波扩张结束时的透明度（从 ripple_alpha 线性降到这个值）
+## 每一波扩张结束时的透明度（从 ripple_alpha 降到这个值）
 ## 0 = 扩张走完就淡干净（默认）。填 0.5 这类中间值时会由收尾段接着收到 0
 @export var ripple_alpha_end: float = 0.0
+## 透明度下降用的缓动曲线。**故意和尺寸那条反着来**：
+##   尺寸 CUBIC + EASE_OUT（先快后慢，推力衰减）
+##   → 透明度 CUBIC + EASE_IN（先慢后快，前面几乎不掉、末尾迅速消散）
+## 效果：浪花推出去时环还很实，等轮廓快要伸到最大了才一口气化开。
+## 嫌末尾太突然就换成 TRANS_QUAD / TRANS_SINE + EASE_IN（坡度更缓）。
+@export var ripple_alpha_trans: Tween.TransitionType = Tween.TRANS_CUBIC
+@export var ripple_alpha_ease: Tween.EaseType = Tween.EASE_IN
 ## 每一波从基准尺寸放大到多少倍（1.2 = 涨到 120%）
 @export var ripple_scale_mul: float = 1.2
 ## 单波扩张持续多久（秒）。⚠️ 必须小于 ripple_interval，否则两波会叠在一起
@@ -129,12 +136,14 @@ func _build_ripple_tween() -> void:
 		## ① 扩张：ease-out（先冲出去、再慢慢停）比线性更像水被推出去
 		tw.tween_property(ripple, "scale", base * ripple_scale_mul, ripple_duration) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		## 透明度线性下降：前半段还够实，尾巴自然化开
-		## （不再叠 ease，否则中段会掉得太快，看起来像"闪一下"）
-		tw.parallel().tween_property(ripple, "modulate:a", ripple_alpha_end, ripple_duration)
+		## 透明度走反向曲线（EASE_IN）：扩张大半程都还保持实体，
+		## 等尺寸快推到最大了才快速消散 —— 两头节奏互补，不会一边涨一边已经看不见
+		tw.parallel().tween_property(ripple, "modulate:a", ripple_alpha_end, ripple_duration) \
+			.set_trans(ripple_alpha_trans).set_ease(ripple_alpha_ease)
 		## ② 收尾：把残余淡干净，填满到下一波开始
 		if gap > 0.0:
-			tw.tween_property(ripple, "modulate:a", 0.0, gap)
+			tw.tween_property(ripple, "modulate:a", 0.0, gap) \
+				.set_trans(ripple_alpha_trans).set_ease(ripple_alpha_ease)
 
 
 func _process(delta: float) -> void:
