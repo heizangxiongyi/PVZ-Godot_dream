@@ -50,6 +50,15 @@ class_name Bullet020LotusOrb
 ## （一格宽约 76~80，所以打进僵尸堆才会扫到第二只）。
 @export_range(0.0, 200.0, 5.0) var spatter_range_x: float = 35.0
 
+@export_group("大招挂水")
+## 大招（佛光水球）命中后，以**落点为中心**的一个矩形，框内的僵尸全部挂水。
+## 默认 3 格 × 3 行：格子 76×95（scenes/ui/plant_cell.tscn）→ 228×285。
+## 故意不按格子对齐：水球砸在僵尸身上，落点可能贴着格边，
+## 用它自己的位置当中心，框住谁就是谁，观感和脚下那圈漩涡一致。
+@export var wet_area_size: Vector2 = Vector2(228.0, 285.0)
+## 调试用：把上面那个矩形用蓝色线框画出来。定稿后关掉即可，判定逻辑不受影响。
+@export var show_wet_area_debug: bool = true
+
 @export_group("命中间隔")
 ## 每次命中结算后，这么多秒之内忽略碰撞框的上报。
 ##
@@ -321,8 +330,9 @@ func attack_once(enemy: Character000Base) -> void:
 	_spawn_splash(_enemy_head_pos(enemy) + Vector2(FX_OFFSET_X, 0.0))
 	SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
 
-	## ⑤·2 大招专属：佛光水球命中后在僵尸脚下涌出水漩涡（目前纯美术，无任何效果）
+	## ⑤·2 大招专属：佛光水球命中 → 脚下涌出水漩涡 + 落点周围矩形内的僵尸全部挂水
 	_spawn_ultimate_vortex(enemy)
+	_wet_around(enemy)
 
 	## ⑤·5 开免重入窗口：从这一刻起 hit_grace_time 秒内（且没飞离起跳点前）
 	##      不再吃任何 area_entered。重叠僵尸的「同一帧连打两只」就断在这里。
@@ -391,9 +401,10 @@ func _spatter(direct_hit: Character000Base) -> void:
 	)
 	for z: Character000Base in victims:
 		var prev_source: StringName = Global.push_damage_source(damage_source)
-		## Norm（不穿门）：水球直击本来就是 Norm，溅射跟着它走，
-		## 否则会出现「本体不穿门、溅射却能隔着铁门打死」的怪事
-		z.be_attacked_bullet(dmg, Global.AttackMode.Norm, true, false, Global.E_DamageElement.Water)
+		## 攻击模式跟直击保持一致（= bullet_mode，西瓜同款 Penetration 穿门打本体）。
+		## 🔴 不要写死 Norm：直击穿门、溅射却被铁门挡住的话，
+		##    会出现「同一发打铁门僵尸，本体掉血但旁边那只隔着门没掉」的怪事。
+		z.be_attacked_bullet(dmg, bullet_mode, true, false, Global.E_DamageElement.Water)
 		Global.pop_damage_source(prev_source)
 		## 水球的水本来就带湿身，被溅到的一起湿
 		if z is Zombie000Base:
@@ -599,6 +610,50 @@ func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	fx.z_as_relative = false
 	fx.z_index = lane * 50 + 5
 	fx.global_position = enemy.global_position
+
+
+## 大招专属：以落点为**中心**画一个 `wet_area_size` 的矩形，框住的僵尸全部挂水
+##
+## 判定点用**僵尸节点原点**（= 脚底那个点），所以简单比 x / y 就够，
+## 不需要算行号，也不会因为僵尸身高、受击框偏移而偏。
+##
+## ⚠️ 只挂水、不掉血，而且**不往 `_hit_round` 里记**：
+##    被水浸了但没挨打的僵尸在球眼里仍然是 fresh，弹射顺序不被这个范围改写。
+func _wet_around(enemy: Character000Base) -> void:
+	if not has_meta(&"ultimate_halo"):
+		return
+	if not is_instance_valid(enemy):
+		return
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return
+	var center: Vector2 = enemy.global_position
+	var half: Vector2 = wet_area_size * 0.5
+	if show_wet_area_debug:
+		_spawn_wet_area_debug(center)
+	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
+		if not is_instance_valid(z):
+			continue
+		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
+			continue
+		if (z.curr_be_attack_status & can_attack_zombie_status) == 0:
+			continue
+		if absf(z.global_position.x - center.x) > half.x:
+			continue
+		if absf(z.global_position.y - center.y) > half.y:
+			continue
+		z.be_wet(wet_time)
+
+
+## 调试用的蓝色矩形框（纯画线，不参与判定）
+func _spawn_wet_area_debug(center: Vector2) -> void:
+	var parent := get_parent()
+	if not is_instance_valid(parent):
+		return
+	var box := WetAreaIndicator.new()
+	box.area_size = wet_area_size
+	parent.add_child(box)
+	box.global_position = center
 
 
 ## 落地砸空：在原地出一朵水花然后消散

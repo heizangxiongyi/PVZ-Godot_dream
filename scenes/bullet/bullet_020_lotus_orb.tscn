@@ -36,7 +36,7 @@ is_rotate = true
 attack_value = 80
 max_attack_num = -1
 max_distance = 4000.0
-bullet_mode = 0
+bullet_mode = 1
 type_bullet_SFX = 0
 can_attack_zombie_status = 5
 
