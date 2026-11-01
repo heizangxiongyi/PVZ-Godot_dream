@@ -114,7 +114,8 @@ func shoot_bullet():
 	is_attack = false
 
 	var bullet_cob_cannon :Bullet016CobCannon =  Global.get_bullet_scenes(Global.BulletType.Bullet016CobCannon).instantiate()
-	bullet_cob_cannon.init_cannon(attack_target_global_pos)
+	## 子弹挂在 bullets 节点下，组件判不出归属，这里把来源传进去（统计面板记到玉米加农炮头上）
+	bullet_cob_cannon.init_cannon(attack_target_global_pos, Global.make_plant_damage_source(plant_type))
 	Global.main_game.bullets.add_child(bullet_cob_cannon)
 	bullet_cob_cannon.global_position = marker_2d_bullet.global_position
 

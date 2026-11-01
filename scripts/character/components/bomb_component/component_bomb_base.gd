@@ -52,8 +52,14 @@ func bomb_once():
 		Global.pop_damage_source(prev_source)
 		signal_bomb_once.emit()
 
+## 统计面板归属：非植物 owner 的炸弹（玉米加农炮的子弹）由发射方写入；
+## 留空则按 owner 判断（植物→plant_xx，其余→other）
+var damage_source: StringName = &""
+
 ## 这次爆炸算哪个植物造成的（寒冰菇/辣椒等走事件的也靠这段上下文归到植物头上）
 func _damage_source_key() -> StringName:
+	if damage_source != &"":
+		return damage_source
 	if owner is Plant000Base:
 		return Global.make_plant_damage_source((owner as Plant000Base).plant_type)
 	return Global.DAMAGE_SOURCE_OTHER
