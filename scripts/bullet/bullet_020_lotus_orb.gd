@@ -592,7 +592,8 @@ func _spawn_splash(pos: Vector2) -> void:
 
 ## 大招水球（挂了佛光的）命中时，在僵尸脚下涌出一个水漩涡
 ##
-## ⚠️ 目前**只有美术**：位置、层级、观感。伤害 / 挂水 / 吸附一概还没接。
+## ⚠️ 只负责「生一个漩涡」：位置、层级。
+##    持续伤害 / 挂水在 lotus_vortex.gd 里按 6 个时刻自己结算。
 ##
 ## 判据 = 植物出手时给这颗球打的 meta（见 plant_067_lotus_fairy.gd::_attach_buddha_halo）。
 ## 普攻水球没有这个标记，所以这函数对它们是空的，不会误触发。
@@ -600,8 +601,19 @@ func _spawn_splash(pos: Vector2) -> void:
 ## 位置用**僵尸节点原点**：僵尸场景的原点就在脚底，
 ## 所以直接拿它就是「脚下」，不必再借受击框（那个在脚底但 x 偏 -7）或球的位置。
 ##
-## z 取地面层 lane*50 + 5：低于植物（+10）和僵尸（+30），
-## 漩涡是铺在地上的一层，谁站在上面谁盖住它。
+## z 固定为 **1**：比场上一切角色（含最上面一行）都低，永远铺在他们脚下。
+##
+## 为什么不是按行算：漩涡直径 240~300px，行高只有 96，它必然会伸进上下相邻两行。
+## 任何「lane*50+偏移」的写法都只能保证压在**某几行**之下，
+## 伸到更上面那一行时又浮起来了（曾用 lane*50+5 → 盖住上一行植物僵尸；
+## 改成 lane*50−45 只是把边界又挪了一行，顶部那几像素仍会漏）。
+##
+## 而场上角色最低的有效 z 是 10（第 0 行植物行容器 row*50+10），
+## 所以填 1 就永远低于全部角色，不用再逐行推算，也没有「第 0 行算成负数」的边界情况。
+## 背景在 CanvasLayerBG（layer −10）、前景草在 CanvasLayerFG（layer 5），
+## 都是独立画布层，跟这个 z_index 无关 → 水不会被地面盖住，也不会盖住前景草。
+## 格子容器（+10）里是空的 Control/Button，没有可视图元，压在水上也无碍。
+## ⚠️ 哪天给格子加了泥土/草地贴图，这条就要重新算。
 func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	if not has_meta(&"ultimate_halo"):
 		return
@@ -621,7 +633,8 @@ func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	parent.add_child(fx)
 	## 绝对 z：容器（Global.main_game.bullets）本身若带层级，相对值会算歪
 	fx.z_as_relative = false
-	fx.z_index = lane * 50 + 5
+	## 固定压到全场角色之下（详见函数头注释）
+	fx.z_index = 1
 	fx.global_position = enemy.global_position
 
 
