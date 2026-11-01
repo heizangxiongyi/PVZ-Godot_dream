@@ -49,10 +49,10 @@ class_name LotusVortex
 ## 嫌末尾太突然就换成 TRANS_QUAD / TRANS_SINE + EASE_IN（坡度更缓）。
 @export var ripple_alpha_trans: Tween.TransitionType = Tween.TRANS_CUBIC
 @export var ripple_alpha_ease: Tween.EaseType = Tween.EASE_IN
-## 每一波从基准尺寸放大到多少倍（1.2 = 涨到 120%）
-@export var ripple_scale_mul: float = 1.2
+## 每一波从基准尺寸放大到多少倍（1.25 = 涨到 125%）
+@export var ripple_scale_mul: float = 1.25
 ## 单波扩张持续多久（秒）。⚠️ 必须小于 ripple_interval，否则两波会叠在一起
-@export var ripple_duration: float = 0.7
+@export var ripple_duration: float = 0.8
 ## 相邻两波的间隔（秒）
 @export var ripple_interval: float = 1.0
 ## 第一波在**停留期开始**之后多久出现（秒）。
