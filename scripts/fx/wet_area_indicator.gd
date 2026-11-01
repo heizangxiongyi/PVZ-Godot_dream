@@ -17,8 +17,22 @@ class_name WetAreaIndicator
 @export var line_color: Color = Color(0.25, 0.68, 1.0, 0.9)
 @export var line_width: float = 2.0
 
+## 画面偏移（px，负 = 上）。**只挪这条线，挂水判定仍然以落点（僵尸脚底）为中心**，
+## 所以框和真实覆盖范围会差这 30px —— 调参时按「框的位置 - 30」去理解。
+@export var display_offset: Vector2 = Vector2(0.0, -30.0)
+
+## 上下两条边各自再往上挪多少 px（正数 = 上移）。
+## (上边, 下边) —— 微调框时常只需要动一条边，所以拆成两个数。
+## ⚠️ 同样**只影响画面**，不参与挂水判定。
+@export var edge_shift_up: Vector2 = Vector2(9.0, 7.0)
+
+## 左右两条边各往外扩多少 px（正数 = 往外）。同理只影响画面。
+@export var edge_expand_x: float = 13.0
+
 ## 多少秒后自动消失。0 = 一直留着（会越堆越多，只适合单发调试）
-@export var auto_free_time: float = 4.0
+## 5.3 = 大招漩涡的完整时长（birth 0.14 + life 4.51 + fade 0.35 = 5.0）再留 0.3 余量，
+## 保证框一定比漩涡后消失。改漩涡时长的话这里要跟着改。
+@export var auto_free_time: float = 5.3
 
 
 func _ready() -> void:
@@ -33,4 +47,14 @@ func _ready() -> void:
 
 func _draw() -> void:
 	var half: Vector2 = area_size * 0.5
-	draw_rect(Rect2(-half, area_size), line_color, false, line_width)
+	## 上下边各自独立偏移，所以矩形不再是对称的 Rect2(-half, area_size)
+	var top_y: float = -half.y + display_offset.y - edge_shift_up.x
+	var bottom_y: float = half.y + display_offset.y - edge_shift_up.y
+	## 左右各往外扩 edge_expand_x
+	var left_x: float = -half.x + display_offset.x - edge_expand_x
+	var width: float = area_size.x + edge_expand_x * 2.0
+	var rect := Rect2(
+		Vector2(left_x, top_y),
+		Vector2(width, bottom_y - top_y)
+	)
+	draw_rect(rect, line_color, false, line_width)
