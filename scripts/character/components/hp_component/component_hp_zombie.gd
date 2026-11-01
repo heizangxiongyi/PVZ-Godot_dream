@@ -104,8 +104,10 @@ func get_all_hp():
 ## [trigger_be_attack_SFX:bool]:是否触发受击音效
 ## [is_drop_2:bool] 是否有掉落额外条件
 ## [element:int] 伤害元素（Global.E_DamageElement），只用来给伤害飘字上色
+## [record_show_only:bool] 统计面板记「飘字那个数」而不是真实掉血。
+##   只有秒杀类（樱桃/辣椒/毁灭菇/土豆雷/倭瓜/缠绕海草/大嘴花/玉米加农炮）传 true，其它一律 false。
 ## return bool: 返回是否死亡
-func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal):
+func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal, record_show_only:bool = false):
 	var ori_hp = get_all_hp()
 	## 打之前的本体血量（用于判断这发是否打了本体）
 	var ori_curr_hp = curr_hp
@@ -263,7 +265,10 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 	## 本体实际扣血（判断这发是否打了本体）
 	var loss_body: int = ori_curr_hp - curr_hp
 	var display_damage: int
-	if loss_body > 0 and damage_number_remaining_body > 0:
+	## 秒杀类植物一发同时打穿二类防具和本体（大嘴花/樱桃/倭瓜 吃铁门）时走总血量池：
+	## 铁门本体池只有 200，会把「一口吞掉整只僵尸」的飘字截成 200，应该飘 1300（总池）
+	var hit_armor2_too: bool = record_show_only and (flag_loss & 4) != 0
+	if loss_body > 0 and damage_number_remaining_body > 0 and not hit_armor2_too:
 		## 手持防具僵尸（铁门/报纸/梯子）打了本体：飘字受本体池限制，两个池子都扣
 		display_damage = mini(shown_damage, damage_number_remaining_body)
 		damage_number_remaining_body -= display_damage
@@ -272,10 +277,14 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 		## 其他情况（普通僵尸/路障/铁桶等）：飘字受总血量池限制
 		display_damage = mini(shown_damage, damage_number_remaining)
 		damage_number_remaining -= display_damage
-	## 伤害统计记账（关卡结束面板）：记这一发的真实掉血（本体+防具）
+	## 伤害统计记账（关卡结束面板）：默认记这一发的真实掉血（本体+防具）
 	## 不能用 display_damage —— 它被飘字池截断（普通僵尸池上限只有 200，
 	## 路障 570），会把黄桃的 480 记成 240、甚至只剩「剩余血量」
-	Global.record_zombie_damage(int(loss_hp))
+	##
+	## 秒杀类植物（record_show_only）例外：面板记**和飘字一模一样的数**。
+	## 这类植物一发就把僵尸清空，飘字池那个 −70 的余量会让两个面板对不上
+	## （铁桶：飘 1300、记 1370），所以干脆让统计跟着飘字走。
+	Global.record_zombie_damage(display_damage if record_show_only else int(loss_hp))
 	if is_can_look_hp and display_damage > 0:
 		Global.spawn_damage_number(owner_character.global_position, display_damage, element)
 	if flag_loss & 1:

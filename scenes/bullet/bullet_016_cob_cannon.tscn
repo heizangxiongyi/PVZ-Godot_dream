@@ -59,6 +59,7 @@ unique_name_in_owner = true
 script = ExtResource("4_e6ktu")
 can_attack_plant_status = 7
 can_attack_zombie_status = 31
+record_show_only = true
 
 [node name="Area2DBomb" type="Area2D" parent="BombComponent"]
 collision_layer = 0

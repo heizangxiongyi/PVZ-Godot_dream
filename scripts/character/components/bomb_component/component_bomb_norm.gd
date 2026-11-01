@@ -33,7 +33,7 @@ func _bomb_all_enemy():
 				area_owner.ladder_death()
 	for c:Character000Base in character_be_bomb:
 		if c is Zombie000Base:
-			c.be_bomb(bomb_value, is_cherry_bomb)
+			c.be_bomb(bomb_value, is_cherry_bomb, Global.E_DamageElement.Normal, record_show_only)
 
 
 func judge_lane(enemy:Character000Base) -> bool:

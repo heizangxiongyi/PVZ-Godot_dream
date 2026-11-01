@@ -38,7 +38,11 @@ func activate_it_to_grap_zombie(zombie:Zombie000Base, drag_to_pool:bool = true):
 		var prev_source: StringName = &""
 		if damage_source != &"":
 			prev_source = Global.push_damage_source(damage_source)
-		zombie.character_death_not_disappear()
+		## 拖下水 = 秒杀，走 Hp_loss_death → Hp_loss → 结算面板记账。
+		## 第二个 true = 秒杀类：统计面板记飘字那个数，不是真实掉血。
+		## 这里直接调 hp_component 而不是 character_death_not_disappear()，
+		## 因为后者被很多僵尸重写成了无参版本，加不了参数。
+		zombie.hp_component.Hp_loss_death(false, true)
 		if damage_source != &"":
 			Global.pop_damage_source(prev_source)
 		## 水花

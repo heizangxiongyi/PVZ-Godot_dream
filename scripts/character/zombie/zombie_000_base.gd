@@ -485,9 +485,11 @@ func get_grap_delay_time() -> float:
 ## 灰烬动画从角色本体摘出来,本体节点free,灰烬动画播放玩后删除
 ## is_cherry_bomb:bool = false ：是否灰烬炸弹(非土豆雷)
 ## element:int ：飘字配色用的伤害元素，默认 Normal（樱桃炸弹/土豆雷等保持不变）
-func be_bomb(attack_value:int, is_cherry_bomb:bool = false, element:int = Global.E_DamageElement.Normal):
+## record_show_only:bool ：统计面板记飘字值。只有秒杀类（樱桃/辣椒/毁灭菇/土豆雷/玉米加农炮）传 true，
+##   玉露水球这类「大伤害但一下打不死」的走默认 false，保持记真实掉血。
+func be_bomb(attack_value:int, is_cherry_bomb:bool = false, element:int = Global.E_DamageElement.Normal, record_show_only:bool = false):
 	is_can_death_language = false
-	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false, true, element)
+	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false, true, element, record_show_only)
 	## 如果角色死亡
 	if is_death:
 		## 在在灰烬动画条件下
@@ -497,19 +499,19 @@ func be_bomb(attack_value:int, is_cherry_bomb:bool = false, element:int = Global
 	#await get_tree().process_frame
 	set_deferred("is_can_death_language", true)
 
-## 被大嘴花吃
+## 被大嘴花吃（秒杀：一口 1800 覆盖所有非巨人僵尸，统计面板记飘字值）
 func be_chomper_eat(attack_value:int):
 	is_can_death_language = false
-	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false)
+	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false, true, Global.E_DamageElement.Normal, true)
 	if is_death:
 		queue_free()
 	#await get_tree().process_frame
 	set_deferred("is_can_death_language", true)
 
-## 被倭瓜压
+## 被倭瓜压（秒杀，统计面板记飘字值）
 func be_squash(attack_value:int=1800):
 	is_can_death_language = false
-	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false)
+	hp_component.Hp_loss(attack_value, Global.AttackMode.Penetration, false, false, true, Global.E_DamageElement.Normal, true)
 	if is_death:
 		queue_free()
 	#await get_tree().process_frame

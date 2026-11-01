@@ -265,6 +265,7 @@ shape = SubResource("RectangleShape2D_kp7v2")
 [node name="BombComponent" type="Node2D" parent="." index="11"]
 script = ExtResource("20_iq31m")
 bomb_lane = 0
+record_show_only = true
 is_cherry_bomb = false
 is_auto_bomb_in_death = false
 can_attack_plant_status = 5
