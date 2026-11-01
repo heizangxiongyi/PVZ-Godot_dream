@@ -15,14 +15,15 @@ class_name LotusVortex
 ## 贴图：assets/reanim/LotusFairy/vortex.png（512²，源图为 2048²，已降采样）
 
 ## 最终显示直径（px）。俯视图，等比缩放，不压扁。
-## 参考：一格宽约 76px，一行高约 96px。220 ≈ 2.9 格宽。
-@export var display_diameter: float = 220.0
+## 参考：一格宽约 76px，一行高约 96px。240 ≈ 3.2 格宽。
+@export var display_diameter: float = 240.0
 
 ## 贴图相对僵尸脚底的偏移（px，负 = 上）。**屏幕像素口径**，不受尺寸和入场缩放影响。
 @export var sprite_offset: Vector2 = Vector2(0.0, -35.0)
 
 ## 停留多久开始淡出（秒）。0 = 永不淡出（调试用，会一直留在场上）
-@export var life_time: float = 1.6
+## 总时长 = birth_time(0.14) + life_time(4.51) + fade_out_time(0.35) = 5.0s
+@export var life_time: float = 4.51
 ## 淡出时长（秒）
 @export var fade_out_time: float = 0.35
 
