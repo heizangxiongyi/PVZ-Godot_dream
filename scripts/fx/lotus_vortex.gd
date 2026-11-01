@@ -61,6 +61,27 @@ class_name LotusVortex
 ## 一共脉冲几波。5 波 → 0.15 / 1.15 / 2.15 / 3.15 / 4.15s
 @export var ripple_count: int = 5
 
+@export_group("大招持续伤害")
+## 每次判定的伤害（水系）。
+## 6 次 × 80 = 480，是对「站在漩涡里没被直击的僵尸」的补偿性打击。
+@export var tick_damage: int = 80
+## 一共判定几次。6 → 第 0 / 1 / 2 / 3 / 4 / 5 秒各一次
+@export var tick_count: int = 6
+## 相邻两次判定的间隔（秒）
+@export var tick_interval: float = 1.0
+## 判定矩形（正方形/矩形都行，**中心 = 本节点位置 = 僵尸脚底那个点**）。
+## 由子弹的 `wet_area_size` 写入，保证和命中瞬间那次挂水同口径
+@export var tick_area_size: Vector2 = Vector2(228.0, 285.0)
+## 每次判定顺带把水挂上多少秒（由子弹的 `wet_time` 写入）
+@export var tick_wet_time: float = 8.0
+
+## 伤害来源（统计面板归因到哪株植物），由子弹写入
+var tick_damage_source: StringName = &""
+## 可命中的僵尸状态位（1=正常、2=跳跃…），由子弹的 can_attack_zombie_status 写入
+var tick_attack_mask: int = 1
+## 已经结算到第几次刻度（0 = 还没结算第 0 秒那一次）
+var _tick_index: int = 0
+
 @onready var sprite: Sprite2D = $Vortex
 ## 涟漪层：同贴图、同尺寸、同转速，树序在 Vortex 之前 → 渲染在它下面
 @onready var ripple: Sprite2D = $Ripple
@@ -212,8 +233,55 @@ func _build_ripple_tween() -> void:
 func _process(delta: float) -> void:
 	_elapsed += delta
 	_update_card_slot_mask()
+	## 先结算伤害刻度再判死亡：第 6 次（t = 5.0s）正好落在销毁那一帧，
+	## 顺序反过来就会被吞掉最后一下
+	_run_damage_ticks(_elapsed)
 	if not _refresh(_elapsed):
 		queue_free()
+
+
+## 到点就打：把「第 0/1/…/5 秒」这些刻度一次性补齐
+##
+## 用 while 而不是等值判断：万一某帧卡顿让 t 直接跨过刻度（比如 4.98 → 5.06），
+## 等值判断会漏掉那一次；while 会把跨过去的刻度全部补上，绝不会少打。
+func _run_damage_ticks(t: float) -> void:
+	if tick_count <= 0:
+		return
+	while _tick_index < tick_count and t >= float(_tick_index) * tick_interval:
+		_tick_index += 1
+		_apply_tick_damage()
+
+
+## 一次判定：矩形内所有活着的僵尸吃 `tick_damage` 水系伤害 + 刷新挂水
+##
+## 判定点和命中瞬间那次挂水（子弹的 `_wet_around`）完全同口径：
+## 用**僵尸节点原点**（= 脚底那个点）比 x / y，所以不受身高、受击框 -7 偏移影响，
+## 也不需要算行号 —— 矩形本来就是按「几格宽 × 几行高」定的。
+##
+## 🔴 走 Penetration：手持防具的僵尸（铁门/报纸/梯子）防具和本体各吃一份，
+##    飘字仍只有一份（Hp 组件里 shown_damage 会钳住）。
+func _apply_tick_damage() -> void:
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return
+	var center: Vector2 = global_position
+	var half: Vector2 = tick_area_size * 0.5
+	var prev_source: StringName = Global.push_damage_source(tick_damage_source)
+	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
+		if not is_instance_valid(z):
+			continue
+		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
+			continue
+		if tick_attack_mask != 0 and (z.curr_be_attack_status & tick_attack_mask) == 0:
+			continue
+		if absf(z.global_position.x - center.x) > half.x:
+			continue
+		if absf(z.global_position.y - center.y) > half.y:
+			continue
+		z.be_attacked_bullet(tick_damage, Global.AttackMode.Penetration, true, true,
+			Global.E_DamageElement.Water)
+		z.be_wet(tick_wet_time)
+	Global.pop_damage_source(prev_source)
 
 
 ## 按经过时间刷新缩放 / 透明度 / 自转。返回 false 表示已经该销毁了

@@ -340,6 +340,12 @@ func attack_once(enemy: Character000Base) -> void:
 	##      但要在 ⑥ 之前，否则 _try_bounce 内部已经起跳了。
 	_open_hit_grace()
 
+	## ⑥ 大招球**不弹射**：命中一次就消散，后续 6 次持续伤害全交给脚下的漩涡
+	##    （佛光球是「一次性大招载体」，弹射次数对它是无意义的，
+	##      而且弹射会让每只命中的僵尸各生成一个漩涡，伤害叠得离谱）
+	if has_meta(&"ultimate_halo"):
+		_finish()
+		return
 	## ⑥ 还有弹射次数就飞向下一只，没有就消散
 	##    圆心就是**这只正在挨打的僵尸的位置**（不是球砸在头上的那个点）；
 	##    exclude 传它自己，免得原地跳自己（距离 0 必然命中、原地空转）
@@ -604,7 +610,14 @@ func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	var parent := get_parent()
 	if not is_instance_valid(parent):
 		return
-	var fx: Node2D = SceneRegistry.LOTUS_VORTEX.instantiate()
+	var fx: LotusVortex = SceneRegistry.LOTUS_VORTEX.instantiate()
+	## 🔴 参数必须在 add_child **之前**写好：_ready 里会读它初始化判定，
+	##    而 _ready 是 add_child 那一瞬间触发的
+	fx.tick_damage = _base_attack_value
+	fx.tick_wet_time = wet_time
+	fx.tick_damage_source = damage_source
+	fx.tick_attack_mask = can_attack_zombie_status
+	fx.tick_area_size = wet_area_size
 	parent.add_child(fx)
 	## 绝对 z：容器（Global.main_game.bullets）本身若带层级，相对值会算歪
 	fx.z_as_relative = false
