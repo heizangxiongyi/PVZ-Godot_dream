@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/lotus_vortex.gd" id="1_vortex"]
+[ext_resource type="Texture2D" path="res://assets/reanim/LotusFairy/vortex.png" id="2_tex"]
+
+[node name="LotusVortex" type="Node2D"]
+script = ExtResource("1_vortex")
+
+[node name="Vortex" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")

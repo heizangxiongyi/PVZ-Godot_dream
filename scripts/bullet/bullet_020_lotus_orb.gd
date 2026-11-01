@@ -321,6 +321,9 @@ func attack_once(enemy: Character000Base) -> void:
 	_spawn_splash(_enemy_head_pos(enemy) + Vector2(FX_OFFSET_X, 0.0))
 	SoundManager.play_character_SFX(SFX_ON_HIT, SFX_ON_HIT_VOLUME_DB)
 
+	## ⑤·2 大招专属：佛光水球命中后在僵尸脚下涌出水漩涡（目前纯美术，无任何效果）
+	_spawn_ultimate_vortex(enemy)
+
 	## ⑤·5 开免重入窗口：从这一刻起 hit_grace_time 秒内（且没飞离起跳点前）
 	##      不再吃任何 area_entered。重叠僵尸的「同一帧连打两只」就断在这里。
 	##      必须开在 _bounce_to() 之前/之后都无所谓（球的位置还没动），
@@ -568,6 +571,34 @@ func _spawn_splash(pos: Vector2) -> void:
 	anim.frame_progress = 0.0
 	anim.play(&"default")
 	anim.animation_finished.connect(fx.queue_free)
+
+
+## 大招水球（挂了佛光的）命中时，在僵尸脚下涌出一个水漩涡
+##
+## ⚠️ 目前**只有美术**：位置、层级、观感。伤害 / 挂水 / 吸附一概还没接。
+##
+## 判据 = 植物出手时给这颗球打的 meta（见 plant_067_lotus_fairy.gd::_attach_buddha_halo）。
+## 普攻水球没有这个标记，所以这函数对它们是空的，不会误触发。
+##
+## 位置用**僵尸节点原点**：僵尸场景的原点就在脚底，
+## 所以直接拿它就是「脚下」，不必再借受击框（那个在脚底但 x 偏 -7）或球的位置。
+##
+## z 取地面层 lane*50 + 5：低于植物（+10）和僵尸（+30），
+## 漩涡是铺在地上的一层，谁站在上面谁盖住它。
+func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
+	if not has_meta(&"ultimate_halo"):
+		return
+	if not is_instance_valid(enemy):
+		return
+	var parent := get_parent()
+	if not is_instance_valid(parent):
+		return
+	var fx: Node2D = SceneRegistry.LOTUS_VORTEX.instantiate()
+	parent.add_child(fx)
+	## 绝对 z：容器（Global.main_game.bullets）本身若带层级，相对值会算歪
+	fx.z_as_relative = false
+	fx.z_index = lane * 50 + 5
+	fx.global_position = enemy.global_position
 
 
 ## 落地砸空：在原地出一朵水花然后消散

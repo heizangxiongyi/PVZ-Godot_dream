@@ -53,6 +53,8 @@ const SPLASH = preload("res://scenes/item/game_scenes_item/splash.tscn")
 var FIRE = load("res://scenes/fx/fire.tscn")
 ## 黄油特效
 const BUTTER_SPLAT = preload("res://scenes/fx/butter_splat.tscn")
+## 藕花仙子大招：佛光水球命中后僵尸脚下的水漩涡（目前只有美术表现）
+const LOTUS_VORTEX = preload("res://scenes/fx/lotus_vortex.tscn")
 
 ## 阳光
 var SUN = load("res://scenes/item/game_scenes_item/sun.tscn")
