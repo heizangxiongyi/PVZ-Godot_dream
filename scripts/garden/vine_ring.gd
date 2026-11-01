@@ -164,11 +164,11 @@ var _spawn_frame: int = 0
 ## 所以第一行植物上的环会压在卡槽木板上。
 ##
 ## 做法：不降层级（降了就全被植物/僵尸挡住），改成让环「自己少画一块」——
-## 像素落在卡槽屏幕矩形里就丢弃，看起来像钻进了卡槽底下。
+## 像素落在卡槽 / 天气站 / 铲子手套按钮的屏幕矩形里就丢弃，看起来像钻到它们底下。
 ## 僵尸、植物、卡槽完全不受影响，因为它们的绘制没经过这个材质。
 ##
 ## 真正裁像素的是 shaders/my_shader/vine_card_slot_mask.gdshader，
-## 这里只负责每帧把 CardSlotVineMask 算好的矩形推进材质（值没变就不推）。
+## 这里只负责每帧把 CardSlotVineMask 算好的三块矩形推进材质（值没变就不推）。
 ##
 ## 注意：环体和 4 个相框共用同一个 ShaderMaterial（场景里的 SubResource），
 ## 所以四个相框也会一起被裁 —— 视觉上才是「整串藤蔓都钻到卡槽底下」，
@@ -180,6 +180,8 @@ var _mask_sprites: Array[CanvasItem] = []
 var _last_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 var _last_mask_on: bool = false
 var _last_weather_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
+## 铲子 / 手套按钮的并集矩形（同为屏幕 UV）。两者都不显示时是全 0，等于不裁
+var _last_tool_mask_uv: Vector4 = Vector4(-1e9, -1e9, -1e9, -1e9)
 
 
 
@@ -285,6 +287,7 @@ func refresh_mask_sprites() -> void:
 	## 强制下次 _update_mask 重写 shader 参数（因为 _mask_sprites 变了）
 	_last_mask_uv = Vector4(-1e9, -1e9, -1e9, -1e9)
 	_last_weather_mask_uv = Vector4(-1e9, -1e9, -1e9, -1e9)
+	_last_tool_mask_uv = Vector4(-1e9, -1e9, -1e9, -1e9)
 	_last_mask_on = not _last_mask_on
 
 
@@ -294,12 +297,15 @@ func _update_mask() -> void:
 	var on: bool = CardSlotVineMask.mask_on
 	var uv: Vector4 = CardSlotVineMask.mask_uv
 	var weather_uv: Vector4 = CardSlotVineMask.weather_mask_uv
+	var tool_uv: Vector4 = CardSlotVineMask.tool_mask_uv
 	## 值没变就跳过：稳定状态下这里每帧只做一次比较，零 shader 写入
-	if on == _last_mask_on and (not on or (uv == _last_mask_uv and weather_uv == _last_weather_mask_uv)):
+	if on == _last_mask_on and (not on or (uv == _last_mask_uv
+			and weather_uv == _last_weather_mask_uv and tool_uv == _last_tool_mask_uv)):
 		return
 	_last_mask_on = on
 	_last_mask_uv = uv
 	_last_weather_mask_uv = weather_uv
+	_last_tool_mask_uv = tool_uv
 	## 倒序遍历，遇到已释放的节点就从数组里移除（植物进化替换时旧植物会被 queue_free）
 	for i in range(_mask_sprites.size() - 1, -1, -1):
 		var sp := _mask_sprites[i]
@@ -313,6 +319,7 @@ func _update_mask() -> void:
 		if on:
 			mat.set_shader_parameter("mask_rect_uv", uv)
 			mat.set_shader_parameter("weather_rect_uv", weather_uv)
+			mat.set_shader_parameter("tool_rect_uv", tool_uv)
 
 
 ## 屏幕坐标点是否落在卡槽遮罩矩形内（UV 空间比较）

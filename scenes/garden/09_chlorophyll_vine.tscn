@@ -8,6 +8,8 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mask"]
 shader = ExtResource("5_mask")
 shader_parameter/mask_rect_uv = Vector4(0, 0, 0, 0)
+shader_parameter/weather_rect_uv = Vector4(0, 0, 0, 0)
+shader_parameter/tool_rect_uv = Vector4(0, 0, 0, 0)
 shader_parameter/mask_enabled = false
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hover"]
