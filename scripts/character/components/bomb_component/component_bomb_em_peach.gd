@@ -6,8 +6,8 @@ class_name BombComponentEMPeach
 ## 原因是 5×5 要的是"左右各 2 格、上下各 2 行"这种格子语义，而 Area2D 检测的是
 ## 各僵尸大小不一的受击框：boss 的框很宽、小鬼的框很窄，同一个矩形会一边漏判一边溢判。
 ##
-## 伤害 = 两颗豌豆（40），走 be_attacked_bullet 的普通结算，
-## 防具按「二类防具 → 一类防具 → 本体」正常扣血，不会像灰烬那样直接抹掉。
+## 伤害 = 两颗豌豆（40），走 be_attacked_bullet 的穿透结算：
+## 手持防具（二类防具）与本体各吃一份，不会像灰烬那样直接抹掉。
 
 ## 中心电爆（原图 120×120，放大后盖住 5 格宽）
 const ELECTRIC_EXPLOSION_SCENE := preload("res://scenes/fx/electric_detonate_explosion.tscn")
@@ -81,8 +81,11 @@ func _bomb_all_enemy() -> void:
 		return
 
 	## 先统一结算伤害，再统一播特效 —— 免得先播特效的僵尸中途被别的效果改位置
+	## 穿透模式：手持防具（铁门/报纸/梯子）与本体各吃一份，飘字去重只飘一份、
+	## 统计记两份（与琼浆玉露同一口径，见 component_hp_zombie.Hp_loss）。
+	## 🔴 只管这一次脉冲；后面的灼烧引爆 / 湿身电链走 zombie_manager，逻辑不动
 	for zombie in targets:
-		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Electric)
+		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Penetration, true, true, Global.E_DamageElement.Electric)
 
 	## 麻痹：和电豌豆同一套（速度因子归 0，不附着元素、不给别人查询）
 	for zombie in targets:
