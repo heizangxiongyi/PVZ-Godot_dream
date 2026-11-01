@@ -33,14 +33,36 @@ class_name LotusVortex
 @export var birth_time: float = 0.14
 
 ## 自转一整圈需要多少秒（正数 = 顺时针，负数 = 逆时针）。0 = 不转
-## 当前 -2.0 = 逆时针、每秒 180°（一圈 2 秒）
-@export var spin_period: float = -2.0
+## 当前 -1.0 = 逆时针、每秒 360°（一圈 1 秒）
+@export var spin_period: float = -1.0
+
+@export_group("浪花涟漪")
+## 第二层（涟漪）的起始透明度。主漩涡不透明地盖在它上面，平时看不出两层
+@export var ripple_alpha: float = 1.0
+## 每一波扩张结束时的透明度（从 ripple_alpha 线性降到这个值）
+## 0 = 扩张走完就淡干净（默认）。填 0.5 这类中间值时会由收尾段接着收到 0
+@export var ripple_alpha_end: float = 0.0
+## 每一波从基准尺寸放大到多少倍（1.3 = 涨到 130%）
+@export var ripple_scale_mul: float = 1.3
+## 单波扩张持续多久（秒）。⚠️ 必须小于 ripple_interval，否则两波会叠在一起
+@export var ripple_duration: float = 0.7
+## 相邻两波的间隔（秒）
+@export var ripple_interval: float = 1.0
+## 第一波在**停留期开始**之后多久出现（秒）。
+## 停留期从 birth_time(0.14) 起算，0.01 → 绝对时刻 0.15s（入场一结束就推第一波）
+@export var ripple_first_delay: float = 0.01
+## 一共脉冲几波。5 波 → 0.15 / 1.15 / 2.15 / 3.15 / 4.15s
+@export var ripple_count: int = 5
 
 @onready var sprite: Sprite2D = $Vortex
+## 涟漪层：同贴图、同尺寸、同转速，树序在 Vortex 之前 → 渲染在它下面
+@onready var ripple: Sprite2D = $Ripple
 
 var _elapsed: float = 0.0
 ## 由 display_diameter 和贴图尺寸算出的基础缩放（只在 _ready 算一次）
 var _base_scale: float = 1.0
+## 涟漪自己的基准缩放：两张贴图分辨率不一样时也能对上同一个 display_diameter
+var _ripple_base_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -57,6 +79,62 @@ func _ready() -> void:
 	sprite.position = sprite_offset
 	## 第 0 帧就摆好：生成瞬间如果还是默认 scale 1.0，会先闪一下满尺寸的原图
 	_refresh(0.0)
+	_init_ripple()
+
+
+## 涟漪层初始化：尺寸/偏移/转速与主漩涡完全一致，起始全透明，
+## 之后由一条预排好的 Tween 在停留期内每隔 ripple_interval 脉冲一次
+func _init_ripple() -> void:
+	if not is_instance_valid(ripple):
+		return
+	## 涟漪用的是另一张贴图（pulse_vortex.png），分辨率可能和主漩涡不同，
+	## 所以按自己的最长边单独算一次缩放，保证两者初始直径都是 display_diameter
+	_ripple_base_scale = _base_scale
+	var tex: Texture2D = ripple.texture
+	if tex != null:
+		var longest: float = maxf(tex.get_size().x, tex.get_size().y)
+		if longest > 0.0:
+			_ripple_base_scale = display_diameter / longest
+	ripple.position = sprite_offset
+	ripple.scale = Vector2.ONE * _ripple_base_scale
+	## 先隐掉：第一波在 1.14s 才出现，在那之前它不能露出来
+	ripple.modulate.a = 0.0
+	ripple.rotation = sprite.rotation
+	_build_ripple_tween()
+
+
+## 把 5 波脉冲排进一条 Tween
+##
+## 每一波分两段：
+##   ① 扩张段（ripple_duration）：尺寸 1.0 → ripple_scale_mul，透明度 ripple_alpha → ripple_alpha_end
+##   ② 收尾段（剩下的间隔）：尺寸不动，透明度 ripple_alpha_end → 0
+## ② 是必需的：只做 ① 的话，每波结束会留一个 1.3 倍、50% 的影子静止半个间隔，
+## 下一波再瞬间跳回 1.0 倍，看起来就是"卡一下再闪一下"。
+##
+## 🔴 每一波都先把 scale 重置回基准尺寸再放大，不能在上一次的 1.2 倍上继续乘 ——
+##    那样 5 波会累到 1.3^5 ≈ 3.7 倍，直接超出三格。
+##    重置那一帧之所以不突兀：此时图层与主漩涡等大，而不透明的主漩涡正好盖在它上面。
+func _build_ripple_tween() -> void:
+	if not is_instance_valid(ripple) or ripple_count <= 0:
+		return
+	var base: Vector2 = Vector2.ONE * _ripple_base_scale
+	## 扩张走完之后剩下的空档（收尾段用）
+	var gap: float = maxf(ripple_interval - ripple_duration, 0.0)
+	var tw: Tween = create_tween()
+	## 第一波：等完入场 + ripple_first_delay（默认 0.14 + 0.01 = 0.15s）
+	tw.tween_interval(birth_time + ripple_first_delay)
+	for i in ripple_count:
+		tw.tween_property(ripple, "scale", base, 0.0)
+		tw.tween_property(ripple, "modulate:a", ripple_alpha, 0.0)
+		## ① 扩张：ease-out（先冲出去、再慢慢停）比线性更像水被推出去
+		tw.tween_property(ripple, "scale", base * ripple_scale_mul, ripple_duration) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		## 透明度线性下降：前半段还够实，尾巴自然化开
+		## （不再叠 ease，否则中段会掉得太快，看起来像"闪一下"）
+		tw.parallel().tween_property(ripple, "modulate:a", ripple_alpha_end, ripple_duration)
+		## ② 收尾：把残余淡干净，填满到下一波开始
+		if gap > 0.0:
+			tw.tween_property(ripple, "modulate:a", 0.0, gap)
 
 
 func _process(delta: float) -> void:
@@ -86,6 +164,11 @@ func _refresh(t: float) -> bool:
 		## 缩放和自转都在 Sprite 上：等比缩放不会因为旋转而变形
 		sprite.scale = Vector2.ONE * (_base_scale * grow)
 		if spin_period != 0.0:
-			sprite.rotation = TAU * t / spin_period
+			var spin: float = TAU * t / spin_period
+			sprite.rotation = spin
+			## 涟漪吃同一个角度：两层严丝合缝地同步转，叠在一起才看不出是两层
+			## （涟漪的 scale 归 Tween 管，这里绝不能碰）
+			if is_instance_valid(ripple):
+				ripple.rotation = spin
 	modulate.a = alpha
 	return true
