@@ -193,6 +193,11 @@ func _hit_zombies_in_cell() -> void:
 		var zombie: Zombie000Base = area.owner as Zombie000Base
 		if zombie == null or done.has(zombie):
 			continue
+		## 🔴 只结算落点这一行：僵尸受击胶囊高 100、从脚底往上伸，
+		##    站在下一行的僵尸，框顶会捅进本格的 y 范围里，intersect_shape 照样命中它，
+		##    表现出来就是「单格伤害延伸到了下一行」。这里按行归属再筛一道。
+		if zombie.lane != lane:
+			continue
 		if not (zombie.curr_be_attack_status & can_attack_zombie_status):
 			continue
 		done.append(zombie)
