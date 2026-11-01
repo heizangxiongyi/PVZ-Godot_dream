@@ -27,7 +27,7 @@ class_name WetAreaIndicator
 @export var edge_shift_up: Vector2 = Vector2(9.0, 7.0)
 
 ## 左右两条边各往外扩多少 px（正数 = 往外）。同理只影响画面。
-@export var edge_expand_x: float = 23.0
+@export var edge_expand_x: float = 33.0
 
 ## 多少秒后自动消失。0 = 一直留着（会越堆越多，只适合单发调试）
 ## 5.3 = 大招漩涡的完整时长（birth 0.14 + life 4.51 + fade 0.35 = 5.0）再留 0.3 余量，
