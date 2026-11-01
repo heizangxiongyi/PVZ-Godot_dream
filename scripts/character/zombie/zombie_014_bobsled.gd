@@ -44,7 +44,12 @@ func judge_is_in_ice_road():
 			is_in_road = true
 			break
 	if not is_in_road:
-		hp_component.Hp_loss(100, Global.AttackMode.Real, true, false)
+		## 最后一参 record_show_only = true：让统计面板记**飘字那个数**。
+		## 🔴 雪橇车本体 270、飘字池只有 200，离开冰道后每 0.3 秒扣 100，
+		##    实际掉血会一路扣到 270 全没，但飘字飘到 200 就封顶了（后两下不飘）。
+		##    不按飘字记的话就是「飘 2 次 100、面板 270」，两边对不上。
+		hp_component.Hp_loss(100, Global.AttackMode.Real, true, false, true,
+			Global.E_DamageElement.Normal, true)
 
 
 ## 角色死亡
