@@ -74,6 +74,7 @@ enum E_MoveFactor{
 	IsAnimGap,				## 动画过度间隙
 	IsBlover,				## 被三叶草吹走
 	IsDeath,				## 停止移动的死亡时
+	IsVortexPull,			## 被漩涡牵引（聚怪），位置交给牵引 Tween 独占
 }
 
 signal signal_move_body_y(move_y_value:float)

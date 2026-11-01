@@ -643,3 +643,59 @@ func update_mini_zombie():
 	hurt_box_component.scale *= 2
 
 #endregion
+
+
+#region 漩涡牵引（藕花仙子大招聚怪）
+## 正在进行的牵引 Tween（null = 没在牵引）
+var _vortex_pull_tween: Tween = null
+## 下一次允许接受牵引的时刻（`Time.get_ticks_msec`，毫秒）。
+## 到位后冷却一下，否则「刚拉到位 → 恢复行走 → 下一帧又落进矩形」会每帧新建一个 Tween。
+var _vortex_pull_ready_at: int = 0
+
+## 是否正在被漩涡牵引
+func is_vortex_pulling() -> bool:
+	return _vortex_pull_tween != null and _vortex_pull_tween.is_valid()
+
+## 被漩涡沿**直线**拉向 target（= 漩涡的几何中心）。
+##
+## 🔴 一旦开始就**一定走完全程**，中途漩涡消失、僵尸出圈都不打断。
+##    否则僵尸会停在两行之间（y 只走了一半），而 `lane` 字段还是原来那一行 ——
+##    射手按行找目标、投手按行抛投全都对不上，这只僵尸就等于卡死了。
+##
+## [target] 目标点：漩涡生成时记下的几何中心，**固定不动**，所以漩涡没了照样有终点
+## [speed] 牵引速度 px/s
+## [stop_distance] 离目标多近就不启动（防止在中心微抖时反复起 Tween）
+func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0) -> void:
+	if speed <= 0.0 or is_vortex_pulling():
+		return
+	if Time.get_ticks_msec() < _vortex_pull_ready_at:
+		return
+	if is_instance_valid(hp_component) and hp_component.is_death:
+		return
+	var from_pos: Vector2 = global_position
+	var dist: float = from_pos.distance_to(target)
+	if dist <= stop_distance:
+		return
+	## 牵引期间停掉自身行走：位置交给 Tween 独占，
+	## 否则「被水推」和「自己走」每帧互相抵消，落点会偏
+	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsVortexPull)
+	_vortex_pull_tween = create_tween()
+	_vortex_pull_tween.tween_method(_vortex_pull_step.bind(from_pos, target),
+		0.0, 1.0, dist / speed)
+	_vortex_pull_tween.finished.connect(_on_vortex_pull_finished)
+
+## 牵引插值：位置用**绝对写入**，把 MoveComponent 的增量位移彻底盖掉
+func _vortex_pull_step(k: float, from_pos: Vector2, target: Vector2) -> void:
+	## 途中被打死就别再拖尸体了（不在这里 kill Tween —— 在回调里销毁自己容易踩空）
+	if is_instance_valid(hp_component) and hp_component.is_death:
+		return
+	global_position = from_pos.lerp(target, k)
+
+func _on_vortex_pull_finished() -> void:
+	_vortex_pull_tween = null
+	## 0.4 秒冷却：留一点「在漩涡中心挣扎」的余量，不是硬钉在一点上
+	_vortex_pull_ready_at = Time.get_ticks_msec() + 400
+	if is_instance_valid(move_component):
+		move_component.update_move_factor(false, MoveComponent.E_MoveFactor.IsVortexPull)
+
+#endregion
