@@ -33,8 +33,8 @@ class_name LotusVortex
 @export var birth_time: float = 0.14
 
 ## 自转一整圈需要多少秒（正数 = 顺时针，负数 = 逆时针）。0 = 不转
-## 当前 -1.0 = 逆时针、每秒 360°（一圈 1 秒）
-@export var spin_period: float = -1.0
+## 当前 -2.0 = 逆时针、每秒 180°（一圈 2 秒）
+@export var spin_period: float = -2.0
 
 @export_group("浪花涟漪")
 ## 第二层（涟漪）的起始透明度。主漩涡不透明地盖在它上面，平时看不出两层
@@ -42,8 +42,8 @@ class_name LotusVortex
 ## 每一波扩张结束时的透明度（从 ripple_alpha 线性降到这个值）
 ## 0 = 扩张走完就淡干净（默认）。填 0.5 这类中间值时会由收尾段接着收到 0
 @export var ripple_alpha_end: float = 0.0
-## 每一波从基准尺寸放大到多少倍（1.3 = 涨到 130%）
-@export var ripple_scale_mul: float = 1.3
+## 每一波从基准尺寸放大到多少倍（1.2 = 涨到 120%）
+@export var ripple_scale_mul: float = 1.2
 ## 单波扩张持续多久（秒）。⚠️ 必须小于 ripple_interval，否则两波会叠在一起
 @export var ripple_duration: float = 0.7
 ## 相邻两波的间隔（秒）
