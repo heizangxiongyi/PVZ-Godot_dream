@@ -30,8 +30,10 @@ func _bomb_all_enemy() -> void:
 					zombies.append(zombie)
 
 	for zombie in zombies:
-		## 和豌豆一样按「二类防具 → 一类防具 → 本体」的顺序结算
-		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Water)
+		## 穿透模式：和忧郁菇打铁网门一样，二类防具（铁门/报纸/梯子）与本体各吃一份，
+		## 飘字由 component_hp_zombie 去重后只飘一份，伤害统计记两份。
+		## 🔴 不要改回 Norm —— Norm 会先归零攻击力，防具没碎就一点本体伤害都进不去。
+		zombie.be_attacked_bullet(bomb_value, Global.AttackMode.Penetration, true, true, Global.E_DamageElement.Water)
 		## 被这一下打死的就别再挂湿身了
 		if is_instance_valid(zombie) and not zombie.is_death:
 			zombie.be_wet(wet_time)

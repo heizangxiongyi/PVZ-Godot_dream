@@ -204,7 +204,9 @@ func _hit_zombies_in_cell() -> void:
 		## 和豌豆一样的结算路径，不走 be_bomb（那条会变成灰烬）
 		## 伤害归抛出水球的那株植物（玉露）
 		var prev_source := Global.push_damage_source(damage_source)
-		zombie.be_attacked_bullet(damage, Global.AttackMode.Norm, true, true, Global.E_DamageElement.Water)
+		## 与主爆炸同一口径：穿透模式，二类防具（铁门/报纸/梯子）和本体各吃一份，
+		## 飘字去重只飘一份、统计记两份（见 component_hp_zombie.Hp_loss）。
+		zombie.be_attacked_bullet(damage, Global.AttackMode.Penetration, true, true, Global.E_DamageElement.Water)
 		Global.pop_damage_source(prev_source)
 		if is_instance_valid(zombie) and not zombie.is_death:
 			zombie.be_wet(wet_time)
