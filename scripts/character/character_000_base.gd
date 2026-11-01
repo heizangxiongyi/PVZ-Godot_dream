@@ -20,6 +20,7 @@ enum E_TimerType{
 	Burn,			## 火焰灼烧
 	FreezeReaction,	## 水冰冻结反应
 	Paralyze,		## 电豌豆麻痹
+	VortexSlow,		## 漩涡减速领域（藕花仙子大招）
 }
 ## 减速相关计时器(第一次使用时创建)
 var all_timer:Dictionary[E_TimerType, Timer] = {
@@ -30,6 +31,7 @@ var all_timer:Dictionary[E_TimerType, Timer] = {
 	E_TimerType.Burn:null,
 	E_TimerType.FreezeReaction:null,
 	E_TimerType.Paralyze:null,
+	E_TimerType.VortexSlow:null,
 }
 #endregion
 
@@ -72,7 +74,11 @@ enum E_Influence_Speed_Factor{
 	EatGarlic,		## 啃食大蒜后短时间停止
 	OutBattlefield,	## 宽屏战场外僵尸移动加速
 	ParalyzeSpeed,	## 电豌豆麻痹
+	VortexSlow,		## 漩涡减速领域（藕花仙子大招）
 }
+## 漩涡减速的倍率：**只和寒冰豌豆对数值**（0.5 = 速度减半），
+## 但不带任何冰系副作用 —— 不变蓝、不清火、不触发水冰冻结反应
+const VORTEX_SLOW_FACTOR := 0.5
 ## 是否被魅惑
 var is_hypno:bool = false
 ## 冰冻结束后减速时间（每次被冰冻时赋值）
@@ -285,6 +291,47 @@ func be_flattened():
 
 
 #region 速度修改相关
+## 漩涡减速领域（藕花仙子大招的水漩涡）
+##
+## 和 `be_ice_decelerate()` 的区别 —— 这里**只有速度因子**：
+##   不变冰蓝色、不清灼烧、不 `_try_freeze_reaction()`、不碰湿身。
+##   漩涡是水不是冰，挂上冰色或触发水冰冻结都会让玩家以为这是冰系。
+##
+## 它是**物理领域**：减速跟着漩涡走，僵尸走出矩形、或漩涡消失，减速立刻结束。
+## 所以这里用「来源登记」而不是长时间计时器 —— 每只漩涡每帧登记一次自己，
+## 离开/销毁时 `clear_vortex_slow()` 把登记摘掉，登记表空了立刻还原速度。
+## 两个漩涡重叠时，先出的那个摘掉自己不会误清另一个（引用还在）。
+##
+## [source] 造成减速的漩涡节点；[time] 兜底时长（只在漩涡被异常移除时生效）
+var _vortex_slow_sources: Dictionary = {}
+
+func be_vortex_slow(source: Object, time: float = 0.5) -> void:
+	_vortex_slow_sources[source] = true
+	if not is_instance_valid(all_timer[E_TimerType.VortexSlow]):
+		all_timer[E_TimerType.VortexSlow] = GlobalUtils.create_new_timer_once(self, _on_vortex_slow_timer_timeout)
+	if all_timer[E_TimerType.VortexSlow].time_left < time:
+		all_timer[E_TimerType.VortexSlow].start(time)
+		## 已经在减速就别重复发信号（领域每帧都会调到这里）
+		if not is_equal_approx(influence_speed_factors.get(E_Influence_Speed_Factor.VortexSlow, 1.0), VORTEX_SLOW_FACTOR):
+			update_speed_factor(VORTEX_SLOW_FACTOR, E_Influence_Speed_Factor.VortexSlow)
+
+## 某只漩涡不再影响我了（走出矩形 / 漩涡销毁）。还有别的漩涡登记着就继续慢着
+func clear_vortex_slow(source: Object) -> void:
+	_vortex_slow_sources.erase(source)
+	if _vortex_slow_sources.is_empty():
+		_on_vortex_slow_timer_timeout()
+
+## 兜底计时器到期：把已经销毁的漩涡从登记表里剔除，剩下的还在罩着就继续慢
+func _on_vortex_slow_timer_timeout() -> void:
+	for s in _vortex_slow_sources.keys():
+		if not is_instance_valid(s):
+			_vortex_slow_sources.erase(s)
+	if not _vortex_slow_sources.is_empty():
+		return
+	if is_instance_valid(all_timer[E_TimerType.VortexSlow]):
+		all_timer[E_TimerType.VortexSlow].stop()
+	update_speed_factor(1.0, E_Influence_Speed_Factor.VortexSlow)
+
 ## 被冰冻减速
 func be_ice_decelerate(time:float, from_pea := false):
 	_remove_burn_status()

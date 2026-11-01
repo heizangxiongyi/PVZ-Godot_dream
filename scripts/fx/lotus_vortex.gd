@@ -78,12 +78,23 @@ class_name LotusVortex
 ## 每次判定顺带把水挂上多少秒（由子弹的 `wet_time` 写入）
 @export var tick_wet_time: float = 8.0
 
+@export_group("减速领域")
+## 实时减速：同一个矩形内**每帧**刷新，开框时就在里面的、后来走进来的都吃。
+## 只借寒冰豌豆的**倍率**（0.5 倍），漩涡本身不带冰系副作用。
+## 这是物理领域：走出矩形、或漩涡消失，减速立刻结束。
+@export var slow_enabled: bool = true
+## 兜底时长（秒）。正常出圈 / 漩涡销毁都会立刻还原速度，
+## 这个只在漩涡被异常移除（没走 `_exit_tree`）时防僵尸永久减速。
+@export var slow_time: float = 0.5
+
 ## 伤害来源（统计面板归因到哪株植物），由子弹写入
 var tick_damage_source: StringName = &""
 ## 可命中的僵尸状态位（1=正常、2=跳跃…），由子弹的 can_attack_zombie_status 写入
 var tick_attack_mask: int = 1
 ## 已经结算到第几次判定（0 = 一次都还没打）
 var _tick_index: int = 0
+## 上一帧被本漩涡减速的僵尸（僵尸 → true），用来判断谁走出了矩形
+var _slowed: Dictionary = {}
 
 @onready var sprite: Sprite2D = $Vortex
 ## 涟漪层：同贴图、同尺寸、同转速，树序在 Vortex 之前 → 渲染在它下面
@@ -239,6 +250,8 @@ func _process(delta: float) -> void:
 	## 先结算伤害判定再判死亡：最后一刻（4.15s）虽然离销毁还早，
 	## 但这个顺序不能反 —— 以后把判定加长到 5.0s 时，反过来就会被那一帧吞掉
 	_run_damage_ticks(_elapsed)
+	## 减速放在伤害之后：这一帧刚被打死的僵尸不用再减速
+	_apply_slow_field()
 	if not _refresh(_elapsed):
 		queue_free()
 
@@ -271,20 +284,76 @@ func _apply_tick_damage() -> void:
 	var half: Vector2 = tick_area_size * 0.5
 	var prev_source: StringName = Global.push_damage_source(tick_damage_source)
 	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
-		if not is_instance_valid(z):
-			continue
-		if not is_instance_valid(z.hp_component) or z.hp_component.is_death:
-			continue
-		if tick_attack_mask != 0 and (z.curr_be_attack_status & tick_attack_mask) == 0:
-			continue
-		if absf(z.global_position.x - center.x) > half.x:
-			continue
-		if absf(z.global_position.y - center.y) > half.y:
+		if not _can_affect(z) or not _in_tick_area(z, center, half):
 			continue
 		z.be_attacked_bullet(tick_damage, Global.AttackMode.Penetration, true, true,
 			Global.E_DamageElement.Water)
 		z.be_wet(tick_wet_time)
 	Global.pop_damage_source(prev_source)
+
+
+## 减速领域：每帧把矩形内的僵尸按「寒冰豌豆的倍率」压一半速度。
+## 这是**物理领域** —— 每一帧重建名单，走出矩形的当场解速；漩涡销毁时全部解速。
+## 不写 `_hit_round`、不挂水、不变色 —— 只动速度因子。
+func _apply_slow_field() -> void:
+	if not slow_enabled:
+		## 运行中把开关关掉：立刻把已经登记的减速摘干净
+		_clear_all_slow()
+		return
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		## 战场没了（关卡结束/切场景）：把登记摘干净，别让僵尸带着减速进下一关
+		_clear_all_slow()
+		return
+	var center: Vector2 = global_position
+	var half: Vector2 = tick_area_size * 0.5
+	var still: Dictionary = {}
+	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
+		if not _can_affect(z) or not _in_tick_area(z, center, half):
+			continue
+		still[z] = true
+		z.be_vortex_slow(self, slow_time)
+	## 这一帧不在圈里的（走出去了 / 死了 / 被移出战场）立刻解速
+	for z in _slowed:
+		if still.has(z):
+			continue
+		if is_instance_valid(z):
+			z.clear_vortex_slow(self)
+	## 用本帧名单替换，顺手把已销毁的僵尸从登记表里清掉
+	_slowed = still
+
+
+## 把本漩涡登记过的减速全部摘掉
+func _clear_all_slow() -> void:
+	for z in _slowed:
+		if is_instance_valid(z):
+			z.clear_vortex_slow(self)
+	_slowed.clear()
+
+
+## 漩涡消失（打满 5 秒淡出 / 切场景）→ 立刻解掉所有减速
+func _exit_tree() -> void:
+	_clear_all_slow()
+
+
+## 这一只能不能被漩涡影响：活着 + 状态位匹配（空中/地下/载具等按 mask 排除）
+func _can_affect(z: Zombie000Base) -> bool:
+	if not is_instance_valid(z) or not is_instance_valid(z.hp_component):
+		return false
+	if z.hp_component.is_death:
+		return false
+	if tick_attack_mask != 0 and (z.curr_be_attack_status & tick_attack_mask) == 0:
+		return false
+	return true
+
+
+## 脚底点是否落在矩形内（不算行号、不碰受击框 —— 与命中瞬间那次挂水同口径）
+func _in_tick_area(z: Zombie000Base, center: Vector2, half: Vector2) -> bool:
+	if absf(z.global_position.x - center.x) > half.x:
+		return false
+	if absf(z.global_position.y - center.y) > half.y:
+		return false
+	return true
 
 
 ## 按经过时间刷新缩放 / 透明度 / 自转。返回 false 表示已经该销毁了
