@@ -63,11 +63,14 @@ class_name LotusVortex
 
 @export_group("大招持续伤害")
 ## 每次判定的伤害（水系）。
-## 6 次 × 80 = 480，是对「站在漩涡里没被直击的僵尸」的补偿性打击。
+## 5 次 × 80 = 400，是对「站在漩涡里没被直击的僵尸」的补偿性打击。
 @export var tick_damage: int = 80
-## 一共判定几次。6 → 第 0 / 1 / 2 / 3 / 4 / 5 秒各一次
-@export var tick_count: int = 6
-## 相邻两次判定的间隔（秒）
+## 一共判定几次。5 → 和 5 波涟漪脉冲一一对应
+@export var tick_count: int = 5
+## 第一次判定在生成后多久（秒）。
+## 0.15 = 入场（0.14）刚结束那一帧，**刻意和第一波涟漪的 0.15s 对齐**
+@export var tick_first_delay: float = 0.15
+## 相邻两次判定的间隔（秒）。和 `ripple_interval` 同值，所以每次判定都踩着涟漪起跳
 @export var tick_interval: float = 1.0
 ## 判定矩形（正方形/矩形都行，**中心 = 本节点位置 = 僵尸脚底那个点**）。
 ## 由子弹的 `wet_area_size` 写入，保证和命中瞬间那次挂水同口径
@@ -79,7 +82,7 @@ class_name LotusVortex
 var tick_damage_source: StringName = &""
 ## 可命中的僵尸状态位（1=正常、2=跳跃…），由子弹的 can_attack_zombie_status 写入
 var tick_attack_mask: int = 1
-## 已经结算到第几次刻度（0 = 还没结算第 0 秒那一次）
+## 已经结算到第几次判定（0 = 一次都还没打）
 var _tick_index: int = 0
 
 @onready var sprite: Sprite2D = $Vortex
@@ -233,21 +236,21 @@ func _build_ripple_tween() -> void:
 func _process(delta: float) -> void:
 	_elapsed += delta
 	_update_card_slot_mask()
-	## 先结算伤害刻度再判死亡：第 6 次（t = 5.0s）正好落在销毁那一帧，
-	## 顺序反过来就会被吞掉最后一下
+	## 先结算伤害判定再判死亡：最后一刻（4.15s）虽然离销毁还早，
+	## 但这个顺序不能反 —— 以后把判定加长到 5.0s 时，反过来就会被那一帧吞掉
 	_run_damage_ticks(_elapsed)
 	if not _refresh(_elapsed):
 		queue_free()
 
 
-## 到点就打：把「第 0/1/…/5 秒」这些刻度一次性补齐
+## 到点就打：把「0.15 / 1.15 / 2.15 / 3.15 / 4.15 秒」这几拍一次性补齐
 ##
-## 用 while 而不是等值判断：万一某帧卡顿让 t 直接跨过刻度（比如 4.98 → 5.06），
-## 等值判断会漏掉那一次；while 会把跨过去的刻度全部补上，绝不会少打。
+## 用 while 而不是等值判断：万一某帧卡顿让 t 直接跨过判定点（比如 2.13 → 2.18），
+## 等值判断会漏掉那一次；while 会把跨过去的判定全部补上，绝不会少打。
 func _run_damage_ticks(t: float) -> void:
 	if tick_count <= 0:
 		return
-	while _tick_index < tick_count and t >= float(_tick_index) * tick_interval:
+	while _tick_index < tick_count and t >= tick_first_delay + float(_tick_index) * tick_interval:
 		_tick_index += 1
 		_apply_tick_damage()
 

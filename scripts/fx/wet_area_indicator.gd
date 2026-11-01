@@ -40,7 +40,11 @@ func _ready() -> void:
 	z_as_relative = false
 	z_index = 3999
 	if auto_free_time > 0.0:
-		var t: SceneTreeTimer = get_tree().create_timer(auto_free_time)
+		## 🔴 第二个参数 process_always **必须传 false**（默认是 true）。
+		##    true = 暂停照走 → 按空格后 5.3 秒一到框就没了，
+		##    而漩涡的 _process 被暂停停住、画面里还在，于是「框比漩涡先消失」。
+		##    false = 跟着 SceneTree.paused 一起停，暂停多久框就等多久，始终和漩涡同步。
+		var t: SceneTreeTimer = get_tree().create_timer(auto_free_time, false)
 		t.timeout.connect(queue_free)
 	queue_redraw()
 
