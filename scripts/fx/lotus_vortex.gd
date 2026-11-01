@@ -103,6 +103,13 @@ class_name LotusVortex
 var tick_damage_source: StringName = &""
 ## 可命中的僵尸状态位（1=正常、2=跳跃…），由子弹的 can_attack_zombie_status 写入
 var tick_attack_mask: int = 1
+## 几何中心所在的行（= 生成时被大招球打中那只僵尸的 lane），由子弹写入。
+##
+## 🔴 牵引一旦开始，被拖动的僵尸就**改判成这一行**，不再算原来那一行。
+##    不改的话：它视觉上挤在第 3 行、`lane` 还写着第 2 行 →
+##    第 3 行的射手看不见它，水球却能借这个旧行号一路弹到第 1 行。
+## ⚠️ -1 = 不改行（只有绕过 `_spawn_ultimate_vortex` 手动 new 出来的漩涡才会这样）
+var pull_center_lane: int = -1
 ## 已经结算到第几次判定（0 = 一次都还没打）
 var _tick_index: int = 0
 ## 上一帧被本漩涡减速的僵尸（僵尸 → true），用来判断谁走出了矩形
@@ -331,8 +338,10 @@ func _apply_vortex_field() -> void:
 			##    本漩涡只负责「起个头」，之后哪怕漩涡在中途消失，僵尸也会把剩下的路走到中心。
 			##    否则半路漩涡一没，僵尸就停在两行之间（y 只走了一半），lane 却还是原行 ——
 			##    射手/投手按行找不到它，直接卡死。
+			## 最后一个参数是「卷到位算哪一行」：位置一动，行号就得跟着改，
+			## 否则会出「水球隔行乱跳」和「植物无视僵尸」两个 bug（详见 Zombie000Base._vortex_set_lane）。
 			z.be_vortex_pulled(center, pull_speed, pull_stop_distance,
-				pull_swirl_turns, _pull_swirl_dir())
+				pull_swirl_turns, _pull_swirl_dir(), pull_center_lane)
 	if slow_enabled:
 		## 这一帧不在圈里的（走出去了 / 死了 / 被移出战场）立刻解速
 		for z in _slowed:

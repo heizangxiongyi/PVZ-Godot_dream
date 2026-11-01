@@ -675,8 +675,9 @@ func is_vortex_pulling() -> bool:
 ## [stop_distance] 离目标多近就不启动（防止在中心微抖时反复起 Tween）
 ## [swirl_turns] 绕中心转几圈再沉进去。0 = 直线（旧行为）
 ## [swirl_dir] +1 = 顺时针，-1 = 逆时针，由漩涡的 `spin_period` 推出来
+## [target_lane] 卷到位之后算哪一行（= 漩涡几何中心所在行）。-1 = 不改行
 func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
-		swirl_turns: float = 0.0, swirl_dir: float = -1.0) -> void:
+		swirl_turns: float = 0.0, swirl_dir: float = -1.0, target_lane: int = -1) -> void:
 	if speed <= 0.0 or is_vortex_pulling():
 		return
 	if Time.get_ticks_msec() < _vortex_pull_ready_at:
@@ -688,6 +689,8 @@ func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 	var r0: float = to_center.length()
 	if r0 <= stop_distance:
 		return
+	## 先改身份再开始挪：位置一动，行号就必须跟着走（详见 _vortex_set_lane）
+	_vortex_set_lane(target_lane)
 	_pull_target = target
 	_pull_radius = r0
 	_pull_theta = to_center.angle()
@@ -698,6 +701,35 @@ func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 	_vortex_pull_tween = create_tween()
 	_vortex_pull_tween.tween_method(_vortex_pull_step, 0.0, 1.0, r0 / speed)
 	_vortex_pull_tween.finished.connect(_on_vortex_pull_finished)
+
+
+## 牵引把它拖到别的行时，把**身份**一起改过去（视觉位置不动）
+##
+## 🔴 只挪位置、不改 lane，会出两种怪事（都实测踩到过）：
+##    · **水球弹射隔行乱跳**：`_find_target()` 按 `abs(lane - anchor) <= bounce_lane_range`
+##      选目标。僵尸视觉上挤在第 3 行，lane 却还写着第 2 行 —— 球打完它就把自己搬到
+##      "第 2 行"，下一跳自然够得着第 1 行，看起来就是「借它的头顶蹦过去」。
+##    · **植物无视僵尸**：射手/投手的检测组件要求 `owner.lane == enemy.lane`，
+##      第 3 行的莲藕永远看不见这只"第 2 行"的僵尸。
+##
+## 父节点（行容器 ZombieRow）也要一起搬：行容器的 `z_index = row*50+30`，
+## 僵尸靠父节点排序，不搬就在新行里按旧行的层级插队。吃大蒜换行走的就是同一套。
+##
+## ⚠️ 跨水深/陆地边界（`curr_zombie_row_type` 不同）时行为未验证 ——
+##    当前大招落点附近一般是同类型行，暂不处理。
+func _vortex_set_lane(new_lane: int) -> void:
+	if new_lane < 0 or new_lane == lane:
+		return
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return
+	var rows: Array[ZombieRow] = game.zombie_manager.all_zombie_rows
+	if new_lane >= rows.size():
+		return
+	lane = new_lane
+	## manager 监听这个信号，把僵尸从 `all_zombies_2d[旧行]` 搬到 `[新行]`
+	signal_lane_update.emit()
+	reparent(rows[new_lane])
 
 ## 牵引插值：位置用**绝对写入**，把 MoveComponent 的增量位移彻底盖掉
 func _vortex_pull_step(k: float) -> void:

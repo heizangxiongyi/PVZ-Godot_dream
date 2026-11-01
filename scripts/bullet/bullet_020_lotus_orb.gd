@@ -630,6 +630,9 @@ func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	fx.tick_damage_source = damage_source
 	fx.tick_attack_mask = can_attack_zombie_status
 	fx.tick_area_size = wet_area_size
+	## 几何中心落在哪一行：被吸过来的僵尸全部改判成这一行，
+	## 不然它们会带着各自的老行号到处跑（水球隔行乱跳 / 射手看不见它）
+	fx.pull_center_lane = enemy.lane
 	parent.add_child(fx)
 	## 绝对 z：容器（Global.main_game.bullets）本身若带层级，相对值会算歪
 	fx.z_as_relative = false
