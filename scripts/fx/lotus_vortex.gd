@@ -72,9 +72,15 @@ class_name LotusVortex
 @export var tick_first_delay: float = 0.15
 ## 相邻两次判定的间隔（秒）。和 `ripple_interval` 同值，所以每次判定都踩着涟漪起跳
 @export var tick_interval: float = 1.0
-## 判定矩形（正方形/矩形都行，**中心 = 本节点位置 = 僵尸脚底那个点**）。
-## 由子弹的 `wet_area_size` 写入，保证和命中瞬间那次挂水同口径
-@export var tick_area_size: Vector2 = Vector2(228.0, 285.0)
+## 判定矩形（中心 = 本节点位置 + `tick_area_offset`）。
+## 由子弹的 `wet_area_size` 写入，保证和命中瞬间那次挂水、以及调试框同口径。
+## 294 × 287 = 3 格宽 + 左右各 33、3 行高 —— **这一套就是真实判定范围**，
+## 早期这里写的是 228×285，而调试框靠纯画面偏移看起来更大，导致「进了框不被拉」。
+@export var tick_area_size: Vector2 = Vector2(294.0, 287.0)
+## 判定矩形中心相对本节点（= 僵尸脚底）的偏移。屏幕 y 向下，-38 = 上移 38px。
+## 跟着漩涡贴图走：贴图自己 `sprite_offset` 上移 35px，判定中心对齐到视觉圆心，
+## 否则「框/判定」看着比漩涡低半截。由子弹的 `wet_area_offset` 写入。
+@export var tick_area_offset: Vector2 = Vector2(0.0, -38.0)
 ## 每次判定顺带把水挂上多少秒（由子弹的 `wet_time` 写入）
 @export var tick_wet_time: float = 8.0
 
@@ -299,7 +305,7 @@ func _apply_tick_damage() -> void:
 	var game: MainGameManager = Global.main_game
 	if not is_instance_valid(game) or game.zombie_manager == null:
 		return
-	var center: Vector2 = global_position
+	var center: Vector2 = global_position + tick_area_offset
 	var half: Vector2 = tick_area_size * 0.5
 	var prev_source: StringName = Global.push_damage_source(tick_damage_source)
 	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
@@ -324,7 +330,7 @@ func _apply_vortex_field() -> void:
 	if not slow_enabled and pull_speed <= 0.0:
 		_clear_all_slow()
 		return
-	var center: Vector2 = global_position
+	var center: Vector2 = global_position + tick_area_offset
 	var half: Vector2 = tick_area_size * 0.5
 	var still: Dictionary = {}
 	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
@@ -340,7 +346,11 @@ func _apply_vortex_field() -> void:
 			##    射手/投手按行找不到它，直接卡死。
 			## 最后一个参数是「卷到位算哪一行」：位置一动，行号就得跟着改，
 			## 否则会出「水球隔行乱跳」和「植物无视僵尸」两个 bug（详见 Zombie000Base._vortex_set_lane）。
-			z.be_vortex_pulled(center, pull_speed, pull_stop_distance,
+			##
+			## ⚠️ 终点仍用 `global_position`（脚底），**不是判定中心 `center`**：
+			##    判定框为了对齐漩涡贴图上移了 38px，但「僵尸沉到哪个点」是另一件事，
+			##    换成 center 会让它整体再往上飘 38px、换行观感跟着变。本次只扩范围，不动落点。
+			z.be_vortex_pulled(global_position, pull_speed, pull_stop_distance,
 				pull_swirl_turns, _pull_swirl_dir(), pull_center_lane)
 	if slow_enabled:
 		## 这一帧不在圈里的（走出去了 / 死了 / 被移出战场）立刻解速
@@ -391,6 +401,7 @@ func _can_affect(z: Zombie000Base) -> bool:
 
 
 ## 脚底点是否落在矩形内（不算行号、不碰受击框 —— 与命中瞬间那次挂水同口径）
+## ⚠️ `center` 是**判定框中心**（= 本节点位置 + `tick_area_offset`），不是本节点位置
 func _in_tick_area(z: Zombie000Base, center: Vector2, half: Vector2) -> bool:
 	if absf(z.global_position.x - center.x) > half.x:
 		return false

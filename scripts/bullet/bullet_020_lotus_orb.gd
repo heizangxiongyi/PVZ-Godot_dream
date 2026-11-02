@@ -51,11 +51,17 @@ class_name Bullet020LotusOrb
 @export_range(0.0, 200.0, 5.0) var spatter_range_x: float = 35.0
 
 @export_group("大招挂水")
-## 大招（佛光水球）命中后，以**落点为中心**的一个矩形，框内的僵尸全部挂水。
-## 默认 3 格 × 3 行：格子 76×95（scenes/ui/plant_cell.tscn）→ 228×285。
+## 大招（佛光水球）命中后，以**落点 + wet_area_offset** 为中心的一个矩形，
+## 框内的僵尸全部挂水。这一套数据同时决定：落地挂水、漩涡跳伤、减速、牵引。
+##
+## 294 × 287 = 早期「3 格 × 3 行」228×285，再按手感左右各放宽 33。
 ## 故意不按格子对齐：水球砸在僵尸身上，落点可能贴着格边，
 ## 用它自己的位置当中心，框住谁就是谁，观感和脚下那圈漩涡一致。
-@export var wet_area_size: Vector2 = Vector2(228.0, 285.0)
+@export var wet_area_size: Vector2 = Vector2(294.0, 287.0)
+## 矩形中心相对落点（僵尸脚底）的偏移，屏幕 y 向下。默认 -38 = 整体上移 38px：
+## 脚下那圈漩涡贴图自己比脚底高 35px，判定中心跟着它走，
+## 否则「框的上半截」看起来盖住了僵尸，实际还没进判定。
+@export var wet_area_offset: Vector2 = Vector2(0.0, -38.0)
 ## 调试用：把上面那个矩形用蓝色线框画出来。定稿后关掉即可，判定逻辑不受影响。
 @export var show_wet_area_debug: bool = true
 
@@ -645,6 +651,7 @@ func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	fx.tick_damage_source = damage_source
 	fx.tick_attack_mask = can_attack_zombie_status
 	fx.tick_area_size = wet_area_size
+	fx.tick_area_offset = wet_area_offset
 	## 几何中心落在哪一行：被吸过来的僵尸全部改判成这一行，
 	## 不然它们会带着各自的老行号到处跑（水球隔行乱跳 / 射手看不见它）
 	fx.pull_center_lane = enemy.lane
@@ -656,7 +663,7 @@ func _spawn_ultimate_vortex(enemy: Character000Base) -> void:
 	fx.global_position = enemy.global_position
 
 
-## 大招专属：以落点为**中心**画一个 `wet_area_size` 的矩形，框住的僵尸全部挂水
+## 大招专属：以落点 + `wet_area_offset` 为**中心**画一个 `wet_area_size` 的矩形，框住的僵尸全部挂水
 ##
 ## 判定点用**僵尸节点原点**（= 脚底那个点），所以简单比 x / y 就够，
 ## 不需要算行号，也不会因为僵尸身高、受击框偏移而偏。
@@ -671,7 +678,7 @@ func _wet_around(enemy: Character000Base) -> void:
 	var game: MainGameManager = Global.main_game
 	if not is_instance_valid(game) or game.zombie_manager == null:
 		return
-	var center: Vector2 = enemy.global_position
+	var center: Vector2 = enemy.global_position + wet_area_offset
 	var half: Vector2 = wet_area_size * 0.5
 	if show_wet_area_debug:
 		_spawn_wet_area_debug(center)

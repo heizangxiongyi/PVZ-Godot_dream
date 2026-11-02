@@ -1,33 +1,32 @@
 extends Node2D
 class_name WetAreaIndicator
 
-## 大招挂水范围的**调试用**矩形框（只画线，不参与任何判定）
+## 大招挂水/漩涡范围的矩形框：**判定的可视化，框到哪判定就到哪**
 ##
-## 挂水判定本身写在 `bullet_020_lotus_orb.gd::_wet_3x3()` 里，用的是
-## 「僵尸节点原点（= 脚底）是否落在以落点为中心的矩形内」。
-## 这个节点只负责把那个矩形画出来，方便肉眼核对覆盖到哪几只。
+## 判定本身分别写在 `bullet_020_lotus_orb.gd::_wet_around()`（落地挂水）和
+## `lotus_vortex.gd::_in_tick_area()`（跳伤 / 减速 / 牵引），三处共用
+## `wet_area_size` + `wet_area_offset` 这一套数据，本节点只负责把那个 rect 画出来。
 ##
-## 关掉：把 `bullet_020_lotus_orb.gd` 的 `show_wet_area_debug` 置 false 即可，
-## 判定逻辑一行都不受影响。
+## 🔴 2026-11-02 之前这里有一组 `display_offset / edge_shift_up / edge_expand_x`
+##    纯画面偏移 —— 当时为了让框「对齐动画」反复调过三次，判定却一直是 228×285 没动，
+##    于是框看起来比真实范围大一圈，玩家走进框里不会被拉。现在那三个参数**已删除**，
+##    框只画 `area_size`，判定也只认 `area_size`，两边不可能再对不上。
+##
+## 关掉：把 `bullet_020_lotus_orb.gd` 的 `show_wet_area_debug` 置 false 即可。
 
-## 矩形尺寸（px）。默认 = 3 格 × 3 行：格子 76×95（scenes/ui/plant_cell.tscn）
-@export var area_size: Vector2 = Vector2(228.0, 285.0)
+## 矩形尺寸（px）。**这就是真实判定范围本身**，不是"画个框参考一下"：
+## 落点挂水、漩涡每次跳伤、减速、牵引，用的都是同一个 rect。
+##
+## 294 × 287 的来源：最早是「3 格 × 3 行」= 228 × 285（格子 76×95），
+## 后来按手感左右各放宽 33px → 294 宽。
+## ⚠️ 这里**只有尺寸和位置两样东西**，故意不留任何"只挪画面"的微调参数 ——
+##    以前那组 display_offset / edge_shift_up / edge_expand_x 就是靠"只挪画面"
+##    把框画得比判定大一圈，害得玩家走进框不被拉。想挪框请改子弹的 `wet_area_offset`。
+@export var area_size: Vector2 = Vector2(294.0, 287.0)
 
 ## 线色。默认是亮蓝，透一点免得盖住僵尸
 @export var line_color: Color = Color(0.25, 0.68, 1.0, 0.9)
 @export var line_width: float = 2.0
-
-## 画面偏移（px，负 = 上）。**只挪这条线，挂水判定仍然以落点（僵尸脚底）为中心**，
-## 所以框和真实覆盖范围会差这 30px —— 调参时按「框的位置 - 30」去理解。
-@export var display_offset: Vector2 = Vector2(0.0, -30.0)
-
-## 上下两条边各自再往上挪多少 px（正数 = 上移）。
-## (上边, 下边) —— 微调框时常只需要动一条边，所以拆成两个数。
-## ⚠️ 同样**只影响画面**，不参与挂水判定。
-@export var edge_shift_up: Vector2 = Vector2(9.0, 7.0)
-
-## 左右两条边各往外扩多少 px（正数 = 往外）。同理只影响画面。
-@export var edge_expand_x: float = 33.0
 
 ## 多少秒后自动消失。0 = 一直留着（会越堆越多，只适合单发调试）
 ## 5.3 = 大招漩涡的完整时长（birth 0.14 + life 4.51 + fade 0.35 = 5.0）再留 0.3 余量，
@@ -51,14 +50,4 @@ func _ready() -> void:
 
 func _draw() -> void:
 	var half: Vector2 = area_size * 0.5
-	## 上下边各自独立偏移，所以矩形不再是对称的 Rect2(-half, area_size)
-	var top_y: float = -half.y + display_offset.y - edge_shift_up.x
-	var bottom_y: float = half.y + display_offset.y - edge_shift_up.y
-	## 左右各往外扩 edge_expand_x
-	var left_x: float = -half.x + display_offset.x - edge_expand_x
-	var width: float = area_size.x + edge_expand_x * 2.0
-	var rect := Rect2(
-		Vector2(left_x, top_y),
-		Vector2(width, bottom_y - top_y)
-	)
-	draw_rect(rect, line_color, false, line_width)
+	draw_rect(Rect2(-half, area_size), line_color, false, line_width)
