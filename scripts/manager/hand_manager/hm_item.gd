@@ -108,8 +108,8 @@ func item_process() -> void:
 	if is_instance_valid(curr_plant_cell):
 		curr_shovel_look_plant_num = curr_plant_cell.get_curr_plant_num()
 		if curr_shovel_look_plant_num >= 1:
-			## 里面的植物不能被单独操作时，改作用在罩着它的南瓜壳上（见 _resolve_cell_target）
-			target = _resolve_cell_target(curr_plant_cell, curr_plant_cell.return_plant_be_shovel_look())
+			## 猫尾草要让位给南瓜；三叶草不让（铲子按鼠标层自由选，见 _resolve_cell_target）
+			target = _resolve_cell_target(curr_plant_cell, curr_plant_cell.return_plant_be_shovel_look(), false)
 	else:
 		curr_shovel_look_plant_num = 0
 	## 悬空引用先清掉：拿它去 == / != 比较会打到已释放的对象
@@ -132,7 +132,8 @@ func mouse_enter(plant_cell:PlantCell):
 			curr_shovel_look_plant_num = plant_cell.get_curr_plant_num()
 			if curr_shovel_look_plant_num >= 1:
 				plant_be_shovel_look = plant_cell.return_plant_be_shovel_look()
-				plant_be_shovel_look = _resolve_cell_target(plant_cell, plant_be_shovel_look)
+				## 铲子不让位给南瓜：三叶草要能单独铲（见 _resolve_cell_target）
+				plant_be_shovel_look = _resolve_cell_target(plant_cell, plant_be_shovel_look, false)
 				## 大招期间不高亮、不能铲除（三叶草可以铲，见 plant_028_blover.be_shovel_kill）
 				if not is_instance_valid(plant_be_shovel_look) or plant_be_shovel_look.is_in_ultimate():
 					plant_be_shovel_look = null
@@ -190,19 +191,19 @@ func _is_plant_in_ultimate(plant:Plant000Base) -> bool:
 ##
 ## 南瓜（Shell 层）和里面的植物（Norm 层）是两个独立植物、没有父子关系，
 ## 正常情况下鼠标点哪一层就操作哪一层（上 1/3 Float、中 1/3 Norm、下 1/3 Shell）。
-## 但这两种植物不能单独操作，必须让位给罩着它的南瓜：
+## 但猫尾草不能单独操作，必须让位给罩着它的南瓜：
 ##   ① 猫尾草：种下就把脚下莲叶吃掉，南瓜其实已经悬空，
-##      先挪走猫尾草会让南瓜头孤零零飘在水面上 → 只能先拿南瓜；
-##   ② 三叶草：手套禁止搬动（它只在场上活 2 秒，协程一离树就崩，见 _is_blover_plant），
-##      但它不该挡住同格子的南瓜 —— 点它等于点南瓜，否则南瓜既拿不动也铲不掉。
-##      ⚠️ 铲子现在其实能铲三叶草了，但它只活 2 秒、且这里让位给南瓜的代价只是
-##      「三叶草+南瓜同格时先铲南瓜、再铲一次三叶草」，交互保持统一更不容易出错，
-##      所以铲子路径也照旧走这个让位（不再单独为铲子写一条分支）。
-func _resolve_cell_target(plant_cell: PlantCell, plant: Plant000Base) -> Plant000Base:
+##      先挪走猫尾草会让南瓜头孤零零飘在水面上 → 只能先拿南瓜（铲子/手套都一样）。
+##   ② 三叶草：只有**手套**需要让位（手套拿不动三叶草，不让位的话中间层一点就等于死锁，
+##      南瓜也拿不走）。**铲子不让位**（2026-11-02 22:10 用户定调）：铲子能铲三叶草，
+##      此时要像其他植物一样按鼠标层自由选——指中/上部铲三叶草，指下部铲南瓜。
+## [param blover_yield_to_pumpkin] 三叶草是否让位给南瓜（手套传 true，铲子传 false）
+func _resolve_cell_target(plant_cell: PlantCell, plant: Plant000Base, blover_yield_to_pumpkin: bool = true) -> Plant000Base:
 	if plant_cell == null or plant == null or not is_instance_valid(plant):
 		return plant
-	if not (_is_cattail_plant(plant) or _is_blover_plant(plant)):
-		return plant
+	if not _is_cattail_plant(plant):
+		if not (blover_yield_to_pumpkin and _is_blover_plant(plant)):
+			return plant
 	var shell: Plant000Base = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
 	if is_instance_valid(shell) and shell != plant:
 		return shell
@@ -229,8 +230,8 @@ func _is_cattail_plant(plant:Plant000Base) -> bool:
 ## `get_tree()` 就返回 null，协程恢复时直接崩（Invalid access ... 'process_frame' on null instance）。
 ## 与其在协程里到处兜底，不如从源头上让手套碰不到它。
 ## 铲子不同：铲是死亡消失，不用离树，所以安全（三叶草自己覆写了 be_shovel_kill 先解无敌）。
-## ⚠️ 但它**不该挡住同格子的南瓜**：那种情况下目标先被 _resolve_cell_target 换成南瓜，
-## 到这里已经是南瓜了，所以判断顺序必须先解析、再调本函数。
+## ⚠️ 手套这条路上它**不该挡住同格子的南瓜**：_resolve_cell_target(…, true) 会先把目标
+## 换成南瓜，所以判断顺序必须先解析、再调本函数。铲子侧不走这个让位（能自由选铲哪一株）。
 func _is_blover_plant(plant:Plant000Base) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return false
