@@ -633,6 +633,8 @@ func _init_wind_line_particles() -> void:
 ## 三叶草释放技能时触发风线+风环特效
 func _on_blover_wind_effect(blover_pos: Vector2 = Vector2.ZERO) -> void:
 	if _wind_line_particles != null:
+		## 被铲除时风线是整块隐藏的（见 stop_blover_wind_effect），新的一次吹要放回来
+		_wind_line_particles.visible = true
 		_wind_line_particles.emitting = true
 		_wind_line_timer = WIND_LINE_DURATION
 	## 创建风环（固定在三叶草格子中心，快速旋转，1.5秒后消失）
@@ -671,6 +673,28 @@ func _wind_line_process(delta: float) -> void:
 		_wind_line_timer -= delta
 		if _wind_line_timer <= 0 and _wind_line_particles != null:
 			_wind_line_particles.emitting = false
+
+## 立刻收掉三叶草的风环/风线（铲除时调用）。
+## 🔴 这里**不能**只 `emitting = false`：那只停"产生新粒子"，
+## 已经在飞的粒子还会活到 lifetime（1.0s），看起来就是"草铲了风还在刮"。
+## 所以风线整块 `visible = false`（下次吹时在 _on_blover_wind_effect 里放回来）。
+## 🔴 也不要在三叶草**自然到期**时调这个：自然到期走 _wind_ring_process 的
+## 最后 1 秒渐隐（2.0s 植物死 → 3.0s 风环淡完），那是有意的时间线。
+## [param blover_pos] 被铲那株三叶草的位置：场上可能有两株，风环只有一个，
+## 只有「当前风环就在它头上」才收（否则铲的是还没吹的那株，不能误伤别人的风）。
+func stop_blover_wind_effect(blover_pos: Vector2) -> void:
+	if _wind_ring_node == null or not is_instance_valid(_wind_ring_node):
+		return
+	## 风环生成时写的就是 blover_pos + (10, -40)（见 _spawn_wind_ring），位置不会变
+	if _wind_ring_node.position.distance_to(blover_pos + Vector2(10, -40)) >= 4.0:
+		return
+	_wind_ring_node.queue_free()
+	_wind_ring_node = null
+	_wind_ring_timer = 0.0
+	if _wind_line_particles != null:
+		_wind_line_particles.emitting = false
+		_wind_line_particles.visible = false
+	_wind_line_timer = 0.0
 
 ## 更新风力系统风线（有风时持续发射，方向随风向；无风时停止）
 ## ⚠️ 1~2 级风太弱，不显示风线（emitting = false），从 3 级才开始出现

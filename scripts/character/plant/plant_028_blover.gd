@@ -51,6 +51,11 @@ func be_shovel_kill():
 	if is_locked_by_imitater:
 		return
 	is_ultimate_invincible = false
+	## 铲掉的那一刻风环/风线一起收掉（视觉口径 2026-11-02 22:05）。
+	## 只挂在铲除上：自然到期（2.0s 判死）要保留风环最后 1 秒的渐隐。
+	var game: MainGameManager = Global.main_game
+	if is_instance_valid(game):
+		game.stop_blover_wind_effect(global_position)
 	super()
 
 ## 持续生效部分：只负责吹空中僵尸（0.833s 之后每帧都跑）
