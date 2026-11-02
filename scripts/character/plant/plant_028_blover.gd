@@ -41,6 +41,18 @@ func blow_away_fog():
 	## 扩散水/火元素附着：只扩散这一次（按 0.833s 那一刻的快照）
 	EventBus.push_event("blover_spread_element_attachment")
 
+## 铲子可以铲掉三叶草（手套仍然搬不动，见 hm_item._is_blover_plant）。
+## 🔴 必须先解无敌：`Plant000Base.character_death()` 开头就是
+## `if is_ultimate_invincible: return`。不解锁的话 Hp_loss 已经把
+## `hp_component.is_death` 置成 true、死亡却被拦下，之后计时到点再调
+## `Hp_loss_death()` 也不会再发死亡信号（setter 里 `not is_death` 挡住了），
+## 结果就是三叶草以 0 血永久钉在场上 —— 比卡退更难查。
+func be_shovel_kill():
+	if is_locked_by_imitater:
+		return
+	is_ultimate_invincible = false
+	super()
+
 ## 持续生效部分：只负责吹空中僵尸（0.833s 之后每帧都跑）
 ## ⚠️ 刻意**不走** EventBus 的 `blover_blow_away_in_sky_zombie`：
 ## 那个事件同时挂着 MainGameManager 的风环监听，每帧 push 会把风环反复重建

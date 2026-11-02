@@ -110,9 +110,6 @@ func item_process() -> void:
 		if curr_shovel_look_plant_num >= 1:
 			## 里面的植物不能被单独操作时，改作用在罩着它的南瓜壳上（见 _resolve_cell_target）
 			target = _resolve_cell_target(curr_plant_cell, curr_plant_cell.return_plant_be_shovel_look())
-			## 三叶草铲不动也不高亮（它只活 2 秒自己会消失，手套同样搬不走，见 _is_blover_plant）
-			if _is_blover_plant(target):
-				target = null
 	else:
 		curr_shovel_look_plant_num = 0
 	## 悬空引用先清掉：拿它去 == / != 比较会打到已释放的对象
@@ -136,8 +133,8 @@ func mouse_enter(plant_cell:PlantCell):
 			if curr_shovel_look_plant_num >= 1:
 				plant_be_shovel_look = plant_cell.return_plant_be_shovel_look()
 				plant_be_shovel_look = _resolve_cell_target(plant_cell, plant_be_shovel_look)
-				## 大招期间、以及三叶草，都不高亮也不能铲除
-				if not is_instance_valid(plant_be_shovel_look) or plant_be_shovel_look.is_in_ultimate() or _is_blover_plant(plant_be_shovel_look):
+				## 大招期间不高亮、不能铲除（三叶草可以铲，见 plant_028_blover.be_shovel_kill）
+				if not is_instance_valid(plant_be_shovel_look) or plant_be_shovel_look.is_in_ultimate():
 					plant_be_shovel_look = null
 				else:
 					plant_be_shovel_look.be_shovel_look()
@@ -196,8 +193,11 @@ func _is_plant_in_ultimate(plant:Plant000Base) -> bool:
 ## 但这两种植物不能单独操作，必须让位给罩着它的南瓜：
 ##   ① 猫尾草：种下就把脚下莲叶吃掉，南瓜其实已经悬空，
 ##      先挪走猫尾草会让南瓜头孤零零飘在水面上 → 只能先拿南瓜；
-##   ② 三叶草：禁止被手套搬动（它只在场上活 2 秒，协程一离树就崩，见 _is_blover_plant），
+##   ② 三叶草：手套禁止搬动（它只在场上活 2 秒，协程一离树就崩，见 _is_blover_plant），
 ##      但它不该挡住同格子的南瓜 —— 点它等于点南瓜，否则南瓜既拿不动也铲不掉。
+##      ⚠️ 铲子现在其实能铲三叶草了，但它只活 2 秒、且这里让位给南瓜的代价只是
+##      「三叶草+南瓜同格时先铲南瓜、再铲一次三叶草」，交互保持统一更不容易出错，
+##      所以铲子路径也照旧走这个让位（不再单独为铲子写一条分支）。
 func _resolve_cell_target(plant_cell: PlantCell, plant: Plant000Base) -> Plant000Base:
 	if plant_cell == null or plant == null or not is_instance_valid(plant):
 		return plant
@@ -223,11 +223,12 @@ func _is_cattail_plant(plant:Plant000Base) -> bool:
 		return imitater.imitater_plant_type == Global.PlantType.P044Cattail
 	return false
 
-## 三叶草（P028）：手套搬不动，铲子也铲不动（口径由用户 2026-11-02 21:03 定死）。
+## 三叶草（P028）：**只有手套搬不动**（铲子可以铲，口径 2026-11-02 21:26 改）。
 ## 它存在 2 秒就把自己判死，这 2 秒是 `plant_028_blover.gd::ready_norm()` 里的协程在跑，
 ## 里面每帧 `await get_tree().process_frame`；手套拿起＝remove_child，植物一离树
 ## `get_tree()` 就返回 null，协程恢复时直接崩（Invalid access ... 'process_frame' on null instance）。
-## 与其在协程里到处兜底，不如从源头上让它动不了 —— 反正它总共只活 2 秒，铲它也没意义。
+## 与其在协程里到处兜底，不如从源头上让手套碰不到它。
+## 铲子不同：铲是死亡消失，不用离树，所以安全（三叶草自己覆写了 be_shovel_kill 先解无敌）。
 ## ⚠️ 但它**不该挡住同格子的南瓜**：那种情况下目标先被 _resolve_cell_target 换成南瓜，
 ## 到这里已经是南瓜了，所以判断顺序必须先解析、再调本函数。
 func _is_blover_plant(plant:Plant000Base) -> bool:
@@ -245,9 +246,6 @@ func click_cell(plant_cell:PlantCell) -> bool:
 				return true
 			## 大招期间不能铲除
 			if plant_be_shovel_look.is_in_ultimate():
-				return true
-			## 三叶草铲不动：它只活 2 秒自己会消失（手套也搬不走，见 _is_blover_plant）
-			if _is_blover_plant(plant_be_shovel_look):
 				return true
 			SoundManager.play_other_SFX("plant2")
 			plant_be_shovel_look.be_shovel_kill()
