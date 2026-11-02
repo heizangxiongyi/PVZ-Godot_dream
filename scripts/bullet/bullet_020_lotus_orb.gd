@@ -289,6 +289,21 @@ func attack_once(enemy: Character000Base) -> void:
 		if is_instance_valid(under):
 			attack_once(under)
 			return
+		## 🔴 首发的球一次都没命中过（`curr_attack_num == 0`，目标在落地前就被打死了）：
+		##    **不弹射**，砸地出水花直接消散。
+		##
+		##    之前是走的「落地补弹一次」——以落点为圆心 140px 随机跳向相邻行。
+		##    结果玩家看到的是「球明明砸在地上，隔壁行的僵尸却掉了 80 点」，
+		##    尤其是相邻行时：受击框高 100、行距只有 101，路障的头顶几乎贴着上一行地面，
+		##    弹过去的弧线又矮又短（约 0.4s），水花还炸在本行地面的高度上，
+		##    完全看不出发生过弹跳。
+		##
+		##    ⚠️ 只拦「从没命中过」的球。已经打中过僵尸的（弹射链中途目标又死）
+		##    落地照样按原规则继续弹 —— 那是弹射的正常延续，不是凭空跳。
+		##    脚下补判（上面那一段）同样不受影响：落点正下方同行的僵尸该砸还是要砸。
+		if curr_attack_num == 0:
+			_finish_hit(global_position)
+			return
 		if _try_bounce(ground_center):
 			return
 		_finish_hit(global_position)
