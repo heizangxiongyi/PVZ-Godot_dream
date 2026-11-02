@@ -101,9 +101,8 @@ func item_process() -> void:
 	## 如果有预铲植物并且当前格子有多个植物时
 	if plant_be_shovel_look and curr_shovel_look_plant_num >= 2:
 		var new_plant_be_shovel_look = curr_plant_cell.return_plant_be_shovel_look()
-		## 猫尾草特判：被南瓜罩着时，铲子预览只能显示南瓜
-		if _is_cattail_plant(new_plant_be_shovel_look) and is_instance_valid(curr_plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
-			new_plant_be_shovel_look = curr_plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
+		## 🔴 原本这里有一段「猫尾草被南瓜罩着时预览南瓜」的特判，2026-11-02 与手套一起删掉：
+		## 铲子也应该跟着鼠标所在那一层走（中 1/3 是里面的植物，下 1/3 是南瓜壳）。
 		if new_plant_be_shovel_look == plant_be_shovel_look:
 			pass
 		else:
@@ -120,9 +119,8 @@ func mouse_enter(plant_cell:PlantCell):
 			curr_shovel_look_plant_num = plant_cell.get_curr_plant_num()
 			if curr_shovel_look_plant_num >= 1:
 				plant_be_shovel_look = plant_cell.return_plant_be_shovel_look()
-				## 猫尾草特判：被南瓜罩着时，只能先看到南瓜
-				if _is_cattail_plant(plant_be_shovel_look) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
-					plant_be_shovel_look = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
+				## 🔴 原本这里有一段「猫尾草被南瓜罩着时只能先看到南瓜」的特判，2026-11-02 已删：
+				## 南瓜和里面的植物各占一层，铲子按鼠标所在层取即可。
 				## 大招期间不高亮、不能铲除
 				if plant_be_shovel_look.is_in_ultimate():
 					plant_be_shovel_look = null
@@ -133,11 +131,12 @@ func mouse_enter(plant_cell:PlantCell):
 			if glove_plant == null:
 				var curr_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
 				if is_instance_valid(curr_plant):
-					## 猫尾草特判：被南瓜罩着时，悬停预览只能显示南瓜
-					if _is_cattail_plant(curr_plant) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
-						curr_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
-					## 大招期间不高亮、不能拿起
-					if not curr_plant.is_in_ultimate():
+					## 🔴 这里原本有一段「猫尾草被南瓜罩着时预览南瓜」的特判，2026-11-02 已删：
+					## 南瓜和里面那株是两个独立植物（互相不是父子），各自按鼠标所在的那一层取
+					## （上 1/3 Float / 中 1/3 Norm / 下 1/3 Shell，见 plant_cell.get_plant_place_from_mouse_pos）。
+					## 手套点哪一层就搬哪一层，不该强行改成外层。
+					## 大招期间不高亮、不能拿起；三叶草也一律不高亮（它禁止被搬走）
+					if not curr_plant.is_in_ultimate() and not _is_blover_plant(curr_plant):
 						glove_look_plant = curr_plant
 						glove_look_plant.be_shovel_look()
 			else:
@@ -178,6 +177,16 @@ func _is_plant_in_ultimate(plant:Plant000Base) -> bool:
 		return false
 	return plant.is_in_ultimate()
 
+## 三叶草（P028）禁止被手套搬动。
+## 它存在 2 秒就把自己判死，这 2 秒是 `plant_028_blover.gd::ready_norm()` 里的协程在跑，
+## 里面每帧 `await get_tree().process_frame`；手套拿起＝remove_child，植物一离树
+## `get_tree()` 就返回 null，协程恢复时直接崩（Invalid access ... 'process_frame' on null instance）。
+## 与其在协程里到处兜底，不如从源头上让它搬不动 —— 反正它总共只活 2 秒。
+func _is_blover_plant(plant:Plant000Base) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+	return plant is Plant028Blover
+
 ## 点击铲掉植物
 @warning_ignore("unused_parameter")
 func click_cell(plant_cell:PlantCell) -> bool:
@@ -196,6 +205,9 @@ func click_cell(plant_cell:PlantCell) -> bool:
 				## 大招期间不能拿起
 				var pick_plant = plant_cell.return_plant_be_shovel_look()
 				if _is_plant_in_ultimate(pick_plant):
+					return true
+				## 三叶草不能拿起（原因见 _is_blover_plant 的注释）
+				if _is_blover_plant(pick_plant):
 					return true
 				_glove_pick_up(plant_cell)
 				return false
@@ -253,9 +265,9 @@ func _glove_pick_up(plant_cell:PlantCell):
 	if plant == null or not is_instance_valid(plant):
 		return
 
-	## 猫尾草特判：被南瓜罩着时，只能先拿起南瓜
-	if _is_cattail_plant(plant) and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]):
-		plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
+	## 🔴 这里原本有一段「猫尾草被南瓜罩着时改成拿南瓜」的特判，2026-11-02 已删。
+	## 南瓜（Shell 层）和猫尾草（Norm 层）是两个独立植物，取哪一层由鼠标位置决定，
+	## 强行改成外层会导致里面的植物永远拿不出来。南瓜会留在原格子里，不跟着走。
 
 	if not plant_cell.take_out_plant(plant):
 		return
@@ -337,17 +349,6 @@ func _glove_can_place(target_cell:PlantCell) -> bool:
 	var plant_type := _glove_get_plant_type()
 	var plant_condition := _glove_get_plant_condition()
 	return plant_condition.judge_is_can_plant_move(target_cell, plant_type)
-
-## 判断是否为猫尾草（考虑模仿者）
-func _is_cattail_plant(plant:Plant000Base) -> bool:
-	if plant == null or not is_instance_valid(plant):
-		return false
-	if plant.plant_type == Global.PlantType.P044Cattail:
-		return true
-	if plant is Plant999Imitater:
-		var imitater := plant as Plant999Imitater
-		return imitater.imitater_plant_type == Global.PlantType.P044Cattail
-	return false
 
 ## 获取被拿植物的实际类型（模仿者返回被模仿的类型）
 func _glove_get_plant_type() -> Global.PlantType:

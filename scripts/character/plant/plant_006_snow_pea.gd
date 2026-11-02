@@ -52,6 +52,13 @@ func _on_fertilizer_ultimate() -> void:
 			if is_instance_valid(ice_road_node):
 				ice_road_node.queue_free()
 			return
+		## 🔴 大招演到一半被手套从格子里取出：此时整棵植物已经被 remove_child，
+		## **不在场景树里 → get_tree() 返回 null**，下一句 await get_tree().create_timer() 直接崩：
+		## "Invalid access to property or key 'process_frame' on a base object of type 'null instance'"。
+		## 手套拿起植物时只把 duplicate 的视觉挂到手上，本体是真的悬空的，所以必须在这里中止。
+		if not is_inside_tree():
+			_abort_ultimate_on_take_out(ice_road_node)
+			return
 		## 直接发射冰豌豆（想多快就多快，和动画无关）
 		attack_comp._shoot_bullet()
 		## 动画象征性抽搐（0.15秒一次，和子弹速度无关）
@@ -74,10 +81,30 @@ func _on_fertilizer_ultimate() -> void:
 
 	_end_ultimate()
 
+## 大招演到一半、植物离开场景树（手套搬运 / 被挪走）时的收尾。
+## 三件事必须做，否则放回格子后这株就废了：
+##   1. 恢复普攻与眨眼 —— 本来在下面 await 之后的正常收尾里做，return 会跳过
+##   2. 清掉冰道 —— 它挂在 background 下，不会跟着植物离树，留着会一直留在原地减速
+##   3. 走一遍 _end_ultimate —— 否则 _is_in_ultimate 一直是 true，下次施肥直接 return（没反应）
+func _abort_ultimate_on_take_out(ice_road_node: Node2D) -> void:
+	if is_instance_valid(ice_road_node):
+		ice_road_node.queue_free()
+	if is_instance_valid(attack_component):
+		attack_component.enable_component(ComponentNormBase.E_IsEnableFactor.Attack)
+	if is_instance_valid(blink_component):
+		blink_component.change_is_enabling(true, ComponentNormBase.E_IsEnableFactor.Attack)
+	_end_ultimate()
+
 ## 冰道减速检测协程：每帧检测，铺到哪里减速到哪里，每个僵尸只减速一次
 func _ice_road_slow_detect(ice_road_node: Node2D, tex_rect: TextureRect, ice_lane: int, start_x: float) -> void:
 	var slowed_zombies: Array = []
 	while is_instance_valid(ice_road_node) and is_instance_valid(tex_rect):
+		## 🔴 同 _on_fertilizer_ultimate：植物被手套取出后不在树里，get_tree() 是 null，
+		## 走到下面的 await get_tree().process_frame 就会崩。这也是实机「一拿起寒冰射手就卡退」的同一条线。
+		if not is_inside_tree():
+			if is_instance_valid(ice_road_node):
+				ice_road_node.queue_free()
+			return
 		## 冰道当前铺到的位置（动态范围，铺到哪里减速到哪里），右边缘往左偏移170像素匹配视觉
 		var ice_end_x: float = start_x + tex_rect.size.x
 		## 遍历当前行所有僵尸
