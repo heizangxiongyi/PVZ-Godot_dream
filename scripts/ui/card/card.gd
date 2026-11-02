@@ -114,6 +114,11 @@ func card_cool():
 		set_card_cool_end()
 		judge_card_ready()
 		return
+	## 调试开关（Caps Lock）：无冷却时种下去立刻可以使用，和僵尸卡走同一条路
+	if is_instance_valid(Global.main_game) and Global.main_game.is_card_no_cooldown:
+		set_card_cool_end()
+		judge_card_ready()
+		return
 	_is_cooling = true
 	_cool_mask.visible = true
 	_cool_timer = cool_time

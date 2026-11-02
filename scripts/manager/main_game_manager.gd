@@ -186,6 +186,12 @@ func _unhandled_input(event: InputEvent) -> void:
 ## 方向键风力控制 + 鼠标调试（滚轮缩放、中键拖动）放在 _input（UI之前接收）
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		## Q：切换所有卡牌无冷却。
+		## 用 physical_keycode 判断：开了大写、或者换了键盘布局都照样命中。
+		var pk: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		if pk == KEY_Q:
+			toggle_card_no_cooldown()
+			return
 		if event.keycode == KEY_LEFT:
 			toggle_wind_left()
 		if event.keycode == KEY_RIGHT:
@@ -211,6 +217,24 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _is_panning:
 		var delta: Vector2 = event.position - _pan_start_mouse
 		camera_2d.position = _pan_start_cam - delta / camera_2d.zoom
+
+#region 调试：所有卡牌无冷却（Caps Lock）
+## Caps Lock 灯亮 = 所有卡牌无冷却；按回去 = 恢复正常冷却。
+## 只放开冷却，阳光照常扣：无冷却不等于白送植物。
+var is_card_no_cooldown := false
+
+## 切换"卡片无冷却"
+func toggle_card_no_cooldown() -> void:
+	is_card_no_cooldown = not is_card_no_cooldown
+	## 开和关都把当前正在转的冷却清掉：
+	## 否则关掉之后，之前种下的卡还得把旧冷却走完才可用，感觉像没关干净。
+	if is_instance_valid(card_manager) and is_instance_valid(card_manager.card_slot_root):
+		for card:Card in card_manager.card_slot_root.curr_cards:
+			if is_instance_valid(card):
+				card.set_card_cool_end()
+				card.judge_card_ready()
+	print("[调试] 卡片无冷却：", "开" if is_card_no_cooldown else "关")
+#endregion
 
 ## 昼夜切换（交叉淡入淡出，覆盖层=与当前关卡对立的昼夜背景）
 var _is_night: bool = false
