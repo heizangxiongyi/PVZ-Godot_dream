@@ -372,14 +372,23 @@ func jalapeno_bomb_lane_zombie(lane:int):
 			zombie.be_bomb(1800, true, Global.E_DamageElement.Fire, true)
 
 ## 三叶草吹走空中僵尸
+## 🔴 这个函数现在是**幂等**的：三叶草从 0.833s 起每帧都会调一次，
+## 所以必须靠僵尸身上的 `is_blown_away_by_blover` 去重 ——
+## 否则同一只气球会被反复 be_blow_away()，每帧叠一层"飞走"Tween（越叠越快，且回调重复触发）。
 func blover_blow_away_in_sky_zombie(_blover_pos: Vector2 = Vector2.ZERO):
 	for zombie_row:Array in all_zombies_2d:
 		if zombie_row.is_empty():
 			continue
 		for i in range(zombie_row.size()-1, -1, -1):
 			var zombie:Zombie000Base = zombie_row[i]
-			if zombie.curr_be_attack_status == Zombie000Base.E_BeAttackStatusZombie.IsSky:
-				zombie.be_blow_away()
+			if not is_instance_valid(zombie):
+				continue
+			if zombie.curr_be_attack_status != Zombie000Base.E_BeAttackStatusZombie.IsSky:
+				continue
+			if zombie.is_blown_away_by_blover:
+				continue
+			zombie.is_blown_away_by_blover = true
+			zombie.be_blow_away()
 
 ## 三叶草扩散元素附着（仅水、火）：每个附着僵尸往右最多240像素（约3格），
 ## 遇到下一个附着水火元素的僵尸就截止（像墙），电麻痹不参与扩散

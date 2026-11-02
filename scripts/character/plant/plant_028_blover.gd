@@ -4,6 +4,8 @@ class_name Plant028Blover
 ## 三叶草吹的时间
 @export var blover_time:float = 2.0
 
+## 第一次吹散是否已经触发（由动画 `Blover_blow.tres` 的 method track 在 0.833s 调用 `blow_away_fog()`）。
+## 置 true 之后**只有空中僵尸**转成持续生效，一直到 `blover_time` 到点死亡为止。
 var is_blow_away_once:=false
 
 func ready_norm():
@@ -15,11 +17,18 @@ func ready_norm():
 	while elapsed < blover_time:
 		if not get_tree().paused:
 			elapsed += get_process_delta_time()
+			## 0.833s 首次触发之后，空中僵尸转成**持续生效**：
+			## 这段时间里才飘过来的气球也会被吹走。
+			## ⚠️ 元素扩散不在这里，它保持「0.833s 只扩散一次」（见 blow_away_fog）。
+			if is_blow_away_once:
+				_continuous_blow()
 		await get_tree().process_frame
 	is_ultimate_invincible = false
 	hp_component.Hp_loss_death()
 
-## 吹散迷雾
+## 吹散迷雾（由动画 method track 触发，**只跑一次**）
+## 一次性那部分：迷雾飘散、风环风线特效、水/火元素扩散。
+## 重复触发会叠加 Tween / 重建风环，所以必须守住 is_blow_away_once。
 func blow_away_fog():
 	if is_blow_away_once:
 		return
@@ -27,6 +36,18 @@ func blow_away_fog():
 	if is_instance_valid(Global.main_game.background_manager.fog):
 		Global.main_game.background_manager.fog.be_flow_away()
 
+	## 这一次 push 顺带触发 MainGameManager 的风线 / 风环特效（只此一次）
 	EventBus.push_event("blover_blow_away_in_sky_zombie", global_position)
-	## 同时扩散水/火元素附着
+	## 扩散水/火元素附着：只扩散这一次（按 0.833s 那一刻的快照）
 	EventBus.push_event("blover_spread_element_attachment")
+
+## 持续生效部分：只负责吹空中僵尸（0.833s 之后每帧都跑）
+## ⚠️ 刻意**不走** EventBus 的 `blover_blow_away_in_sky_zombie`：
+## 那个事件同时挂着 MainGameManager 的风环监听，每帧 push 会把风环反复重建
+## （`_spawn_wind_ring` 每次都先 queue_free 旧的再新建，风环会永远停在旋转角 0），
+## 所以这里直接调 zombie_manager。吹走本身是幂等的（见僵尸的 is_blown_away_by_blover）。
+func _continuous_blow() -> void:
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game):
+		return
+	game.zombie_manager.blover_blow_away_in_sky_zombie(global_position)

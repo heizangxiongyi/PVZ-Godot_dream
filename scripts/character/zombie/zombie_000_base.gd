@@ -32,6 +32,9 @@ var is_body_up_from_ground := false
 @export var init_be_attack_status :E_BeAttackStatusZombie = E_BeAttackStatusZombie.IsNorm
 ## 僵尸出生波次
 var curr_wave:=-1
+## 是否已被三叶草吹走。三叶草现在是**持续生效**（每帧扫一遍空中僵尸），
+## 没有这个标记的话同一只气球会被反复 be_blow_away()，每帧叠一层飞走 Tween。
+var is_blown_away_by_blover:bool = false
 ## 僵尸当前状态
 var curr_be_attack_status:E_BeAttackStatusZombie=E_BeAttackStatusZombie.IsNorm:
 	set(value):

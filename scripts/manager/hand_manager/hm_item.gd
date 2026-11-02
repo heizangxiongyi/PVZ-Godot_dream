@@ -98,17 +98,33 @@ func item_process() -> void:
 	## 手套拿起植物后由 real_glove 跟随鼠标显示
 	if curr_hm_item_status == E_HmItemStatus.Glove:
 		return
-	## 如果有预铲植物并且当前格子有多个植物时
-	if plant_be_shovel_look and curr_shovel_look_plant_num >= 2:
-		var new_plant_be_shovel_look = curr_plant_cell.return_plant_be_shovel_look()
-		## 🔴 原本这里有一段「猫尾草被南瓜罩着时预览南瓜」的特判，2026-11-02 与手套一起删掉：
-		## 铲子也应该跟着鼠标所在那一层走（中 1/3 是里面的植物，下 1/3 是南瓜壳）。
-		if new_plant_be_shovel_look == plant_be_shovel_look:
-			pass
-		else:
-			plant_be_shovel_look.be_shovel_look_end()
-			plant_be_shovel_look = new_plant_be_shovel_look
-			plant_be_shovel_look.be_shovel_look()
+	if curr_hm_item_status != E_HmItemStatus.Shovel:
+		return
+	## 铲子：高亮永远对着「鼠标所在那一层」的那一株，每帧现算。
+	## 🔴 不能只靠 mouse_enter 时的缓存：铲掉一株之后缓存的数量会过时，
+	## plant_be_shovel_look 还会变成"已被释放"的悬空引用，
+	## 表现就是这一格再也铲不动（得把鼠标移出去再移回来才恢复）。
+	var target: Plant000Base = null
+	if is_instance_valid(curr_plant_cell):
+		curr_shovel_look_plant_num = curr_plant_cell.get_curr_plant_num()
+		if curr_shovel_look_plant_num >= 1:
+			## 里面的植物不能被单独操作时，改作用在罩着它的南瓜壳上（见 _resolve_cell_target）
+			target = _resolve_cell_target(curr_plant_cell, curr_plant_cell.return_plant_be_shovel_look())
+			## 三叶草铲不动也不高亮（它只活 2 秒自己会消失，手套同样搬不走，见 _is_blover_plant）
+			if _is_blover_plant(target):
+				target = null
+	else:
+		curr_shovel_look_plant_num = 0
+	## 悬空引用先清掉：拿它去 == / != 比较会打到已释放的对象
+	if not is_instance_valid(plant_be_shovel_look):
+		plant_be_shovel_look = null
+	if target == plant_be_shovel_look:
+		return
+	if plant_be_shovel_look != null:
+		plant_be_shovel_look.be_shovel_look_end()
+	plant_be_shovel_look = target
+	if target != null:
+		target.be_shovel_look()
 
 ## 鼠标进入cell
 func mouse_enter(plant_cell:PlantCell):
@@ -119,10 +135,9 @@ func mouse_enter(plant_cell:PlantCell):
 			curr_shovel_look_plant_num = plant_cell.get_curr_plant_num()
 			if curr_shovel_look_plant_num >= 1:
 				plant_be_shovel_look = plant_cell.return_plant_be_shovel_look()
-				## 🔴 原本这里有一段「猫尾草被南瓜罩着时只能先看到南瓜」的特判，2026-11-02 已删：
-				## 南瓜和里面的植物各占一层，铲子按鼠标所在层取即可。
-				## 大招期间不高亮、不能铲除
-				if plant_be_shovel_look.is_in_ultimate():
+				plant_be_shovel_look = _resolve_cell_target(plant_cell, plant_be_shovel_look)
+				## 大招期间、以及三叶草，都不高亮也不能铲除
+				if not is_instance_valid(plant_be_shovel_look) or plant_be_shovel_look.is_in_ultimate() or _is_blover_plant(plant_be_shovel_look):
 					plant_be_shovel_look = null
 				else:
 					plant_be_shovel_look.be_shovel_look()
@@ -130,11 +145,8 @@ func mouse_enter(plant_cell:PlantCell):
 			## 还没拿起植物时，悬停预览可以搬的植物
 			if glove_plant == null:
 				var curr_plant: Plant000Base = plant_cell.return_plant_be_shovel_look()
+				curr_plant = _resolve_cell_target(plant_cell, curr_plant)
 				if is_instance_valid(curr_plant):
-					## 🔴 这里原本有一段「猫尾草被南瓜罩着时预览南瓜」的特判，2026-11-02 已删：
-					## 南瓜和里面那株是两个独立植物（互相不是父子），各自按鼠标所在的那一层取
-					## （上 1/3 Float / 中 1/3 Norm / 下 1/3 Shell，见 plant_cell.get_plant_place_from_mouse_pos）。
-					## 手套点哪一层就搬哪一层，不该强行改成外层。
 					## 大招期间不高亮、不能拿起；三叶草也一律不高亮（它禁止被搬走）
 					if not curr_plant.is_in_ultimate() and not _is_blover_plant(curr_plant):
 						glove_look_plant = curr_plant
@@ -154,10 +166,10 @@ func mouse_exit(plant_cell:PlantCell):
 	match curr_hm_item_status:
 		E_HmItemStatus.Shovel:
 			## 如果有被铲子关注的植物
-			if plant_be_shovel_look:
+			if is_instance_valid(plant_be_shovel_look):
 				plant_be_shovel_look.be_shovel_look_end()
-				plant_be_shovel_look = null
-				curr_shovel_look_plant_num = 0
+			plant_be_shovel_look = null
+			curr_shovel_look_plant_num = 0
 		E_HmItemStatus.Glove:
 			if glove_plant != null:
 				_glove_clear_cell_shadow()
@@ -177,11 +189,47 @@ func _is_plant_in_ultimate(plant:Plant000Base) -> bool:
 		return false
 	return plant.is_in_ultimate()
 
-## 三叶草（P028）禁止被手套搬动。
+## 把「鼠标所在层取到的植物」修正成「这次操作真正该作用的那一株」。
+##
+## 南瓜（Shell 层）和里面的植物（Norm 层）是两个独立植物、没有父子关系，
+## 正常情况下鼠标点哪一层就操作哪一层（上 1/3 Float、中 1/3 Norm、下 1/3 Shell）。
+## 但这两种植物不能单独操作，必须让位给罩着它的南瓜：
+##   ① 猫尾草：种下就把脚下莲叶吃掉，南瓜其实已经悬空，
+##      先挪走猫尾草会让南瓜头孤零零飘在水面上 → 只能先拿南瓜；
+##   ② 三叶草：禁止被手套搬动（它只在场上活 2 秒，协程一离树就崩，见 _is_blover_plant），
+##      但它不该挡住同格子的南瓜 —— 点它等于点南瓜，否则南瓜既拿不动也铲不掉。
+func _resolve_cell_target(plant_cell: PlantCell, plant: Plant000Base) -> Plant000Base:
+	if plant_cell == null or plant == null or not is_instance_valid(plant):
+		return plant
+	if not (_is_cattail_plant(plant) or _is_blover_plant(plant)):
+		return plant
+	var shell: Plant000Base = plant_cell.plant_in_cell[Global.PlacePlantInCell.Shell]
+	if is_instance_valid(shell) and shell != plant:
+		return shell
+	return plant
+
+## 判断是否为猫尾草（考虑模仿者）
+## 它是「被南瓜罩着时优先操作南瓜」的两种植物之一：猫尾草种下会吃掉脚下莲叶
+## （condition_044_cattail.should_replace_pre_plant → 莲叶被替换、地形 17 翻回 9），
+## 所以南瓜壳其实已经悬空，先把猫尾草挪走会让南瓜头孤零零飘在水面上。
+## 其他植物不会吃莲叶，南瓜有立足点，不需要特判。另一种是三叶草，见 _resolve_cell_target。
+func _is_cattail_plant(plant:Plant000Base) -> bool:
+	if plant == null or not is_instance_valid(plant):
+		return false
+	if plant.plant_type == Global.PlantType.P044Cattail:
+		return true
+	if plant is Plant999Imitater:
+		var imitater := plant as Plant999Imitater
+		return imitater.imitater_plant_type == Global.PlantType.P044Cattail
+	return false
+
+## 三叶草（P028）：手套搬不动，铲子也铲不动（口径由用户 2026-11-02 21:03 定死）。
 ## 它存在 2 秒就把自己判死，这 2 秒是 `plant_028_blover.gd::ready_norm()` 里的协程在跑，
 ## 里面每帧 `await get_tree().process_frame`；手套拿起＝remove_child，植物一离树
 ## `get_tree()` 就返回 null，协程恢复时直接崩（Invalid access ... 'process_frame' on null instance）。
-## 与其在协程里到处兜底，不如从源头上让它搬不动 —— 反正它总共只活 2 秒。
+## 与其在协程里到处兜底，不如从源头上让它动不了 —— 反正它总共只活 2 秒，铲它也没意义。
+## ⚠️ 但它**不该挡住同格子的南瓜**：那种情况下目标先被 _resolve_cell_target 换成南瓜，
+## 到这里已经是南瓜了，所以判断顺序必须先解析、再调本函数。
 func _is_blover_plant(plant:Plant000Base) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return false
@@ -192,18 +240,26 @@ func _is_blover_plant(plant:Plant000Base) -> bool:
 func click_cell(plant_cell:PlantCell) -> bool:
 	match curr_hm_item_status:
 		E_HmItemStatus.Shovel:
+			## 引用可能已经失效（前一株刚被铲掉），is_instance_valid 先挡一道
+			if not is_instance_valid(plant_be_shovel_look):
+				return true
 			## 大招期间不能铲除
-			if plant_be_shovel_look and plant_be_shovel_look.is_in_ultimate():
+			if plant_be_shovel_look.is_in_ultimate():
 				return true
-			if plant_be_shovel_look:
-				SoundManager.play_other_SFX("plant2")
-				plant_be_shovel_look.be_shovel_kill()
+			## 三叶草铲不动：它只活 2 秒自己会消失（手套也搬不走，见 _is_blover_plant）
+			if _is_blover_plant(plant_be_shovel_look):
 				return true
+			SoundManager.play_other_SFX("plant2")
+			plant_be_shovel_look.be_shovel_kill()
+			## 铲掉后立刻松手：下一帧 item_process 会按格子剩余植物重建高亮
+			plant_be_shovel_look = null
 			return true
 		E_HmItemStatus.Glove:
 			if glove_plant == null:
+				## 先解析出实际会拿的那一株，再判断能不能拿：
+				## 猫尾草/三叶草被南瓜罩着时，目标是南瓜，不该被里面的植物挡住
+				var pick_plant = _resolve_cell_target(plant_cell, plant_cell.return_plant_be_shovel_look())
 				## 大招期间不能拿起
-				var pick_plant = plant_cell.return_plant_be_shovel_look()
 				if _is_plant_in_ultimate(pick_plant):
 					return true
 				## 三叶草不能拿起（原因见 _is_blover_plant 的注释）
@@ -223,7 +279,7 @@ func click_cell(plant_cell:PlantCell) -> bool:
 ## 退出当前状态
 func exit_status():
 	curr_hm_item_status = E_HmItemStatus.Null
-	if plant_be_shovel_look:
+	if is_instance_valid(plant_be_shovel_look):
 		plant_be_shovel_look.be_shovel_look_end()
 	plant_be_shovel_look = null
 	curr_shovel_look_plant_num = 0
@@ -265,9 +321,8 @@ func _glove_pick_up(plant_cell:PlantCell):
 	if plant == null or not is_instance_valid(plant):
 		return
 
-	## 🔴 这里原本有一段「猫尾草被南瓜罩着时改成拿南瓜」的特判，2026-11-02 已删。
-	## 南瓜（Shell 层）和猫尾草（Norm 层）是两个独立植物，取哪一层由鼠标位置决定，
-	## 强行改成外层会导致里面的植物永远拿不出来。南瓜会留在原格子里，不跟着走。
+	## 里面的植物不能被单独操作时，改作用在罩着它的南瓜壳上（见 _resolve_cell_target）
+	plant = _resolve_cell_target(plant_cell, plant)
 
 	if not plant_cell.take_out_plant(plant):
 		return
