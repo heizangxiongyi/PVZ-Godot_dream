@@ -102,6 +102,19 @@ const SFX_ON_HIT_VOLUME_DB: float = 6.0
 ## （见该函数的注释 —— 受击框组件的原点在脚底，不能直接拿来当锚）。
 const FX_OFFSET_X: float = -20.0
 
+## 弹射落点的横向修正（px，负 = 左），**只作用于弹射的瞄准点**。
+##
+## 受击框是居中 40 宽的胶囊（`x = 0` ± 20），但僵尸身体是前倾的，
+## 视觉上的「头中心」在受击框 x 左边约 20px。所以瞄 `hurt_box_component.x` 的球，
+## 从上方垂下来时正好砸在**后脑勺**（11-04 用户报的「弹射落点偏后脑勺」）。
+## 证据不是猜的：水花贴图（splash1/2/3）alpha 包围盒水平**居中**（dx≈0），
+## 所以 `FX_OFFSET_X = -20` 纯属锚点修正 —— 同一个锚点，球当然也要 -20，
+## 这样球停的位置和水花炸的位置完全重合。
+## ⚠️ 改这个值必须同时保证基类的追踪口径没被带偏：基类现在拿「敌人受击框 x
+## 和上一帧的自己」比来累计位移（见 bullet_000_parabola_base._physics_process），
+## 瞄准点偏离受击框不会再凭空吃 `max_diff_x` 预算。
+const AIM_OFFSET_X: float = -20.0
+
 ## 头部相对「受击框顶边」往下多少（px）。0 = 正好压在框顶，
 ## 往下一小截看着才是「砸在头顶上」而不是浮在上面。
 const HEAD_INSET: float = 12.0
@@ -173,7 +186,10 @@ var _aim_at_head := false
 ## 覆写基类瞄准点：首发原样交给基类，弹射起才换成真正的头顶
 func get_aim_global_pos(enemy: Character000Base) -> Vector2:
 	if _aim_at_head:
-		return _enemy_head_pos(enemy)
+		## 横向再补 AIM_OFFSET_X：`_enemy_head_pos` 的 x 取的是受击框 x（居中 40 宽），
+		## 而视觉头中心在它左边约 20px，不补就会砸在后脑勺（见 AIM_OFFSET_X 注释）。
+		## 水花仍然只用 `_enemy_head_pos + FX_OFFSET_X`，两个值相等 → 球与水花重合。
+		return _enemy_head_pos(enemy) + Vector2(AIM_OFFSET_X, 0.0)
 	return super(enemy)
 
 

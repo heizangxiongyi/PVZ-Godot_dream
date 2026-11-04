@@ -11,6 +11,9 @@ var target_enemy: Character000Base
 var enemy_last_global_pos: Vector2
 ## 敌人移动距离(大于最大距离后,子弹不进行修正)
 var curr_diff_x: float
+## 上一物理帧敌人受击框的 x（累计「敌人自己走了多远」用）
+## INF = 还没记过，第一帧只记不累加（避免把 0→实际坐标 的跳变算成位移）
+var _last_enemy_box_x: float = INF
 ## 贝塞尔曲线当前时间
 var current_time = 0.0
 ## 贝塞尔曲线的控制点1
@@ -102,13 +105,22 @@ func get_aim_global_pos(enemy: Character000Base) -> Vector2:
 ## （水球弹射换目标时调用 —— 否则「本发飞了多远」会把上一发的余量带进新目标）
 func reset_aim_tracking() -> void:
 	curr_diff_x = 0.0
+	_last_enemy_box_x = INF
 
 
 func _physics_process(delta: float) -> void:
 	## 若敌人存在且敌人还未死亡,更新其位置
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
-		##$ 计算敌人移动的水平差距
-		curr_diff_x += abs(target_enemy.hurt_box_component.global_position.x - enemy_last_global_pos.x)
+		## 累计「敌人自己走了多远」：拿敌人受击框 x 和**上一帧的它自己**比。
+		## 🔴 不能拿它和瞄准点（enemy_last_global_pos.x）比：瞄准点可能**有意**偏离
+		##    受击框 x（水球弹射的横向修正 AIM_OFFSET_X = -20，补视觉头中心），
+		##    那样每帧都会凭空累加 20，十帧就撑爆 max_diff_x，瞄准点被冻在原地不再追人。
+		##    口径不变：base 自己的瞄准点 x 和受击框 x 相等，所以其他抛物线子弹行为零变化。
+		var box_x: float = target_enemy.hurt_box_component.global_position.x
+		if _last_enemy_box_x == INF:
+			_last_enemy_box_x = box_x
+		curr_diff_x += absf(box_x - _last_enemy_box_x)
+		_last_enemy_box_x = box_x
 		if curr_diff_x < max_diff_x:
 			enemy_last_global_pos = get_aim_global_pos(target_enemy)
 
