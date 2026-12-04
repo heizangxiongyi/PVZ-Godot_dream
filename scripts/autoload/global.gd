@@ -836,6 +836,7 @@ var curr_plant = [
 	PlantType.P065QiongJiangYuLu,
 	PlantType.P066EMPeach,
 	PlantType.P067LotusFairy,
+	PlantType.P068ShotgunShooter,
 
 	#PlantType.P049PeaShooterDoubleReverse,
 	#PlantType.P1001WallNutBowling,
@@ -965,6 +966,9 @@ enum PlantType {
 
 	## 藕花仙子（自建投手类植物，当前只装待机动画）
 	P067LotusFairy = 67,
+
+	## 散弹枪射手（自建普通射手，行为/数值暂完全沿用双发射手，美术走独立副本）
+	P068ShotgunShooter = 68,
 
 	## 模仿者
 	P999Imitater = 999,
@@ -1408,6 +1412,15 @@ const  PlantInfo = {
 		PlantInfoAttribute.SunCost: 300,
 		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_067_lotus_fairy.tscn")
+		},
+
+	## 散弹枪射手（自建）：攻击、伤害、大招完全沿用双发射手，只换了美术素材目录
+	PlantType.P068ShotgunShooter: {
+		PlantInfoAttribute.PlantName: "ShotgunShooter",
+		PlantInfoAttribute.CoolTime: 7.5,
+		PlantInfoAttribute.SunCost: 200,
+		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
+		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_068_shotgun_shooter.tscn")
 		},
 
 	## 模仿者
