@@ -68,6 +68,7 @@ animations = [{
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ovmrh"]
 
 [node name="CardSlotConveyorBelt" type="PanelContainer"]
+process_mode = 1
 custom_minimum_size = Vector2(516, 86)
 offset_left = -1.0
 offset_top = -100.0

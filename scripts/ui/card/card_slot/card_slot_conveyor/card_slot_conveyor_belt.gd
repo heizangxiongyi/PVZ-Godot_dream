@@ -29,6 +29,8 @@ var card_order_plant:Dictionary[int, Global.PlantType] = {}
 var card_order_zombie:Dictionary[int, Global.ZombieType] = {}
 ## 当前生成的卡片总数量
 var all_num_card :int = 0
+var doctor_battle := false
+var last_random_plant := Global.PlantType.Null
 #endregion
 
 ## 是否正在运行中
@@ -59,6 +61,7 @@ func init_card_slot_conveyor_belt(game_para:ResourceLevelData):
 	print("传送带卡槽初始化随机卡片生成器")
 	card_random_pool.init_card_random_pool(card_random_pool_init_para)
 
+	doctor_battle = game_para.doctor_battle
 	self.card_order_plant = game_para.card_order_plant
 	self.card_order_zombie = game_para.card_order_zombie
 	self.create_new_card_speed = game_para.create_new_card_speed
@@ -67,8 +70,11 @@ func init_card_slot_conveyor_belt(game_para:ResourceLevelData):
 	create_new_card_timer.wait_time = create_new_card_cd
 
 	await get_tree().process_frame
-	## 初始化后生成一个卡片
-	_create_new_card()
+	var initial_count := clampi(game_para.conveyor_initial_card_count, 0, num_card_max)
+	for index in range(initial_count):
+		_create_new_card()
+		if initial_count > 1:
+			curr_cards[index].position.x = all_card_pos_x_target[index]
 
 #endregion
 
@@ -91,7 +97,19 @@ func card_use_end(card:Card):
 	signal_card_end.emit()
 
 func _on_create_new_card_timer_timeout() -> void:
-	_create_new_card() # Replace with function body.
+	if doctor_battle:
+		var count := curr_cards.size()
+		var wait_seconds := 3.5
+		if count > 8:
+			wait_seconds = 8.75
+		elif count > 6:
+			wait_seconds = 4.37
+		elif count > 4:
+			wait_seconds = 3.71
+		create_new_card_timer.start(wait_seconds)
+		if count >= num_card_max:
+			return
+	_create_new_card()
 
 ## 生成一张新卡片
 func _create_new_card():
@@ -104,6 +122,9 @@ func _create_new_card():
 		new_card_prefabs = AllCards.all_plant_card_prefabs[card_order_plant[all_num_card]]
 	elif card_order_zombie.has(all_num_card):
 		new_card_prefabs = AllCards.all_zombie_card_prefabs[card_order_zombie[all_num_card]]
+	elif doctor_battle:
+		last_random_plant = _pick_doctor_battle_plant()
+		new_card_prefabs = AllCards.all_plant_card_prefabs[last_random_plant]
 	else:
 		new_card_prefabs = card_random_pool.get_random_card()
 	var new_card = new_card_prefabs.duplicate()
@@ -118,6 +139,65 @@ func _create_new_card():
 
 	all_num_card += 1
 
+
+func _pick_doctor_battle_plant() -> Global.PlantType:
+	var pot_type := Global.PlantType.P034FlowerPot
+	var pot_count := 0
+	var empty_pots := 0
+	var card_counts: Dictionary = {}
+	for card in curr_cards:
+		var plant_type := card.card_plant_type
+		card_counts[plant_type] = int(card_counts.get(plant_type, 0)) + 1
+	var game := Global.main_game
+	for row in game.plant_cell_manager.all_plant_cells:
+		for cell: PlantCell in row:
+			# 格子可能还保留已被偷走或销毁的花盆引用，先检查再读取。
+			var pot_reference: Variant = cell.plant_in_cell.get(Global.PlacePlantInCell.Down)
+			if not is_instance_valid(pot_reference):
+				continue
+			var pot := pot_reference as Plant000Base
+			if pot == null or pot.plant_type != pot_type or pot.is_death or pot.is_queued_for_deletion():
+				continue
+			pot_count += 1
+			var occupant: Variant = cell.plant_in_cell.get(Global.PlacePlantInCell.Norm)
+			if not is_instance_valid(occupant) or occupant.is_death or occupant.is_queued_for_deletion():
+				empty_pots += 1
+
+	var dropping_rv := false
+	var doctor := game.zombie_manager.doctor
+	if is_instance_valid(doctor):
+		var throw_state = doctor.state_machine.get_node("ThrowRV")
+		var throw_phase = throw_state.get_node("StateMachine").current_state
+		dropping_rv = doctor.state_machine.current_state == throw_state and is_instance_valid(throw_phase) and throw_phase.name == &"Execute"
+
+	var weights: Dictionary = {}
+	var total_weight := 0
+	for plant_type in card_random_pool.all_card_plant_type_probability:
+		var weight: int = card_random_pool.all_card_plant_type_probability[plant_type]
+		var in_belt: int = card_counts.get(plant_type, 0)
+		match plant_type:
+			Global.PlantType.P034FlowerPot:
+				var stock := clampf(float(pot_count + in_belt) / 35.0, 0.0, 1.0)
+				weight = 500 if dropping_rv else int(lerpf(weight, 1.0, stock))
+			Global.PlantType.P033CabbagePult, Global.PlantType.P035CornPult, Global.PlantType.P040MelonPult:
+				if empty_pots <= 5:
+					@warning_ignore("integer_division")
+					weight /= 5 if empty_pots <= 2 else 3
+		if in_belt >= 3:
+			weight = 1 if in_belt >= 4 else 5
+		elif plant_type == last_random_plant:
+			@warning_ignore("integer_division")
+			weight /= 2
+		weights[plant_type] = weight
+		total_weight += weight
+
+	var draw := randi_range(1, total_weight)
+	for plant_type in weights:
+		draw -= weights[plant_type]
+		if draw <= 0:
+			return plant_type
+	return pot_type
+
 #endregion
 
 #region 传送带开始与结束
@@ -125,7 +205,10 @@ func _create_new_card():
 func start_conveyor_belt():
 	is_working = true
 	conveyor_belt_gear.start_gear()
-	create_new_card_timer.start()
+	if doctor_battle:
+		create_new_card_timer.start(10.0)
+	else:
+		create_new_card_timer.start()
 
 ## 停止传送带
 func stop_conveyor_belt():

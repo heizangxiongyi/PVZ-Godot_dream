@@ -1,5 +1,6 @@
 [gd_scene load_steps=82 format=3 uid="uid://b2soejmoqi7wd"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/boss_hp_progress_bar.tscn" id="boss_health"]
 [ext_resource type="Script" uid="uid://c7dr2016dfdoo" path="res://scripts/manager/main_game_manager.gd" id="1_7dde3"]
 [ext_resource type="Script" uid="uid://b2rst408m72au" path="res://scripts/manager/hand_manager/hand_manager.gd" id="3_acpf0"]
 [ext_resource type="Script" uid="uid://duphb7sb466c0" path="res://scripts/manager/hand_manager/hm_character.gd" id="4_ee3wa"]
@@ -695,6 +696,10 @@ script = ExtResource("46_y1sge")
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
+
+[node name="BossHpProgressBar" parent="CanvasLayerUI/LevelInfo" instance=ExtResource("boss_health")]
+visible = false
+mouse_filter = 2
 
 [node name="RoundLabel" type="Label" parent="CanvasLayerUI/LevelInfo"]
 visible = false
@@ -1475,6 +1480,8 @@ unique_name_in_owner = true
 
 [node name="ZombiesRoot" type="Node2D" parent="."]
 unique_name_in_owner = true
+
+[node name="BossItems" type="Node2D" parent="."]
 
 [node name="Bullets" type="Node2D" parent="."]
 unique_name_in_owner = true

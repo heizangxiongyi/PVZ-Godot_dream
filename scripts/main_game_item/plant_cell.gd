@@ -777,3 +777,21 @@ func _load_game_data_create_plant(game_data_plant):
 	if plant != null:
 		plant.load_game_data_plant(game_data_plant)
 #endregion
+
+func get_bungi_target() -> Plant000Base:
+	# 各种植层的偷取优先级；一次只取一株，不连带移除整格植物。
+	for place in [
+		Global.PlacePlantInCell.Norm,
+		Global.PlacePlantInCell.Shell,
+		Global.PlacePlantInCell.Down,
+		Global.PlacePlantInCell.Float
+	]:
+		# 先以 Variant 检查可能已释放的引用，再转换植物类型。
+		var plant_reference: Variant = plant_in_cell[place]
+		if not is_instance_valid(plant_reference):
+			continue
+		# 只有仍在场景中的存活植物才能成为偷取目标。
+		var plant := plant_reference as Plant000Base
+		if plant != null and plant.is_inside_tree() and not plant.is_queued_for_deletion() and not plant.is_death:
+			return plant
+	return null

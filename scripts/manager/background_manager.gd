@@ -26,8 +26,10 @@ func init_background_manager(game_para:ResourceLevelData):
 ## 初始化背景
 func init_background(game_para:ResourceLevelData):
 	var curr_bg_texture: Texture2D = game_para.GameBgTextureMap[game_para.game_BG]
-	background.texture = curr_bg_texture
+	background.texture = preload("res://assets/image/background/background6boss.jpg") if game_para.doctor_battle else curr_bg_texture
 	home.init_home(game_para.game_BG)
+	if game_para.doctor_battle:
+		home.door_masks[ResourceLevelData.GameBg.Roof].texture = preload("res://assets/image/background/background6_gameover_mask.png")
 	if not game_para.is_zombie_can_home:
 		print("僵尸无法进房")
 		home.disable_home()

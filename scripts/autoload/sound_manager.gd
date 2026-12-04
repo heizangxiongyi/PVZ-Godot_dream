@@ -216,6 +216,11 @@ const SFXCharacterMap := {
 	&"basketball": preload("res://assets/audio/SFX/zombie/basketball.ogg"),
 
 	## 巨人僵尸攻击\倭瓜
+	&"bossboulderattack": preload("res://assets/audio/SFX/zombie/bossboulderattack.ogg"),
+	&"bossexplosion": preload("res://assets/audio/SFX/zombie/bossexplosion.ogg"),
+	&"hydraulic": preload("res://assets/audio/SFX/zombie/hydraulic.ogg"),
+	&"hydraulic_short": preload("res://assets/audio/SFX/zombie/hydraulic_short.ogg"),
+	&"RVthrow": preload("res://assets/audio/SFX/zombie/RVthrow.ogg"),
 	&"gargantuar_thump": preload("res://assets/audio/SFX/zombie/gargantuar_thump.ogg"),
 	## 巨人僵尸死亡
 	&"gargantudeath": preload("res://assets/audio/SFX/zombie/gargantudeath.ogg"),

@@ -47,7 +47,7 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
 		var damage_per_enemy: int = clampi(int(float(sum_attack_value) / all_splatter_enemy.size()), range_attack_value.x, range_attack_value.y)
 		for enemy:Character000Base in all_splatter_enemy:
 
-			if spatter_lane_up_down==-1 or lane==-1 or (lane+spatter_lane_up_down>=enemy.lane and lane-spatter_lane_up_down <=enemy.lane):
+			if enemy is ZB000Base or spatter_lane_up_down==-1 or lane==-1 or (lane+spatter_lane_up_down>=enemy.lane and lane-spatter_lane_up_down <=enemy.lane):
 				attack_enemy(enemy, damage_per_enemy)
 
 func attack_enemy(enemy:Character000Base, damage_per_enemy:int):

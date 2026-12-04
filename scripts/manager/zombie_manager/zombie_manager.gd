@@ -94,6 +94,10 @@ func _ready():
 
 ## 初始僵尸管理器
 func init_zombie_manager(game_para:ResourceLevelData):
+	# 在关卡初始化时准备机甲和动画，开战时只把博士加入场景。
+	if game_para.doctor_battle:
+		var doctor_scene: PackedScene = load("res://scenes/character/zombie_boss/zombie_boss_001_doctor.tscn")
+		_prepared_doctor = doctor_scene.instantiate() as ZB001Doctor
 	## 出怪模式
 	monster_mode = game_para.monster_mode
 	## 是否为僵尸快跑模式
@@ -103,7 +107,8 @@ func init_zombie_manager(game_para:ResourceLevelData):
 	match monster_mode:
 		## 没有僵尸刷新,直接启动最后一波僵尸检查计时器
 		ResourceLevelData.E_MonsterMode.Null:
-			check_zombie_end_wave_timer.start()
+			if not game_para.doctor_battle:
+				check_zombie_end_wave_timer.start()
 
 		ResourceLevelData.E_MonsterMode.Norm:
 			## 如果游戏是多轮游戏
@@ -126,7 +131,25 @@ func init_zombie_manager(game_para:ResourceLevelData):
 			hammer_zombie_manager.signal_wave_refresh.connect(wave_refresh)
 
 ## 开始第一波
+var doctor: ZB001Doctor
+var _prepared_doctor: ZB001Doctor
+
+func _exit_tree() -> void:
+	if is_instance_valid(_prepared_doctor):
+		_prepared_doctor.free()
+
+
 func start_game():
+	if main_game.game_para.doctor_battle:
+		if not is_instance_valid(_prepared_doctor):
+			return
+		doctor = _prepared_doctor
+		_prepared_doctor = null
+		doctor.z_index = 4000
+		doctor.signal_trophy_requested.connect(main_game.create_trophy, CONNECT_ONE_SHOT)
+		main_game.add_child(doctor)
+		main_game.level_info.get_node("BossHpProgressBar").bind_boss(doctor)
+		return
 	match monster_mode:
 		ResourceLevelData.E_MonsterMode.Null:
 			return
@@ -324,6 +347,8 @@ func delete_prepare_show_zombies():
 #region 植物调用相关，寒冰菇\火爆辣椒\三叶草
 ## 冰冻所有僵尸
 func ice_all_zombie(time_ice:float, time_decelerate: float):
+	if is_instance_valid(doctor):
+		doctor.be_ice_freeze(time_ice, time_decelerate)
 	## 冰消珊瑚
 	is_ice = true
 	start_ice_timer(time_ice)
@@ -361,6 +386,8 @@ func jalapeno_bomb_item_lane(lane:int):
 
 ## 火爆辣椒爆炸整行僵尸
 func jalapeno_bomb_lane_zombie(lane:int):
+	if is_instance_valid(doctor):
+		doctor.be_jalapeno(1800)
 	#print(all_zombies_2d[lane])
 	for i in range(all_zombies_2d[lane].size()-1,-1,-1) :
 		if is_instance_valid(all_zombies_2d[lane][i]):
@@ -617,3 +644,73 @@ func death_all_zombie():
 			var zombie:Zombie000Base = zombie_row[i]
 			zombie.character_death_disappear()
 #endregion
+
+func can_spawn_skill_zombie(zombie_type: Global.ZombieType, lane: int) -> bool:
+	if lane < 0 or lane >= all_zombie_rows.size() or lane >= all_zombies_2d.size():
+		return false
+	# 目标行及出生点必须仍属于有效场景，避免使用已卸载的行数据。
+	var row: ZombieRow = all_zombie_rows[lane]
+	if not is_instance_valid(row) or not row.is_inside_tree() or row.is_queued_for_deletion() \
+		or not is_instance_valid(row.zombie_create_position):
+		return false
+	if zombie_type == 0 or not Global.ZombieInfo.has(zombie_type):
+		return false
+	# 注册场景必须可以实例化，空类型不会进入通用创建入口。
+	var scene: PackedScene = Global.get_zombie_info(zombie_type, Global.ZombieInfoAttribute.ZombieScenes) as PackedScene
+	if scene == null or not scene.can_instantiate():
+		return false
+	# Both 表示两栖僵尸，或允许两种类型的行；其余情况要求水陆类型一致。
+	var row_type: Global.ZombieRowType = Global.get_zombie_info(zombie_type, Global.ZombieInfoAttribute.ZombieRowType)
+	return row_type == Global.ZombieRowType.Both \
+		or row.zombie_row_type == Global.ZombieRowType.Both or row_type == row.zombie_row_type
+
+func create_skill_zombie(zombie_type: Global.ZombieType, lane: int, spawn_x: float) -> Zombie000Base:
+	if not (main_game.main_game_progress == MainGameManager.E_MainGameProgress.MAIN_GAME) or not is_finite(spawn_x) or not can_spawn_skill_zombie(zombie_type, lane):
+		return null
+	# 新僵尸挂载到实际目标行，继续沿用该行的绘制层级和后续换行规则。
+	var row: ZombieRow = all_zombie_rows[lane]
+	# 此处只取标准行高；屋顶坡面高度由僵尸 ready_norm() 根据 X 修正一次。
+	var spawn_position := Vector2(spawn_x, row.zombie_create_position.global_position.y)
+	if not spawn_position.is_finite():
+		return null
+	# -1 表示技能生成，不归属自然波次，也不接入自然波次的掉血刷新统计。
+	var init_parameters: Dictionary = {
+		Zombie000Base.E_ZInitAttr.CharacterInitType: Character000Base.E_CharacterInitType.IsNorm,
+		Zombie000Base.E_ZInitAttr.Lane: lane,
+		Zombie000Base.E_ZInitAttr.CurrWave: -1,
+		
+	}
+	return create_norm_zombie(zombie_type, row, init_parameters, spawn_position)
+
+func create_skill_bungi(target_cell: PlantCell, anchor: Marker2D, on_created: Callable = Callable()) -> Zombie021Bungi:
+	if not (main_game.main_game_progress == MainGameManager.E_MainGameProgress.MAIN_GAME) or not is_instance_valid(target_cell) \
+		or target_cell.is_queued_for_deletion() or not target_cell.is_inside_tree() \
+		or not main_game.is_ancestor_of(target_cell) or target_cell.get_bungi_target() == null:
+		return null
+	# 目标所在行，不使用展示用的一起始行号。
+	var lane: int = target_cell.row_col.x
+	if not can_spawn_skill_zombie(Global.ZombieType.Z021Bungi, lane):
+		return null
+	# 父节点沿用实际僵尸行，保持现有行层级和死亡登记方式。
+	var row: ZombieRow = all_zombie_rows[lane]
+	# 根节点使用落点基准；身体上方偏移由蹦极自身处理，坡面由 ready_norm 修正一次。
+	var spawn_position := Vector2(target_cell.global_position.x + target_cell.size.x / 2.0,
+		row.zombie_create_position.global_position.y)
+	if not spawn_position.is_finite():
+		return null
+	# 技能生成不归属自然波次，但仍正常计入场上僵尸数量。
+	var init_parameters: Dictionary = {
+		Zombie000Base.E_ZInitAttr.CharacterInitType: Character000Base.E_CharacterInitType.IsNorm,
+		Zombie000Base.E_ZInitAttr.Lane: lane,
+		Zombie000Base.E_ZInitAttr.CurrWave: -1,
+		
+	}
+	return create_norm_zombie(Global.ZombieType.Z021Bungi, row, init_parameters,
+		spawn_position, _initialize_skill_bungi.bind(target_cell, anchor, on_created)) as Zombie021Bungi
+
+func _initialize_skill_bungi(zombie: Zombie021Bungi, target_cell: PlantCell, anchor: Marker2D, on_created: Callable) -> void:
+	# 博士已经通过进入动画表现召唤，蹦极入树后隐藏靶子并立即下降。
+	zombie.plant_cell = target_cell
+	zombie.boss_rope_anchor = anchor
+	if on_created.is_valid():
+		on_created.call(zombie)

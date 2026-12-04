@@ -122,6 +122,9 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 			return
 		if not enemy.curr_be_attack_status & can_attack_plant_status:
 			return
+	elif enemy is ZB000Base:
+		attack_once(enemy)
+		return
 	elif enemy is Zombie000Base:
 		## 子弹阵营为植物
 		if bullet_camp == Global.CharacterType.Zombie:
@@ -146,7 +149,9 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 
 ## 对敌人造成伤害
 func _attack_enemy(enemy:Character000Base):
-	if enemy is Zombie000Base:
+	if enemy is ZB000Base:
+		enemy.be_attacked_bullet(attack_value, bullet_mode, true, trigger_be_attack_sfx, damage_element)
+	elif enemy is Zombie000Base:
 		_attack_zombie(enemy)
 	elif enemy is Plant000Base:
 		_attack_plant(enemy)
@@ -170,7 +175,15 @@ func get_first_be_hit_plant_in_cell(plant:Plant000Base)->Plant000Base:
 	return plant
 
 ## 攻击一次
+var _hit_boss_ids: Dictionary[int, bool] = {}
+
 func attack_once(enemy:Character000Base):
+	if enemy is ZB000Base:
+		if bullet_camp != Global.CharacterType.Plant or not (can_attack_zombie_status & Zombie000Base.E_BeAttackStatusZombie.IsNorm):
+			return
+		if not enemy._can_receive_damage() or _hit_boss_ids.has(enemy.get_instance_id()):
+			return
+		_hit_boss_ids[enemy.get_instance_id()] = true
 	curr_attack_num += 1
 	if max_attack_num != -1 and curr_attack_num > max_attack_num:
 		return

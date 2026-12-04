@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=30 format=3 uid="uid://cvtw6hcqmm5dp"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cvtw6hcqmm5dp"]
 
 [ext_resource type="Texture2D" uid="uid://c52hfstepdo3l" path="res://assets/reanim/LotusFairy/idle_atlas.png" id="1_atlas"]
 
@@ -333,7 +333,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("atlas_23")
 }],
-"loop": true,
+"loop": 1,
 "name": &"idle",
 "speed": 12.0
 }]

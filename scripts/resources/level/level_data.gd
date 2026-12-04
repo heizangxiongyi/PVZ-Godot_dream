@@ -153,6 +153,7 @@ func set_choose_level(curr_game_mode:Global.MainScenes, curr_level_page:int, cur
 #region 出怪参数
 @export_group("出怪参数")
 ## 出怪模式
+@export var doctor_battle := false
 @export var monster_mode:E_MonsterMode = E_MonsterMode.Norm
 ## 是否为小僵尸模式
 @export var is_mini_zombie := false
@@ -220,6 +221,8 @@ func set_choose_level(curr_game_mode:Global.MainScenes, curr_level_page:int, cur
 @export var card_order_zombie:Dictionary[int, Global.ZombieType] = {}
 ## 创建卡片的倍率
 @export var create_new_card_speed:float = 1
+## 开局预放的传送带卡片数量。
+@export_range(1, 10) var conveyor_initial_card_count := 1
 
 @export_subgroup("种子雨卡片参数")
 ## 可能出现的卡片和概率

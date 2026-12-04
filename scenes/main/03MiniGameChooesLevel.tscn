@@ -35,6 +35,14 @@
 [ext_resource type="BitMap" uid="uid://bc7yq02xscrlr" path="res://assets/image/ui/ui_level/Almanac_CloseButton_Mask.png" id="27_2sh17"]
 [ext_resource type="Texture2D" uid="uid://ddq8w41grl3re" path="res://assets/image/choose_level/111.png" id="27_pw6t1"]
 
+[ext_resource type="Texture2D" path="res://assets/image/ui/ui_challenge/Challenge_Thumbnails.jpg" id="boss_head"]
+[ext_resource type="Resource" path="res://resources/level_date_resource/mode_minigame/minigame_06_boss.tres" id="boss_level"]
+
+[sub_resource type="AtlasTexture" id="DoctorThumbnail"]
+atlas = ExtResource("boss_head")
+region = Rect2(1520, 0, 80, 65)
+filter_clip = true
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pmduy"]
 
 [sub_resource type="Animation" id="Animation_msri8"]
@@ -530,6 +538,36 @@ stretch_mode = 4
 
 [node name="ChooseLevelButton6" parent="AllPage/GridContainer" instance=ExtResource("9_xsph7")]
 layout_mode = 2
+curr_level_data_game_para = ExtResource("boss_level")
+
+[node name="Label" parent="AllPage/GridContainer/ChooseLevelButton6/TextureButton" index="0"]
+text = "僵王博士"
+
+[node name="Panel" type="Panel" parent="AllPage/GridContainer/ChooseLevelButton6"]
+clip_children = 1
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -45.93979
+offset_top = 0.98791504
+offset_right = 42.06021
+offset_bottom = 68.9879
+grow_horizontal = 2
+pivot_offset = Vector2(41, 33.5)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_we3l7")
+
+[node name="TextureRect" type="TextureRect" parent="AllPage/GridContainer/ChooseLevelButton6/Panel"]
+layout_mode = 0
+offset_left = -1.0602112
+offset_top = -4.987915
+offset_right = 88.93979
+offset_bottom = 76.012085
+texture = SubResource("DoctorThumbnail")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="ChooseLevelButton7" parent="AllPage/GridContainer" instance=ExtResource("9_xsph7")]
 layout_mode = 2
@@ -758,3 +796,5 @@ vertical_alignment = 1
 [editable path="AllPage/GridContainer/ChooseLevelButton4/Panel/TextureRect/Rain"]
 [editable path="AllPage/GridContainer/ChooseLevelButton5"]
 [editable path="AllPage/GridContainer2/ChooseLevelButton"]
+
+[editable path="AllPage/GridContainer/ChooseLevelButton6"]

@@ -120,6 +120,7 @@ var main_game_progress := E_MainGameProgress.NONE:
 #region 游戏数据
 @export_group("地图特殊地形")
 ## 斜面(屋顶)
+@onready var boss_items: Node2D = $BossItems
 @export var main_game_slope:MainGameSlope
 ## 雪人僵尸逃跑概率(默认不使用该概率,赌狗小游戏使用)
 var p_yeti_run :float= -1
@@ -1618,7 +1619,8 @@ func _ready() -> void:
 			if game_para.can_choosed_card:
 				card_manager.card_slot_appear_choose()
 			else:
-				await get_tree().create_timer(1.0, false).timeout
+				if not game_para.doctor_battle:
+					await get_tree().create_timer(1.0, false).timeout
 				no_choosed_card_start_game()
 		else:
 			main_game_start()
@@ -1684,7 +1686,8 @@ func _init_game_BGM():
 
 ## 不用选择卡片进行的流程
 func no_choosed_card_start_game():
-	await get_tree().create_timer(2.0, false).timeout
+	var preview_hold := 1.0 if game_para.doctor_battle else 2.0
+	await get_tree().create_timer(preview_hold, false).timeout
 	## 相机移动回游戏场景
 	await camera_2d.move_back_ori()
 	main_game_start()

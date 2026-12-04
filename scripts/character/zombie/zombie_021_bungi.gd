@@ -30,6 +30,52 @@ func _ready() -> void:
 @export var is_umbrella_raise := false
 ## 蹦极僵尸所在PlantCell
 var plant_cell:PlantCell
+var boss_rope_anchor: Marker2D
+signal signal_steal_finished
+
+static var boss_rope_texture: Texture2D
+var boss_rope: Line2D
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(boss_rope):
+		_update_boss_rope()
+
+
+func _create_boss_rope() -> void:
+	# 普通蹦极仍沿用原有绳段。博士召唤的蹦极使用手和身体之间的一根绳。
+	bungee_cords.hide()
+	boss_rope = Line2D.new()
+	boss_rope.name = "BossRope"
+	if boss_rope_texture == null:
+		# 绳贴图沿纵向绘制，Line2D 沿 U 轴平铺。
+		var rope_segment: Sprite2D = bungee_cords.get_node("BungeeCord")
+		var rope_image := rope_segment.texture.get_image()
+		rope_image.rotate_90(COUNTERCLOCKWISE)
+		boss_rope_texture = ImageTexture.create_from_image(rope_image)
+	boss_rope.texture = boss_rope_texture
+	boss_rope.width = boss_rope_texture.get_height()
+	boss_rope.texture_mode = Line2D.LINE_TEXTURE_TILE
+	boss_rope.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	boss_rope.antialiased = true
+	boss_rope.z_as_relative = false
+	boss_rope.z_index = 3999
+	boss_rope.add_point(Vector2.ZERO)
+	boss_rope.add_point(Vector2.ZERO)
+	add_child(boss_rope)
+	_update_boss_rope()
+
+
+func _update_boss_rope() -> void:
+	if not is_instance_valid(boss_rope_anchor) or not boss_rope_anchor.is_inside_tree():
+		boss_rope.hide()
+		return
+	var hand_position := boss_rope_anchor.global_position
+	var harness_position := bungee_cords.global_position
+	boss_rope.visible = harness_position.y > hand_position.y
+	boss_rope.set_point_position(0, boss_rope.to_local(hand_position))
+	boss_rope.set_point_position(1, boss_rope.to_local(harness_position))
+
 
 func ready_norm():
 	super()
@@ -39,12 +85,15 @@ func ready_norm():
 	## 蹦极僵尸初始化时先禁用受击组件
 	hurt_box_component.disable_component(ComponentNormBase.E_IsEnableFactor.Character)
 
-	bungee_target.position.y -= 600
-	var tween_bungee_target = create_tween()
-	tween_bungee_target.tween_property(bungee_target, "position:y", bungee_target.position.y+600, 0.5)
-
 	body_correct.position.y -= 600
-	await get_tree().create_timer(2, false).timeout
+	if is_instance_valid(boss_rope_anchor):
+		bungee_target.hide()
+		_create_boss_rope()
+	else:
+		bungee_target.position.y -= 600
+		var tween_bungee_target = create_tween()
+		tween_bungee_target.tween_property(bungee_target, "position:y", bungee_target.position.y + 600, 0.5)
+		await get_tree().create_timer(2, false).timeout
 	var tween = create_tween()
 	tween.set_parallel()
 	# 在动画进行到 2.5 秒时调用函数
@@ -76,6 +125,7 @@ func raise_start():
 	tween.tween_property(shadow, ^"scale", Vector2.ZERO, 0.5)
 
 	await tween.finished
+	signal_steal_finished.emit()
 	character_death_disappear()
 
 ## 偷盗植物

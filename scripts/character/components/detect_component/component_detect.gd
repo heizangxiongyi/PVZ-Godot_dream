@@ -90,6 +90,11 @@ func disable_component(is_enable_factor:E_IsEnableFactor):
 ## 敌人进入当前区域，若为同一行，当前帧进行判断是否可以攻击
 func _on_area_2d_area_entered(area: Area2D) -> void:
 	var enemy = area.owner
+	if enemy is ZB000Base:
+		if not enemy.signal_status_update.is_connected(_on_boss_status_update):
+			enemy.signal_status_update.connect(_on_boss_status_update)
+		need_judge = true
+		return
 	if enemy == null:
 		return
 	if is_lane and owner.lane != enemy.lane:
@@ -126,25 +131,12 @@ func _on_enemy_zombie_lane_update(zombie:Zombie000Base):
 
 ## 如果检测到可以被攻击的敌人，发射信号,保存当前敌人，return,若到最后没有检测到敌人，发射信号，重置当前敌人，return
 func judge_is_have_enemy():
-	#print("判定敌人")
-	for ray_area in all_ray_area:
-		var all_enemy_area = ray_area.get_overlapping_areas()
-		for enemy_area in all_enemy_area:
-			if not enemy_area.owner is Character000Base:
-				continue
-			var enemy:Character000Base = enemy_area.owner
-			if _judge_enemy_is_can_be_attack(enemy):
-				enemy_can_be_attacked = enemy
-				if enemy_can_be_attacked is Plant000Base and is_instance_valid(enemy_can_be_attacked):
-					enemy_can_be_attacked = get_first_be_hit_plant_in_cell(enemy_can_be_attacked)
-					if enemy_can_be_attacked == null:
-						continue
-					enemy_can_be_attacked.signal_character_death.connect(func():need_judge = true)
-				signal_can_attack.emit()
-				return true
-
-	## 如果循环结束还未return,未找到敌人
-	enemy_can_be_attacked = null
+	enemy_can_be_attacked = _select_attack_target(false)
+	if is_instance_valid(enemy_can_be_attacked):
+		if enemy_can_be_attacked is Plant000Base:
+			enemy_can_be_attacked.signal_character_death.connect(func(): need_judge = true)
+		signal_can_attack.emit()
+		return true
 	signal_not_can_attack.emit()
 	return false
 
@@ -166,8 +158,10 @@ func get_first_be_hit_plant_in_cell(plant:Plant000Base)->Plant000Base:
 
 ## 判断敌人是否可以被攻击
 func _judge_enemy_is_can_be_attack(enemy:Character000Base)->bool:
-	if not is_instance_valid(enemy):
+	if not is_instance_valid(enemy) or enemy.is_death or enemy.is_queued_for_deletion():
 		return false
+	if enemy is ZB000Base:
+		return owner is Plant000Base and enemy._can_receive_damage() and (can_attack_zombie_status & Zombie000Base.E_BeAttackStatusZombie.IsNorm) != 0
 	## 先判断行属性
 	if is_lane and owner.lane != enemy.lane:
 		return false
@@ -197,21 +191,33 @@ func _judge_enemy_is_can_be_attack(enemy:Character000Base)->bool:
 		return false
 
 ## 更新可攻击敌人为第一个敌人(最前面的敌人),投手类使用
-func update_first_enemy()->Character000Base:
-	enemy_can_be_attacked = null
-	for ray_area in all_ray_area:
-		var all_enemy_area = ray_area.get_overlapping_areas()
-		for enemy_area in all_enemy_area:
-			var enemy:Character000Base = enemy_area.owner
-			## 如果敌人可以被攻击
-			if _judge_enemy_is_can_be_attack(enemy):
-				if is_instance_valid(enemy_can_be_attacked):
-					if enemy_can_be_attacked.global_position.x > enemy.global_position.x:
-						enemy_can_be_attacked = enemy
-				else:
-					enemy_can_be_attacked = enemy
-	#print(enemy_can_be_attacked.global_position.x, enemy_can_be_attacked.name)
+func update_first_enemy() -> Character000Base:
+	enemy_can_be_attacked = _select_attack_target(true)
 	return enemy_can_be_attacked
+
+
+func _select_attack_target(closest: bool) -> Character000Base:
+	var regular_target: Character000Base
+	var same_lane_zombie: Zombie000Base
+	var boss: ZB000Base
+	for candidate in get_all_enemy_can_be_attacked():
+		if candidate is ZB000Base:
+			boss = candidate
+			continue
+		var target := candidate
+		if not closest and candidate is Plant000Base:
+			target = get_first_be_hit_plant_in_cell(candidate)
+			if not is_instance_valid(target):
+				continue
+		if regular_target == null or (closest and target.global_position.x < regular_target.global_position.x):
+			regular_target = target
+		if owner is Plant000Base and candidate is Zombie000Base and candidate.lane == owner.lane \
+				and (candidate.global_position.x - owner.global_position.x) * owner.direction_x_root >= 0.0:
+			if same_lane_zombie == null or candidate.global_position.x < same_lane_zombie.global_position.x:
+				same_lane_zombie = candidate
+	if boss != null:
+		return same_lane_zombie if same_lane_zombie != null else boss
+	return regular_target
 
 
 ## 获取所有可以被攻击的敌人
@@ -231,3 +237,6 @@ func owner_be_hypno():
 	enemy_collision_lay = plant_enemy_collision_lay
 	disable_component(ComponentNormBase.E_IsEnableFactor.Hypno)
 	enable_component(ComponentNormBase.E_IsEnableFactor.Hypno)
+
+func _on_boss_status_update() -> void:
+	need_judge = true

@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3 uid="uid://da6kt5eabg28i"]
+[gd_scene format=3 uid="uid://da6kt5eabg28i"]
 
 [ext_resource type="PackedScene" uid="uid://c5cke4cm02um7" path="res://scenes/character/plant/plant_000_base.tscn" id="1_kxqnt"]
 [ext_resource type="Script" uid="uid://vp45raoysyy" path="res://scripts/character/plant/plant_012_grave_buster.gd" id="2_2a3ft"]
@@ -44,7 +44,6 @@ anim_offset_max = 1.0
 
 [sub_resource type="GDScript" id="GDScript_xhurg"]
 script/source = "extends GPUParticles2D
-class_name GPUParticles2DGraveBuster
 
 ## 2秒后删除自身
 func free_self_after_two_sec():
@@ -1159,100 +1158,110 @@ nodes/TimeScale/node = SubResource("AnimationNodeTimeScale_nakwi")
 nodes/TimeScale/position = Vector2(520, 100)
 node_connections = [&"output", 0, &"TimeScale", &"TimeScale", 0, &"StateMachine"]
 
-[node name="Plant012GraveBuster" node_paths=PackedStringArray("node_no_change_direction") instance=ExtResource("1_kxqnt")]
+[node name="Plant012GraveBuster" unique_id=1705182067 node_paths=PackedStringArray("node_no_change_direction") instance=ExtResource("1_kxqnt")]
 script = ExtResource("2_2a3ft")
 plant_type = 12
+ultimate_particle_y_offset = -35.0
 node_no_change_direction = [NodePath("HpComponent"), NodePath("SleepComponent"), null]
 
 [node name="BodyCorrect" parent="Body" index="0"]
 position = Vector2(-41, -90)
 
-[node name="Gravebuster_tooth1" type="Sprite2D" parent="Body/BodyCorrect" index="0"]
-position = Vector2(7.3, 48.78752)
+[node name="Gravebuster_tooth1" type="Sprite2D" parent="Body/BodyCorrect" index="0" unique_id=926329702]
+position = Vector2(6.7101264, 45.489452)
+scale = Vector2(1.0171942, 0.98930377)
 texture = ExtResource("2_xhurg")
 centered = false
 
-[node name="Gravebuster_tooth2" type="Sprite2D" parent="Body/BodyCorrect" index="1"]
-position = Vector2(12, 44.539623)
+[node name="Gravebuster_tooth2" type="Sprite2D" parent="Body/BodyCorrect" index="1" unique_id=246496735]
+position = Vector2(11.55021, 44.010548)
+scale = Vector2(1.0171942, 0.98930377)
 texture = ExtResource("3_2a3ft")
 centered = false
 
-[node name="Gravebuster_tooth3" type="Sprite2D" parent="Body/BodyCorrect" index="2"]
-position = Vector2(26.6, 45.6)
+[node name="Gravebuster_tooth3" type="Sprite2D" parent="Body/BodyCorrect" index="2" unique_id=2060950303]
+position = Vector2(26.340084, 43.54937)
+scale = Vector2(1.0171942, 0.98930377)
 texture = ExtResource("4_27we4")
 centered = false
 
-[node name="Gravebuster_tooth6" type="Sprite2D" parent="Body/BodyCorrect" index="3"]
-position = Vector2(59, 47.80421)
+[node name="Gravebuster_tooth6" type="Sprite2D" parent="Body/BodyCorrect" index="3" unique_id=1259662088]
+position = Vector2(59.359917, 46.13038)
+scale = Vector2(1.0171942, 0.98930377)
 texture = ExtResource("5_1p5sv")
 centered = false
 
-[node name="Gravebuster_tooth5" type="Sprite2D" parent="Body/BodyCorrect" index="4"]
-position = Vector2(49, 44.2)
+[node name="Gravebuster_tooth5" type="Sprite2D" parent="Body/BodyCorrect" index="4" unique_id=1030182518]
+position = Vector2(49.229958, 41.939243)
+scale = Vector2(1.0171942, 0.98930377)
 texture = ExtResource("6_dsbn4")
 centered = false
 
-[node name="Gravebuster_tooth4" type="Sprite2D" parent="Body/BodyCorrect" index="5"]
-position = Vector2(37.9, 44.039623)
+[node name="Gravebuster_tooth4" type="Sprite2D" parent="Body/BodyCorrect" index="5" unique_id=1113099950]
+position = Vector2(37.870045, 43.340504)
+scale = Vector2(1.0171942, 0.98930377)
 texture = ExtResource("7_up1rf")
 centered = false
 
-[node name="Gravebuster_vines" type="Sprite2D" parent="Body/BodyCorrect" index="6"]
-position = Vector2(-1.8, 5.5)
+[node name="Gravebuster_vines" type="Sprite2D" parent="Body/BodyCorrect" index="6" unique_id=1294690404]
+position = Vector2(-2.479748, 6.89958)
+scale = Vector2(1.0171942, 0.97690713)
 texture = ExtResource("8_e122l")
 centered = false
 
-[node name="Gravebuster_head" type="Sprite2D" parent="Body/BodyCorrect" index="7"]
-position = Vector2(3, 13.5)
+[node name="Gravebuster_head" type="Sprite2D" parent="Body/BodyCorrect" index="7" unique_id=2100063657]
+position = Vector2(2.420252, 14.669621)
+scale = Vector2(1.0171942, 0.97690713)
 texture = ExtResource("9_sguxt")
 centered = false
 
-[node name="Gravebuster_eyebrows" type="Sprite2D" parent="Body/BodyCorrect" index="8"]
-position = Vector2(12.1, 16.2)
-scale = Vector2(1, 0.844)
+[node name="Gravebuster_eyebrows" type="Sprite2D" parent="Body/BodyCorrect" index="8" unique_id=1455284544]
+position = Vector2(12, 18.270042)
+scale = Vector2(1.001, 0.74027437)
 texture = ExtResource("10_axj0w")
 centered = false
 
-[node name="Gravebuster_leaf1" type="Sprite2D" parent="Body/BodyCorrect" index="9"]
-position = Vector2(-9.1, 12.7)
-rotation = 0.153589
-scale = Vector2(0.999, 0.999)
+[node name="Gravebuster_leaf1" type="Sprite2D" parent="Body/BodyCorrect" index="9" unique_id=1805036922]
+position = Vector2(-11.920253, 17.770462)
+rotation = -0.27022362
+scale = Vector2(0.996, 0.9843038)
+skew = -0.0010460134
 texture = ExtResource("11_fdwy4")
 centered = false
 
-[node name="Gravebuster_leaf2" type="Sprite2D" parent="Body/BodyCorrect" index="10"]
-position = Vector2(84.43542, 18.1)
-rotation = 1.0948341
-scale = Vector2(0.945, 1.0276458)
-skew = 0.049487177
+[node name="Gravebuster_leaf2" type="Sprite2D" parent="Body/BodyCorrect" index="10" unique_id=1053122805]
+position = Vector2(79.68017, 16.689875)
+rotation = 0.5676078
+scale = Vector2(0.93980163, 1.0152025)
+skew = 0.057941686
 texture = ExtResource("12_sd0vj")
 centered = false
 
-[node name="Gravebuster_leaf3" type="Sprite2D" parent="Body/BodyCorrect" index="11"]
-position = Vector2(62.835415, 4.0354133)
-rotation = 0.164061
-scale = Vector2(1.0182917, 0.95064586)
-skew = 0.0680678
+[node name="Gravebuster_leaf3" type="Sprite2D" parent="Body/BodyCorrect" index="11" unique_id=1049802229]
+position = Vector2(67.21055, 6.989874)
+rotation = 0.8127044
+scale = Vector2(1.0121013, 0.9396033)
+skew = 0.07818642
 texture = ExtResource("12_sd0vj")
 centered = false
 
-[node name="Gravebuster_leaf4" type="Sprite2D" parent="Body/BodyCorrect" index="12"]
-position = Vector2(29.6, 0.3)
-rotation = 6.0556736
-scale = Vector2(0.995, 0.9116459)
-skew = -0.15297103
+[node name="Gravebuster_leaf4" type="Sprite2D" parent="Body/BodyCorrect" index="12" unique_id=1912947661]
+position = Vector2(31.760336, 0.32953784)
+rotation = 6.3102803
+scale = Vector2(0.9902996, 0.89730376)
+skew = -0.15638053
 texture = ExtResource("12_sd0vj")
 centered = false
 
-[node name="Gravebuster_leaf5" type="Sprite2D" parent="Body/BodyCorrect" index="13"]
-position = Vector2(6.8, 13.3)
-rotation = 4.7089
-scale = Vector2(0.93729174, 1.034)
-skew = -0.0006178717
+[node name="Gravebuster_leaf5" type="Sprite2D" parent="Body/BodyCorrect" index="13" unique_id=1561252840]
+position = Vector2(7.05021, 14.420253)
+rotation = 4.681252
+scale = Vector2(0.92360336, 1.0307004)
+skew = -0.0062819435
 texture = ExtResource("12_sd0vj")
 centered = false
 
-[node name="GPUParticles2DGraveBuster" type="GPUParticles2D" parent="Body/BodyCorrect" index="14"]
+[node name="GPUParticles2DGraveBuster" type="GPUParticles2D" parent="Body/BodyCorrect" index="14" unique_id=1810911953]
 unique_name_in_owner = true
 modulate = Color(0.235294, 0.235294, 0.219608, 1)
 material = SubResource("CanvasItemMaterial_i8y7p")
@@ -1265,12 +1274,10 @@ script = SubResource("GDScript_xhurg")
 [node name="BlinkComponent" parent="." index="5"]
 is_enable_default = false
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." index="8"]
-libraries = {
-&"": SubResource("AnimationLibrary_apf3a")
-}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." index="8" unique_id=152335067]
+libraries/ = SubResource("AnimationLibrary_apf3a")
 
-[node name="AnimationTree" type="AnimationTree" parent="." index="9"]
+[node name="AnimationTree" type="AnimationTree" parent="." index="9" unique_id=268439930]
 deterministic = false
 tree_root = SubResource("AnimationNodeBlendTree_sd45s")
 advance_expression_base_node = NodePath("..")

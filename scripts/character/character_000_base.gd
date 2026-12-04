@@ -367,15 +367,16 @@ func be_ice_freeze(time:float, new_time_ice_end_decelerate:float):
 	if all_timer[E_TimerType.IceFreeze].time_left < time:
 		all_timer[E_TimerType.IceFreeze].start(time)
 
-	## 冰冻特效
+	_show_ground_ice_effect(time)
+	_refresh_wet_color_visibility()
+
+
+func _show_ground_ice_effect(duration: float) -> void:
 	if is_instance_valid(ice_effect):
 		ice_effect.queue_free()
-	## 冰冻效果
 	ice_effect = SceneRegistry.ICE_EFFECT.instantiate()
 	add_child(ice_effect)
-	ice_effect = ice_effect
-	ice_effect.start_ice_effect(time)
-	_refresh_wet_color_visibility()
+	ice_effect.start_ice_effect(duration)
 
 ## 冰冻控制计时器结束
 func _on_ice_freeze_timer_timeout() -> void:
@@ -495,12 +496,7 @@ func _try_freeze_reaction():
 	if not is_instance_valid(all_timer[E_TimerType.FreezeReaction]):
 		all_timer[E_TimerType.FreezeReaction] = GlobalUtils.create_new_timer_once(self, _on_freeze_reaction_timer_timeout)
 	all_timer[E_TimerType.FreezeReaction].start(freeze_reaction_time)
-	## 冰晶特效（续期时也重播，否则特效会先于状态消失）
-	if is_instance_valid(ice_effect):
-		ice_effect.queue_free()
-	ice_effect = SceneRegistry.ICE_EFFECT.instantiate()
-	add_child(ice_effect)
-	ice_effect.start_ice_effect(freeze_reaction_time)
+	_show_ground_ice_effect(freeze_reaction_time)
 
 ## 是否有「真正的」冰来源（寒冰菇冰冻 / 冰豌豆减速），不含冻结反应本身
 func _has_ice_source() -> bool:
