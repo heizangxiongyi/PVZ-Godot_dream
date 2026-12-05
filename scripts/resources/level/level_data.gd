@@ -223,6 +223,9 @@ func set_choose_level(curr_game_mode:Global.MainScenes, curr_level_page:int, cur
 @export var create_new_card_speed:float = 1
 ## 开局预放的传送带卡片数量。
 @export_range(1, 10) var conveyor_initial_card_count := 1
+## 博士关卡专用：card_order_plant 里的固定卡全部发完之后，再连续发几张「只可能是投手」的卡。
+## 用于让前期快速凑出进攻阵容（0 = 关闭，发完固定卡直接进加权随机）。
+@export_range(0, 20) var doctor_opening_pult_count := 0
 
 @export_subgroup("种子雨卡片参数")
 ## 可能出现的卡片和概率

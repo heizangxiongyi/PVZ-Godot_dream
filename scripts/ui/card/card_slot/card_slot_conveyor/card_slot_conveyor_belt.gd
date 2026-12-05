@@ -33,6 +33,15 @@ var doctor_battle := false
 var last_random_plant := Global.PlantType.Null
 ## 博士关卡的开局指定卡由传送带逐张送入，而不是初始化时直接铺在卡槽里。
 var initial_cards_remaining := 0
+## 开局固定卡发完之后，还要发几张「只可能是投手」的卡（见 ResourceLevelData.doctor_opening_pult_count）。
+## 🔴 只递减到 0 为止，之后完全交给 _pick_doctor_battle_plant 的加权随机。
+var opening_pult_remaining := 0
+## 投手三兄弟：卷心菜 / 玉米 / 西瓜。开局保底只在这三个里抽（花盆、辣椒、冰蘑菇都不给）。
+const OPENING_PULT_TYPES: Array[Global.PlantType] = [
+	Global.PlantType.P033CabbagePult,
+	Global.PlantType.P035CornPult,
+	Global.PlantType.P040MelonPult,
+]
 const DOCTOR_INITIAL_CARD_FIRST_DELAY := 0.5
 const DOCTOR_INITIAL_CARD_INTERVAL := 3.5
 #endregion
@@ -69,6 +78,8 @@ func init_card_slot_conveyor_belt(game_para:ResourceLevelData):
 	self.card_order_plant = game_para.card_order_plant
 	self.card_order_zombie = game_para.card_order_zombie
 	self.create_new_card_speed = game_para.create_new_card_speed
+	## 固定卡之后的投手保底张数（只对博士关卡有意义）
+	opening_pult_remaining = game_para.doctor_opening_pult_count if doctor_battle else 0
 	## 修改倍率
 	create_new_card_cd = create_new_card_cd / create_new_card_speed
 	create_new_card_timer.wait_time = create_new_card_cd
@@ -138,7 +149,12 @@ func _create_new_card():
 	elif card_order_zombie.has(all_num_card):
 		new_card_prefabs = AllCards.all_zombie_card_prefabs[card_order_zombie[all_num_card]]
 	elif doctor_battle:
-		last_random_plant = _pick_doctor_battle_plant()
+		## 前几张固定卡发完后的「投手保底」阶段：只给投手，先把进攻阵容立起来。
+		if opening_pult_remaining > 0:
+			opening_pult_remaining -= 1
+			last_random_plant = _pick_opening_pult()
+		else:
+			last_random_plant = _pick_doctor_battle_plant()
 		new_card_prefabs = AllCards.all_plant_card_prefabs[last_random_plant]
 	else:
 		new_card_prefabs = card_random_pool.get_random_card()
@@ -153,6 +169,44 @@ func _create_new_card():
 	card_bg.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 
 	all_num_card += 1
+
+
+## 开局投手保底阶段：只在卷心菜 / 玉米 / 西瓜里按关卡基础权重抽。
+## 和 _pick_doctor_battle_plant 的三点区别：
+##   ① 花盆、辣椒、冰蘑菇直接剔除 —— 这一段就是要投手；
+##   ② 不做「空花盆少就削减投手权重」的惩罚 —— 开局正是要把空盆填满的时候；
+##   ③ 不做「花盆库存衰减」那套。
+## 只保留一条防堆积：同款已经躺在传送带上 ≥2 张时权重压到 1，避免连出四张一样的。
+func _pick_opening_pult() -> Global.PlantType:
+	var card_counts: Dictionary = {}
+	for card in curr_cards:
+		var t: int = int(card.card_plant_type)
+		card_counts[t] = int(card_counts.get(t, 0)) + 1
+
+	var weights: Dictionary = {}
+	var total_weight := 0
+	for plant_type in OPENING_PULT_TYPES:
+		var weight: int = int(card_random_pool.all_card_plant_type_probability.get(plant_type, 0))
+		if weight <= 0:
+			continue
+		if int(card_counts.get(plant_type, 0)) >= 2:
+			weight = 1
+		elif plant_type == last_random_plant:
+			@warning_ignore("integer_division")
+			weight /= 2
+		weights[plant_type] = weight
+		total_weight += weight
+
+	## 关卡没给这三种配权重时兜底给卷心菜，保证「保底」真的保得住
+	if total_weight <= 0:
+		return Global.PlantType.P033CabbagePult
+
+	var draw := randi_range(1, total_weight)
+	for plant_type in weights:
+		draw -= weights[plant_type]
+		if draw <= 0:
+			return plant_type
+	return Global.PlantType.P033CabbagePult
 
 
 func _pick_doctor_battle_plant() -> Global.PlantType:

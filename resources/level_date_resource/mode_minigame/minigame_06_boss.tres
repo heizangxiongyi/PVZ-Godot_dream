@@ -39,5 +39,6 @@ start_sun = 50000
 all_card_plant_type_probability = Dictionary[int, int]({15:8,21:12,33:10,34:55,35:5,40:10})
 card_order_plant = Dictionary[int, int]({0:33,1:21,2:33,3:15})
 conveyor_initial_card_count = 4
+doctor_opening_pult_count = 8
 create_new_card_speed = 1.5
 metadata/_custom_type_script = "uid://bjt3l56exxmdw"

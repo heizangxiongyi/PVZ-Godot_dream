@@ -876,6 +876,12 @@ var curr_zombie = [
 	ZombieType.Z025Imp,
 	### 单人雪橇车小队僵尸
 	ZombieType.Z1001BobsledSingle,
+
+	### 僵王博士：单独占最后一行。前面两个 Null 是网格占位（僵尸页 5 列），
+	### 垫 2 格让它落在第 6 行第 3 列，正好居中。
+	ZombieType.Null,
+	ZombieType.Null,
+	ZombieType.Z026Boss,
 ]
 #endregion
 
@@ -1519,6 +1525,8 @@ enum ZombieType {
 	Z024Gargantuar,
 	Z025Imp,
 
+	Z026Boss = 26,	## 僵王博士：只在博士关卡由 ZombieManager 直接实例化，不进自然刷怪
+
 	Z1001BobsledSingle=1001,	## 单个雪橇车僵尸
 	}
 
@@ -1536,6 +1544,7 @@ enum ZombieInfoAttribute{
 	SunCost,		## 阳光消耗
 	ZombieScenes,	## 植物场景预加载
 	ZombieRowType,	## 僵尸行类型
+	ZombieScenePath,	## 场景路径（仅用于无法 preload 的僵尸，取用时走 get_zombie_scene）
 }
 
 ## 僵尸信息
@@ -1717,6 +1726,19 @@ const ZombieInfo = {
 		ZombieInfoAttribute.ZombieRowType:ZombieRowType.Land
 	},
 
+	## 僵王博士（仅图鉴展示用；实际出战由 ZombieManager 直接 load 场景，不经本表）
+	## 🔴 它的脚本是 ZB000Base（继承 Character000Base），没有 init_zombie，
+	##    展示时必须设 character_init_type = IsShow 让它走 ready_show()。
+	## 🔴 也正因为 z_b_001_doctor.gd 在类型标注里直接引用了 Global.MainScenes，
+	##    这里不能 preload（会和 global.gd 形成循环引用），只能存路径、用时 load()。
+	ZombieType.Z026Boss:{
+		ZombieInfoAttribute.ZombieName: "ZombieBoss",
+		ZombieInfoAttribute.CoolTime: 0.0,
+		ZombieInfoAttribute.SunCost: 0,
+		ZombieInfoAttribute.ZombieScenePath: "res://scenes/character/zombie_boss/zombie_boss_001_doctor.tscn",
+		ZombieInfoAttribute.ZombieRowType:ZombieRowType.Both
+	},
+
 	## 单独雪橇僵尸
 	ZombieType.Z1001BobsledSingle:{
 		ZombieInfoAttribute.ZombieName: "ZombieBobsledSingle",
@@ -1734,6 +1756,14 @@ func get_zombie_info(zombie_type:ZombieType, info_attribute:ZombieInfoAttribute)
 		return null
 	var curr_zombie_info = ZombieInfo[zombie_type]
 	return curr_zombie_info[info_attribute]
+
+## 获取僵尸场景。绝大多数僵尸在 ZombieInfo 里是 preload 好的，
+## 只有无法 preload 的（僵王：脚本类型标注直接依赖 Global，preload 会循环引用）存的是路径。
+func get_zombie_scene(zombie_type:ZombieType) -> PackedScene:
+	var curr_zombie_info:Dictionary = ZombieInfo[zombie_type]
+	if curr_zombie_info.has(ZombieInfoAttribute.ZombieScenePath):
+		return load(curr_zombie_info[ZombieInfoAttribute.ZombieScenePath])
+	return curr_zombie_info[ZombieInfoAttribute.ZombieScenes]
 
 #endregion
 
@@ -1944,6 +1974,7 @@ var blacklist_refresh_zombie_types:Array[ZombieType] = [
 	ZombieType.Z010Dancer,
 	ZombieType.Z025Imp,
 	ZombieType.Z1001BobsledSingle,
+	ZombieType.Z026Boss,
 ]
 
 ## 获取僵尸行类型对应的 僵尸刷新白名单

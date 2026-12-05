@@ -73,22 +73,35 @@ func almanac_update_zombie_panel(curr_zombie_type:Global.ZombieType):
 	create_zombie(curr_zombie_type)
 
 func create_zombie(curr_zombie_type:Global.ZombieType):
-	var zombie_scene = Global.get_zombie_info(curr_zombie_type, Global.ZombieInfoAttribute.ZombieScenes)
-	var new_show_zombie:Zombie000Base = zombie_scene.instantiate()
-	var zombie_init_para:Dictionary = {Zombie000Base.E_ZInitAttr.CharacterInitType:Character000Base.E_CharacterInitType.IsShow}
-	new_show_zombie.init_zombie(zombie_init_para)
+	var zombie_scene = Global.get_zombie_scene(curr_zombie_type)
+	var new_show_zombie:Character000Base = zombie_scene.instantiate()
+	if curr_zombie_type == Global.ZombieType.Z026Boss:
+		## 🔴 僵王（ZB000Base）没有 init_zombie：靠 character_init_type 在 _ready 里分派，
+		##    必须在 add_child 之前设成 IsShow，才会走 ready_show()（只播待机、不启动战斗状态机）。
+		new_show_zombie.character_init_type = Character000Base.E_CharacterInitType.IsShow
+	else:
+		var zombie_init_para:Dictionary = {Zombie000Base.E_ZInitAttr.CharacterInitType:Character000Base.E_CharacterInitType.IsShow}
+		new_show_zombie.init_zombie(zombie_init_para)
 	character_bg.add_child(new_show_zombie)
 	new_show_zombie.position = Vector2(100,166)
-	special_zombie_update_pos(new_show_zombie)
+	special_zombie_update_pos(curr_zombie_type, new_show_zombie)
 	if is_instance_valid(show_character):
 		show_character.queue_free()
 	show_character = new_show_zombie
 
 ## 生成的特殊僵尸修改位置
-func special_zombie_update_pos(new_show_zombie:Zombie000Base):
-	match new_show_zombie.zombie_type:
+## 🔴 不能读 new_show_zombie.zombie_type：僵王是 ZB000Base，没有这个属性（只有 Zombie000Base 有），
+##    所以僵尸类型由调用方传进来。
+func special_zombie_update_pos(curr_zombie_type:Global.ZombieType, new_show_zombie:Character000Base):
+	match curr_zombie_type:
 		Global.ZombieType.Z024Gargantuar:
 			new_show_zombie.position = Vector2(100,200)
+		Global.ZombieType.Z026Boss:
+			## 僵王机甲比普通僵尸大一个数量级，场景还自带全屏背景：先关背景，
+			## 再按可见 Sprite 的包围盒缩进 CharacterBg（200×200）居中。
+			AlmanacZombieCard.hide_boss_background(new_show_zombie)
+			AlmanacZombieCard.fit_character_in_area(
+				new_show_zombie, Vector2(200, 200), Vector2(100, 100), 10.0)
 
 ## 更新通用数据
 func almanac_update_character_panel_common(data_almanac_character:Dictionary):
