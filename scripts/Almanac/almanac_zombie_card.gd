@@ -9,6 +9,11 @@ signal signal_card_click
 
 ## 卡框尺寸（与场景 custom_minimum_size 一致）
 const CARD_SIZE := Vector2(75, 75)
+## 图鉴小卡里复制出来的拆件树统一放大倍数
+const CARD_CHARACTER_SCALE := 1.6
+## 僵王在图鉴小卡里的额外位移，**按屏幕像素填**（内部会除以 CARD_CHARACTER_SCALE 换算成节点单位）
+## 正数向右 / 向下。只影响图鉴那张 75×75 的小卡，all_cards.tscn 里的游戏卡完全不受影响。
+const BOSS_CARD_ICON_OFFSET_PX := Vector2(13.0, 0.0)
 ## 僵王在 all_zombie_card_prefabs 里已有一张静态卡（all_cards.tscn 的 ZombieCards/Card26，
 ## 内容是 Almanac_ZombieBoss.png 的单张 Sprite2D），所以走上面的统一分支即可。
 ## 下面的实例化兜底只在 prefab 表里查不到该类型时才会走到。
@@ -21,8 +26,11 @@ func _ready() -> void:
 		var zombie_card:Card = AllCards.all_zombie_card_prefabs[zombie_type]
 		var character_static:Node2D = zombie_card.character_static.duplicate()
 		almanac_zombie_card_bg.add_child(character_static)
-		character_static.scale = Vector2(1.6, 1.6)
-		character_static.position = Vector2(40, 50)
+		character_static.scale = Vector2(CARD_CHARACTER_SCALE, CARD_CHARACTER_SCALE)
+		var icon_pos := Vector2(40, 50)
+		if zombie_type == Global.ZombieType.Z026Boss:
+			icon_pos += BOSS_CARD_ICON_OFFSET_PX / CARD_CHARACTER_SCALE
+		character_static.position = icon_pos
 	else:
 		_spawn_scene_icon()
 

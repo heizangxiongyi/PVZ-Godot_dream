@@ -119,6 +119,12 @@ func _init_card_slot_candidate_zombie():
 	var card_selected_placeholder:Array
 	var curr_num_page:int = -1
 	for i:int in Global.curr_zombie.size():
+		## 🔴 curr_zombie 末尾有 ZombieType.Null 占位（僵王图鉴靠它垫格居中）。
+		##    这种占位没有卡，all_zombie_card_prefabs 里也不存在 key 0
+		##    （AllCards 建表时用 `card_zombie_type != 0` 过滤掉了），
+		##    直接取会抛「Invalid access to property or key '0'」，把整个关卡打退。
+		if Global.curr_zombie[i] == Global.ZombieType.Null:
+			continue
 		var page_i:int = int(float(i) / num_card_every_page)
 		if curr_num_page < page_i:
 			curr_num_page += 1
