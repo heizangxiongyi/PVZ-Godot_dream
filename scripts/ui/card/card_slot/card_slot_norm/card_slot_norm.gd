@@ -8,6 +8,8 @@ class_name CardSlotNorm
 @onready var card_slot_candidate: CardSlotCandidate = $CardSlotCandidate
 ## 出战卡槽节点
 @onready var card_slot_battle: CardSlotBattle = $CardSlotBattle
+## 开始游戏按钮（选卡界面右下角）
+@onready var start_game_button: TextureButton = $CardSlotCandidate/TextureButton
 
 ## 关卡数据引用
 var game_para: ResourceLevelData
@@ -87,6 +89,10 @@ func _on_cancal_card_button_pressed() -> void:
 
 ## 开始游戏按钮
 func _on_texture_button_pressed() -> void:
+	## 🔴 点完立刻交还键盘焦点。待选卡槽只是被平移到屏幕外（y 89→615），节点还活着、
+	## 焦点也还在这个按钮上，玩家接着按 Enter（ui_accept）会反复触发 pressed，
+	## 把整条开场流程重跑一遍 → 「好 / 准备 / 开始」红字一遍遍重播。
+	start_game_button.release_focus()
 	## 卡槽正常选卡结束开始游戏
 	EventBus.push_event("card_slot_norm_start_game")
 	#card_disconnect_click_in_choose()

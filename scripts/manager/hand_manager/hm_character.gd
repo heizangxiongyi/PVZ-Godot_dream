@@ -18,6 +18,12 @@ var zombie_row_type:Global.ZombieRowType
 ## 虚影在格子中，即可以种植
 var is_shadow_in_cell:=false
 
+## 场上当前存活/占场的僵王，同屏只允许一只。
+## 🔴 static：手持管理器可能随关卡重建，引用不能跟着丢。
+static var _alive_boss: Character000Base = null
+## 召唤这只僵王的那张卡，僵王离场时用来解锁（引用可能随卡槽重建失效，会判空）
+static var _boss_card: Card = null
+
 ## 柱子模式
 var is_mode_column := false
 ## 柱子模式虚影
@@ -28,6 +34,10 @@ var curr_all_preplant_purple:Array[Plant000Base]
 
 func init_hm_character(game_para:ResourceLevelData):
 	self.is_mode_column = game_para.is_mode_column
+	## 每关初始化时清掉上一关的僵王占用状态，避免重开关卡后僵王卡被永久锁住
+	Global.zombie_boss_alive = false
+	_alive_boss = null
+	_boss_card = null
 
 func character_process() -> void:
 	## CanvasItem方法获取位置
@@ -185,30 +195,92 @@ func click_cell(plant_cell:PlantCell):
 		if curr_card.card_plant_type != 0:
 			plant_cell.create_plant(curr_card.card_plant_type, curr_card.is_imitater)
 		else:
-			var zombie_init_para:Dictionary = {
-				Zombie000Base.E_ZInitAttr.CharacterInitType:Character000Base.E_CharacterInitType.IsNorm,
-				Zombie000Base.E_ZInitAttr.Lane:plant_cell.row_col.x,
-			}
+			## 🔴 僵王博士不能走 create_norm_zombie：它是 ZB000Base（不是 Zombie000Base），
+			##    没有 init_zombie；ZombieInfo 里也只有 ZombieScenePath、没有 ZombieScenes，
+			##    取 [ZombieScenes] 会直接抛「Invalid access to property or key '3'」把游戏打退。
+			if curr_card.card_zombie_type == Global.ZombieType.Z026Boss:
+				_summon_boss()
+			else:
+				var zombie_init_para:Dictionary = {
+					Zombie000Base.E_ZInitAttr.CharacterInitType:Character000Base.E_CharacterInitType.IsNorm,
+					Zombie000Base.E_ZInitAttr.Lane:plant_cell.row_col.x,
+				}
 
-			Global.main_game.zombie_manager.create_norm_zombie(
-				curr_card.card_zombie_type,
-				Global.main_game.zombie_manager.all_zombie_rows[plant_cell.row_col.x],
-				zombie_init_para,
-				Vector2(
-					plant_cell.global_position.x + plant_cell.size.x/2,
-					Global.main_game.zombie_manager.all_zombie_rows[plant_cell.row_col.x].zombie_create_position.global_position.y
-				),
-				GlobalUtils.get_special_zombie_callable(curr_card.card_zombie_type, plant_cell)
-			)
+				Global.main_game.zombie_manager.create_norm_zombie(
+					curr_card.card_zombie_type,
+					Global.main_game.zombie_manager.all_zombie_rows[plant_cell.row_col.x],
+					zombie_init_para,
+					Vector2(
+						plant_cell.global_position.x + plant_cell.size.x/2,
+						Global.main_game.zombie_manager.all_zombie_rows[plant_cell.row_col.x].zombie_create_position.global_position.y
+					),
+					GlobalUtils.get_special_zombie_callable(curr_card.card_zombie_type, plant_cell)
+				)
 
 		## 卡片种植完成发射信号
 		curr_card.signal_card_use_end.emit()
 		if is_mode_column:
 			_click_cell_column(plant_cell)
 
+## 召唤僵王博士。
+## 它不能走 create_norm_zombie：僵王是 ZB000Base（不是 Zombie000Base），没有 init_zombie，
+## ZombieInfo 里也只存了 ZombieScenePath、没有可取的 ZombieScenes。
+## 这里照搬 ZombieManager.start_game() 里 doctor_battle 关卡的入场方式：
+## 设 IsNorm → add_child 到 main_game（_ready 会走 ready_norm 启动入场状态机）→ 绑血条。
+func _summon_boss() -> void:
+	## 场上已有一只僵王就不再召唤：本次点击照常走完（阳光已扣、卡片会被 Card.boss_lock() 锁住），
+	## 只是不再生成第二只。僵王离场时 `_on_boss_tree_exiting` 会解锁卡片。
+	if Global.zombie_boss_alive:
+		return
+
+	## 优先用 SceneRegistry 里开机就常驻的那份，避免再冷加载 3.6MB 动画。
+	var boss_scene: PackedScene = SceneRegistry.ZOMBIE_BOSS_SCENE
+	if boss_scene == null:
+		boss_scene = Global.get_zombie_scene(Global.ZombieType.Z026Boss)
+	if boss_scene == null:
+		return
+
+	var boss: Character000Base = boss_scene.instantiate()
+	## 🔴 必须在 add_child 之前设：ZB000Base 的 _ready 按 character_init_type 分派，
+	##    IsNorm 才会走 ready_norm()（入职状态机 + 入场动画）。
+	boss.character_init_type = Character000Base.E_CharacterInitType.IsNorm
+	boss.z_index = 4000
+	## 奖杯不直连 create_trophy：博士关僵王一死即通关，普通关要等普通僵尸也清空
+	## 才算它当最后一只，由 main_game_manager.on_boss_trophy_requested 统一判定。
+	## 这样正常打死和 Enter 调试清场走的是同一条路。
+	if boss.has_signal("signal_trophy_requested"):
+		boss.signal_trophy_requested.connect(Global.main_game.on_boss_trophy_requested, CONNECT_ONE_SHOT)
+	Global.main_game.add_child(boss)
+	_alive_boss = boss
+	Global.zombie_boss_alive = true
+	## 僵王离开场景树（死亡演出结束 queue_free）时立刻解锁卡片，不必等任何计时。
+	boss.tree_exiting.connect(_on_boss_tree_exiting.bind(boss))
+	## 记住是哪张卡召唤的，解锁时优先还原它（卡槽重开后回退到 AllCards 里的模板卡）。
+	_boss_card = curr_card
+
+	## 血条不是所有关卡都挂（一般都在 MainGame00Base 的 LevelInfo 下），判空兜底。
+	var hp_bar: Node = Global.main_game.level_info.get_node_or_null("BossHpProgressBar")
+	if hp_bar != null and hp_bar.has_method("bind_boss"):
+		hp_bar.bind_boss(boss)
+
 ## 退出当前状态
 func exit_status():
 	_clear_curr_data()
+
+## 僵王离开场景树（死亡演出结束 queue_free，或被关卡清理）：解除占用并立刻解锁僵王卡。
+## 阳光不足时 Card.judge_card_ready() 会保持灰卡，等阳光补上再由卡槽自动刷新。
+func _on_boss_tree_exiting(boss: Character000Base) -> void:
+	if boss != _alive_boss:
+		return
+	_alive_boss = null
+	Global.zombie_boss_alive = false
+	var boss_card: Card = _boss_card if is_instance_valid(_boss_card) else null
+	if boss_card == null and is_instance_valid(AllCards):
+		boss_card = AllCards.all_zombie_card_prefabs.get(Global.ZombieType.Z026Boss)
+	if is_instance_valid(boss_card):
+		boss_card.set_card_cool_end()
+		boss_card.judge_card_ready()
+	_boss_card = null
 
 
 #region 柱子模式额外操作函数

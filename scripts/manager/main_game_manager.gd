@@ -201,6 +201,16 @@ func _input(event: InputEvent) -> void:
 			_spawn_cloud(3.0)  ## 上键：立马生成3.0倍大云
 		if event.keycode == KEY_DOWN:
 			_spawn_cloud(2.0)  ## 下键：立马生成2.0倍云
+		## Enter：秒杀场上所有僵尸（含僵王）。
+		## 放在 _input 而不是 _unhandled_input：_input 先于 GUI 派发，任何有焦点的按钮
+		## 也抢不走这个键（选卡"开始"按钮曾经把 Enter 吃掉过）。
+		## 只排除选卡阶段（那时场上没僵尸），准备/正式/结算阶段都可用。
+		if (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER) \
+				and main_game_progress != E_MainGameProgress.NONE \
+				and main_game_progress != E_MainGameProgress.CHOOSE_CARD \
+				and main_game_progress != E_MainGameProgress.RE_CHOOSE_CARD:
+			kill_all_zombies_debug()
+			return
 	## 鼠标滚轮缩放画布（0.25~2.0倍）
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -1462,6 +1472,25 @@ func _show_day_night_countdown(duration: float, text: String) -> void:
 		_countdown_label = null
 
 
+## Enter 调试键：秒杀场上全部僵尸，包括僵王。
+## 普通僵尸交给 zombie_manager（它按 all_zombies_1d 清）；
+## 僵王是 ZB000Base（不是 Zombie000Base），也不进 all_zombies_1d，只能按类型单独找。
+## find_children 的 owned 必须传 false：运行时 instantiate 的节点 owner 为 null，
+## 默认 true 会把它过滤掉，结果僵王杀不掉。
+func kill_all_zombies_debug() -> void:
+	## 先杀普通僵尸、再杀僵王 —— 顺序就决定了「谁最后死」：
+	## 普通关卡里若僵王恰好是这一批的最后一只，奖杯就由它发（见 on_boss_trophy_requested）。
+	zombie_manager.kill_all_zombies_debug()
+	for node: Node in Global.main_game.find_children("*", "", true, false):
+		if node is ZB000Base:
+			var boss: ZB000Base = node
+			if not is_instance_valid(boss) or boss.is_queued_for_deletion():
+				continue
+			## 不做任何特殊处理：照样发死亡信号、照样请求奖杯，
+			## 和正常打死走完全相同的判定，一视同仁。
+			boss.character_death_disappear()
+
+
 func spawn_debug_zombies_last_columns() -> void:
 	var rows: int = plant_cell_manager.row_col.x
 	var cols: int = plant_cell_manager.row_col.y
@@ -1767,6 +1796,13 @@ func end_pause_on_re_choose_card_progress():
 
 ## 选择卡片完成
 func choosed_card_start_game():
+	## 🔴 防重复触发：选卡的「开始」按钮点完之后并没有被隐藏（只是把整个待选卡槽
+	## 平移到屏幕外面），键盘焦点还留在按钮上 —— 于是玩家接着按 Enter（ui_accept）
+	## 会反复触发 pressed，每按一次就把这条协程重跑一遍，「好 / 准备 / 开始」三张红字
+	## 就跟着一遍遍重播。只有真正处在选卡阶段才允许进入，进入后状态立刻变 PREPARE。
+	if main_game_progress != E_MainGameProgress.CHOOSE_CARD \
+	and main_game_progress != E_MainGameProgress.RE_CHOOSE_CARD:
+		return
 	print("选卡完成")
 	## 主游戏进程阶段
 	main_game_progress = E_MainGameProgress.PREPARE
@@ -1778,9 +1814,14 @@ func choosed_card_start_game():
 
 ## 选卡结束，开始游戏
 func main_game_start():
+	## 已经在游戏阶段就别再来一遍（防重复触发把红字、卡槽刷新、僵尸计时器全带一遍）
+	if main_game_progress == E_MainGameProgress.MAIN_GAME:
+		return
 	if is_pause_on_re_choose_card:
 		end_pause_on_re_choose_card_progress()
 	print("主游戏开始")
+	## 新一轮（多轮游戏不重载场景）重新开放奖杯
+	is_trophy_created = false
 	## 主游戏进程阶段
 	main_game_progress = E_MainGameProgress.PREPARE
 	if game_para.is_fog:
@@ -1897,28 +1938,56 @@ func on_zombie_go_home(zombie:Zombie000Base):
 
 
 #region 奖杯
+## 本关/本轮是否已经发过奖杯。
+## 僵王的奖杯请求和「最后一只僵尸死光」的判定可能在同一帧各来一次（Enter 清场必然如此），
+## 没有这个守卫会抛两个奖杯、把结算跑两遍。
+var is_trophy_created := false
+
 ## 创建奖杯
 func create_trophy(glo_pos:Vector2):
-	print("胜利条件达成，创建奖杯")
+	if is_trophy_created:
+		return
 	## 如果不是最后一轮游戏，触发下一轮
 	if curr_game_round != game_para.game_round:
 		start_next_round_game()
 		return
+	is_trophy_created = true
+	print("胜利条件达成，创建奖杯")
 
 
 	print("=======================游戏结束，您获胜了=======================")
+	## 🔴 落点一律按屏幕坐标判界再转回世界：
+	##    僵王可能还在入场/离场动画里（按 Enter 秒杀时最常见），trophy_spawn_point 跟着头部
+	##    跑到画布外，奖杯就落在屏幕外，玩家看不见也点不到。throw_to() 只修正 x，y 原样照搬。
+	##    另外相机可能缩放/平移过，世界坐标和屏幕像素不是 1:1，原来的 750/700 是按 800 宽写死的。
+	var view_size: Vector2 = get_viewport().get_visible_rect().size
+	var canvas_xform: Transform2D = get_viewport().get_canvas_transform()
+	var screen_pos: Vector2 = canvas_xform * glo_pos
+	## 原来"太靠边就往中间拉一点"的意图保留，只是改成按实际画布宽度算
+	if screen_pos.x > view_size.x * 0.7:
+		screen_pos.x = view_size.x * 0.55
+	elif screen_pos.x < view_size.x * 0.1:
+		screen_pos.x = view_size.x * 0.2
+	screen_pos.x = clampf(screen_pos.x, 60.0, view_size.x - 60.0)
+	screen_pos.y = clampf(screen_pos.y, 120.0, view_size.y - 120.0)
+	glo_pos = canvas_xform.affine_inverse() * screen_pos
+
 	var trophy = SceneRegistry.TROPHY.instantiate()
 	Global.main_game.canvas_layer_temp.add_child(trophy)
 	trophy.global_position = glo_pos
-	if trophy.global_position.x >= 750:
-		var x_diff = trophy.global_position.x - 700
-		throw_to(trophy, trophy.position - Vector2(x_diff + randf_range(-50,50), 0))
-	elif trophy.global_position.x <= 50:
-		var x_diff = trophy.global_position.x - 100
-		throw_to(trophy, trophy.position - Vector2(x_diff + randf_range(-50,50), 0))
+	throw_to(trophy, trophy.position - Vector2(randf_range(-50,50), 0))
 
-	else:
-		throw_to(trophy, trophy.position - Vector2(randf_range(-50,50), 0))
+## 手动召唤的僵王请求奖杯（`hm_character._summon_boss()` 连的是这里，不再直连 create_trophy）。
+## 博士关：僵王一死就通关，和以前完全一致（关卡自带那只由 zombie_manager 直连 create_trophy，不经过这里）。
+## 普通关：手动放的僵王只是「场上多出来的一只」，必须普通僵尸也清空、且已经是最后一波，
+##         才算它当最后一只。条件与 _on_zombie_dead 里那条完全一致 ——
+##         所以正常打死和 Enter 清场走同一条判定，不做区分。
+func on_boss_trophy_requested(glo_pos: Vector2) -> void:
+	if game_para.doctor_battle:
+		create_trophy(glo_pos)
+		return
+	if zombie_manager.is_end_wave and zombie_manager.curr_zombie_num == 0:
+		create_trophy(glo_pos)
 
 ## 奖杯抛出
 func throw_to(node:Node2D, target_pos: Vector2, duration: float = 1.0):

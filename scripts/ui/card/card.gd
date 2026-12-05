@@ -80,6 +80,10 @@ func judge_sun_enough(curr_sun_value):
 
 ## 判断卡片是否可以点击
 func judge_card_ready():
+	# 僵王卡：场上还有僵王时永久锁定，跟计时冷却无关（僵王离开后由 HM_Character 解锁）
+	if card_zombie_type == Global.ZombieType.Z026Boss and Global.zombie_boss_alive:
+		boss_lock()
+		return
 	# 阳光充足 且 卡片冷却完成
 	if is_sun_enough and not _is_cooling:
 		## 紫卡并且不能种植
@@ -105,8 +109,25 @@ func card_not_can_click():
 	_cool_mask.visible = true
 	is_can_click = false
 
+## 僵王卡专用：场上已有僵王期间的「无限期冷却」。
+## 不走 _is_cooling 计时（没有秒数可数），遮罩铺满、按钮不可点；
+## 僵王离开场景树后由 HM_Character 调 set_card_cool_end() + judge_card_ready() 立即恢复。
+func boss_lock() -> void:
+	_is_cooling = false
+	_cool_mask.visible = true
+	_cool_mask.value = _cool_mask.max_value
+	is_can_click = false
+
 ## 卡片开始冷却
 func card_cool():
+	## 僵王卡：场上僵王还在就一直锁着，只有它离场才恢复（召唤失败等异常情况不锁死）
+	if card_zombie_type == Global.ZombieType.Z026Boss:
+		if Global.zombie_boss_alive:
+			boss_lock()
+		else:
+			set_card_cool_end()
+			judge_card_ready()
+		return
 	## 僵尸卡片不做冷却：放下僵尸后卡片立刻回到可用状态，
 	## 可以连着放，暂停里也能一口气铺满一波。
 	## ⚠️ 只按 card_zombie_type 判断，植物卡（0）不受影响。

@@ -266,6 +266,11 @@ const DefaultGardenData:Dictionary = {
 #endregion
 
 #region 关卡状态
+## 场上是否已有一只僵王博士（关卡运行时状态，不存档）。
+## 由 HM_Character 在召唤成功时置 true、僵王离开场景树时置 false；
+## Card.judge_card_ready() 读它来决定僵王卡是否锁定。
+var zombie_boss_alive := false
+
 ## 当前所有的关卡游戏状态[save_game_name, Dictionary]
 var curr_all_level_state_data:Dictionary = DefaultCurrAllLevelStateData.duplicate(true)
 const DefaultCurrAllLevelStateData:Dictionary = {}
@@ -1733,8 +1738,11 @@ const ZombieInfo = {
 	##    这里不能 preload（会和 global.gd 形成循环引用），只能存路径、用时 load()。
 	ZombieType.Z026Boss:{
 		ZombieInfoAttribute.ZombieName: "ZombieBoss",
-		ZombieInfoAttribute.CoolTime: 0.0,
-		ZombieInfoAttribute.SunCost: 0,
+		## 僵王卡是全游戏唯一会真扣费的僵尸卡：SunCost 决定卡面阳光与放下时的扣费，
+		## CoolTime 决定放下后卡片的冷却秒数（其他僵尸卡在 Card.card_cool() 里被跳过冷却，
+		## 僵王是例外，走正常冷却条）。
+		ZombieInfoAttribute.CoolTime: 30.0,
+		ZombieInfoAttribute.SunCost: 1000,
 		ZombieInfoAttribute.ZombieScenePath: "res://scenes/character/zombie_boss/zombie_boss_001_doctor.tscn",
 		ZombieInfoAttribute.ZombieRowType:ZombieRowType.Both
 	},

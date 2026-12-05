@@ -220,10 +220,44 @@ func _on_zombie_dead(zombie: Zombie000Base) -> void:
 		all_zombies_2d[zombie.lane].erase(zombie)
 
 		## 如果到了最后一波刷新,且僵尸全部死亡
-		if is_end_wave and curr_zombie_num == 0:
+		## ⚠️ 还要确认场上没有活着的僵王：手动召唤的僵王不计入 curr_zombie_num，
+		## 普通僵尸清空时它可能还站着，这时不能算关卡打完 —— 奖杯留给它当"最后一只"。
+		if is_end_wave and curr_zombie_num == 0 and not _has_alive_boss():
 			EventBus.push_event("create_trophy", [zombie.global_position])
 			if is_instance_valid(multi_round_end_wave_timer):
 				multi_round_end_wave_timer.stop()
+
+## 场上是否还有活着的僵王（含博士关自带那只）。
+## 僵王不进 curr_zombie_num，所以这张表要单独查。
+## 正在死亡演出中的（is_death）不再算活着：那一刻它已经死了，
+## 奖杯该由它自己（关键帧 request_trophy）或最后一只普通僵尸发。
+func _has_alive_boss() -> bool:
+	if not is_instance_valid(Global.main_game):
+		return false
+	## 博士关：僵王会换阶段、会复活，不能按 is_death 判 —— 场上还有僵王节点就算没打完。
+	var is_doctor_battle: bool = Global.main_game.game_para.doctor_battle
+	for node: Node in Global.main_game.find_children("*", "", true, false):
+		if node is ZB000Base:
+			if is_doctor_battle:
+				return true
+			if not node.is_death and not node.is_queued_for_deletion():
+				return true
+	return false
+
+## 调试用：秒杀场上所有普通僵尸（含被魅惑的，它们在 all_zombies_1d 里但不在 all_zombies_2d）。
+## 🔴 必须遍历副本：character_death_disappear() 会发 signal_character_death，
+##    _on_zombie_dead 里当场把僵尸从 all_zombies_1d / all_zombies_2d 里 erase 掉，
+##    直接遍历原数组会漏人甚至越界。
+## 僵王不是 Zombie000Base、也不进 all_zombies_1d，由 main_game_manager 那边单独收。
+func kill_all_zombies_debug() -> void:
+	for zombie in all_zombies_1d.duplicate():
+		if not is_instance_valid(zombie) or zombie.is_queued_for_deletion():
+			continue
+		## 已经在死亡演出里的跳过：再调一次会重复发 signal_character_death，
+		## curr_zombie_num 会被多减一次，波次结算提前。
+		if zombie.is_death:
+			continue
+		zombie.character_death_disappear()
 #endregion
 
 #region 波次刷新

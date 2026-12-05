@@ -79,6 +79,13 @@ func _update_boss_rope() -> void:
 
 func ready_norm():
 	super()
+	## 僵尸本体自始至终压在植物之下（始终植物盖住僵尸）。
+	## 原本这行写在入场下落完成、再等 2 秒之后（紧挨 is_grab），于是僵尸刚落地时
+	## 还显示在植物之上，只有快要被偷走时才沉到植物底下 —— 就是用户看到的"突然被盖住"。
+	## 行容器给僵尸的基准是 row*50+30、植物是 row*50+10，-50 后落点 row*50-20：
+	## 低于本行全部植物，仍高于上一行植物（row*50-40），只被自己这一行的植物遮挡。
+	## 靶子 BungeeTarget 挂在根节点、z_index=1，不受 body 影响，仍在植物之上。
+	body.z_index -= 50
 	## 如果没有plant_cell,报错
 	if not is_instance_valid(plant_cell):
 		printerr("当前蹦极僵尸没有plant_cell")
@@ -104,7 +111,6 @@ func ready_norm():
 	await tween.finished
 	await get_tree().create_timer(2.0).timeout
 	is_grab = true
-	body.z_index -= 50
 
 func ready_show():
 	super()
