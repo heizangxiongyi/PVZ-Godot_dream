@@ -52,6 +52,9 @@ const FAKE_ORB_BASE_SCALE: float = 0.8
 
 @onready var anim_idle: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
 @onready var anim_attack: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_attack
+## 水中水波（玩家手绘，384×256 画布，按 idle 的裁剪框 234×255 @ (77,1) 取用）
+## 只有当"直接种在水里"时才显示，见 _update_waterline()
+@onready var anim_waterline: Sprite2D = $Body/BodyCorrect/ArtRoot/Anim_waterline
 ## 纯视觉假球：帧 0~4 顶在嘴前，帧 5 由真子弹接手
 @onready var fake_orb: Sprite2D = $Body/BodyCorrect/Fake_orb
 @onready var attack_component: AttackComponentPultAnim = $AttackComponent
@@ -104,6 +107,25 @@ func _debug_attach_cd_counter() -> void:
 func ready_norm():
 	super()
 	_reset_to_idle()
+	_update_waterline()
+
+
+## ── 水中水波 ──────────────────────────────────────────────
+## 判定口径：`curr_condition & 8` = 当前格子地形含水。
+##   · 水格（ori 9）            → 显示
+##   · 莲叶格（莲叶把水的位翻成 16）→ 不显示，她脚下是莲叶不是水
+##   · 水盆（063 设成 9）        → 显示，盆里确实是水
+##   · 草地 / 花盆 / 屋顶         → 不显示
+## 图鉴与花园没有 plant_cell，天然不显示。
+func _update_waterline() -> void:
+	if not is_instance_valid(anim_waterline):
+		return
+	anim_waterline.visible = is_instance_valid(plant_cell) and (plant_cell.curr_condition & 8) != 0
+
+
+## 手套把它挪到新格子：重新判一次水波（plant_cell 已是新格子）
+func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: PlantCell):
+	_update_waterline()
 
 
 ## 初始化正常出战角色信号连接

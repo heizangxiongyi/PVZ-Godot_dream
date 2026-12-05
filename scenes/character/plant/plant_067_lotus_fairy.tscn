@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_000_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scripts/character/plant/plant_067_lotus_fairy.gd" id="2_script"]
@@ -8,9 +8,14 @@
 [ext_resource type="Script" path="res://scripts/character/components/detect_component/component_detect.gd" id="6_detect"]
 [ext_resource type="Texture2D" path="res://assets/reanim/qiongjiangyulu_orb.png" id="7_orb"]
 [ext_resource type="Script" path="res://scripts/character/components/anim_component/component_anim_sprite_frames.gd" id="9_anim"]
+[ext_resource type="Texture2D" uid="uid://cf2ccd8pgiopr" path="res://assets/reanim/LotusFairy/idle/水波2.png" id="10_water"]
 
 [sub_resource type="RectangleShape2D" id="rect_detect"]
 size = Vector2(1000, 5)
+
+[sub_resource type="AtlasTexture" id="atlas_water"]
+atlas = ExtResource("10_water")
+region = Rect2(77, 1, 234, 255)
 
 [node name="Plant067LotusFairy" node_paths=PackedStringArray("node_no_change_direction", "node2d_detect_in_slope") instance=ExtResource("1_base")]
 script = ExtResource("2_script")
@@ -25,6 +30,7 @@ scale = Vector2(0.42, 0.42)
 
 [node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="0"]
 position = Vector2(-115, -251)
+texture_filter = 4
 sprite_frames = ExtResource("3_frames")
 animation = &"idle"
 autoplay = "idle"
@@ -33,8 +39,16 @@ centered = false
 [node name="Anim_attack" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="1"]
 visible = false
 position = Vector2(-118, -251)
+texture_filter = 4
 sprite_frames = ExtResource("4_attack_frames")
 animation = &"attack"
+centered = false
+
+[node name="Anim_waterline" type="Sprite2D" parent="Body/BodyCorrect/ArtRoot" index="2"]
+visible = false
+position = Vector2(-115, -251)
+texture_filter = 4
+texture = SubResource("atlas_water")
 centered = false
 
 [node name="Marker2DBullet" type="Marker2D" parent="Body/BodyCorrect" index="1"]

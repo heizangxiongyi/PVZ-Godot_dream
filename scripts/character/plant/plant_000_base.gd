@@ -220,6 +220,14 @@ func ready_garden():
 	garden_component.init_garden_component(garden_date_init)
 	sleep_component.signal_is_sleep.connect(garden_component.disable_component.bind(ComponentNormBase.E_IsEnableFactor.Sleep))
 	sleep_component.signal_not_is_sleep.connect(garden_component.enable_component.bind(ComponentNormBase.E_IsEnableFactor.Sleep))
+	## 🔴 睡眠要驱动 AnimationTree 的 is_sleeping，也就是切到 *_sleep（闭眼）动画。
+	## 正常出战这两根线连在 ready_norm_signal_connect() 里，而 ready_garden() 走的不是那条路
+	## （character_000_base.ready_garden 不调 ready_norm_signal_connect），于是：
+	## SleepComponent.start_sleep() 照样把 Zzz 摆出来、照样 disable 生产组件，
+	## 但 is_sleeping 恒为 false → 状态机的 idle → *_sleep 永远不触发 → 睁着眼睛睡觉。
+	## 必须连在下面 judge_is_sleeping() 之前，否则第一帧的 emit 收不到。
+	sleep_component.signal_is_sleep.connect(update_is_sleeping.bind(true))
+	sleep_component.signal_not_is_sleep.connect(update_is_sleeping.bind(false))
 	## 如果白天睡觉
 	if is_sleep_in_day:
 		sleep_component.judge_is_sleeping()

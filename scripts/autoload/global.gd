@@ -1421,7 +1421,8 @@ const  PlantInfo = {
 		PlantInfoAttribute.PlantName: "LotusFairy",
 		PlantInfoAttribute.CoolTime: 7.5,
 		PlantInfoAttribute.SunCost: 300,
-		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
+		## 14 = 草地2 + 花盆4 + 水8（**不含 16 睡莲**）：直接种水里，但莲叶上不能种
+		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/067_lotus_fairy.tres"),
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_067_lotus_fairy.tscn")
 		},
 
