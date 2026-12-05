@@ -55,6 +55,10 @@ const FAKE_ORB_BASE_SCALE: float = 0.8
 ## 水中水波（玩家手绘，384×256 画布，按 idle 的裁剪框 234×255 @ (77,1) 取用）
 ## 只有当"直接种在水里"时才显示，见 _update_waterline()
 @onready var anim_waterline: Sprite2D = $Body/BodyCorrect/ArtRoot/Anim_waterline
+## 水盆专用：挖掉植物之后补在水面上的那一圈小水环（同样 384×256 画布、同一个裁剪框）
+@onready var anim_waterring: Sprite2D = $Body/BodyCorrect/ArtRoot/Anim_waterring
+## 当前绑定了死亡信号的水盆（手套换格 / 盆被打掉时要改绑，见 _bind_basin）
+var _bound_basin: Plant000Base = null
 ## 纯视觉假球：帧 0~4 顶在嘴前，帧 5 由真子弹接手
 @onready var fake_orb: Sprite2D = $Body/BodyCorrect/Fake_orb
 @onready var attack_component: AttackComponentPultAnim = $AttackComponent
@@ -72,6 +76,14 @@ var _shot_fired := false
 
 
 func _ready() -> void:
+	## 🔴 必须在 super() 之前：tscn 里的 ShaderMaterial 是场景级 sub_resource，
+	##    `resource_local_to_scene = false`，**同一 PackedScene 的多个实例共用同一个
+	##    ShaderMaterial 对象**。而全游戏到处都会实例化这株植物（卡槽预览、手里拿卡、
+	##    图鉴、花园…），那些实例的 `plant_cell` 为空 → `_update_waterline()` 里
+	##    in_basin = false → 把**共享材质**的 mask_enabled 关掉，正在水盆里那株的
+	##    差集当场失效（表现为"过一会儿泥土又长回来了"），手套重放一次只是把参数
+	##    又打开，撑不了多久。所以每个实例先把自己的材质复制一份，再谈开关。
+	_make_material_unique()
 	## ⚠️ 必须在 super() 之前取：父类 _ready 会走到 ready_norm → _reset_to_idle，
 	##    那里会用 _fake_orb_home_pos 复位假球。若此时它还是 (0,0)，
 	##    会把 tscn 里的嘴前位置 (-9,-54) 直接覆盖掉。
@@ -89,6 +101,9 @@ func _ready() -> void:
 		## 每翻一帧发一次：假球跟着帧号硬切，不需要计时器，天生和动画同步
 		if not anim_attack.frame_changed.is_connected(_on_attack_frame_changed):
 			anim_attack.frame_changed.connect(_on_attack_frame_changed)
+	## 自己死了要把水波 / 水环收掉（它们是挂在体外的装饰，不随 Body 一起隐藏）
+	if not signal_character_death.is_connected(_on_self_death_hide_water):
+		signal_character_death.connect(_on_self_death_hide_water)
 	## 【临时调试】头顶冷却倒计时（用完删这行 + scripts/debug/debug_cd_counter.gd）
 	## 默认不挂：玩家不该看到这个红色数字，只有调冷却时手动勾 show_debug_cd_counter
 	if show_debug_cd_counter:
@@ -110,20 +125,99 @@ func ready_norm():
 	_update_waterline()
 
 
-## ── 水中水波 ──────────────────────────────────────────────
+## ── 水面表现：水波 / 水盆差集 ─────────────────────────────
 ## 判定口径：`curr_condition & 8` = 当前格子地形含水。
-##   · 水格（ori 9）            → 显示
-##   · 莲叶格（莲叶把水的位翻成 16）→ 不显示，她脚下是莲叶不是水
-##   · 水盆（063 设成 9）        → 显示，盆里确实是水
-##   · 草地 / 花盆 / 屋顶         → 不显示
-## 图鉴与花园没有 plant_cell，天然不显示。
+##   莲叶会把水的位翻成 16，所以莲叶上天然为 false（且她现在也种不上莲叶）。
+## 两种水面，两套画法：
+##   · 直接种在水里 → 显示 `Anim_waterline`（玩家手绘的水波2），贴在脚下
+##   · 种在水盆里   → 水盆自带水面美术，水波2 只当**遮罩**用：
+##                    把植物在遮罩区内的像素整块挖掉（差集），水波2 自己不出图；
+##                    再在挖出来的缺口上补 `Anim_waterring`（玩家手绘的水环）
+##   · 草地 / 花盆 / 屋顶 / 图鉴 / 花园 → 都不显示（图鉴与花园没有 plant_cell）
 func _update_waterline() -> void:
 	if not is_instance_valid(anim_waterline):
 		return
-	anim_waterline.visible = is_instance_valid(plant_cell) and (plant_cell.curr_condition & 8) != 0
+	var in_water := is_instance_valid(plant_cell) and (plant_cell.curr_condition & 8) != 0
+	var basin := _get_water_basin()
+	## 换盆 / 盆没了都要改绑，否则盆被打掉时没人通知我们重算
+	_bind_basin(basin)
+	var in_basin := in_water and basin != null
+	## 水盆：水波2 不画，只拿它去挖植物；挖出来的缺口用水环补上
+	anim_waterline.visible = in_water and not in_basin
+	if is_instance_valid(anim_waterring):
+		anim_waterring.visible = in_basin
+	_set_water_clip(in_basin)
 
 
-## 手套把它挪到新格子：重新判一次水波（plant_cell 已是新格子）
+## 把两个精灵的遮罩材质各复制一份，断开「同场景所有实例共用一个材质」的绑定。
+## 不复制的话，任何别的实例（图鉴/花园/卡槽预览）调一次 _update_waterline()
+## 就会把水盆里这株的 mask_enabled 一起关掉。
+func _make_material_unique() -> void:
+	for sprite in [anim_idle, anim_attack]:
+		if not is_instance_valid(sprite):
+			continue
+		var mat := sprite.material as ShaderMaterial
+		if mat != null:
+			sprite.material = mat.duplicate()
+
+
+## 脚下（Down 位）的水盆 063，没有就返回 null
+## 用节点类型判而不是用地形位判：水格和水盆的 curr_condition 都是 9，位运算分不开。
+func _get_water_basin() -> Plant000Base:
+	if not is_instance_valid(plant_cell):
+		return null
+	var down_plant: Plant000Base = plant_cell.plant_in_cell[Global.PlacePlantInCell.Down]
+	if is_instance_valid(down_plant) and down_plant is Plant063WaterBasin:
+		return down_plant
+	return null
+
+
+## 改绑水盆的死亡信号：盆被打掉时 `curr_condition` 会退回草地（3），
+## 不重算的话遮罩和水环会一直挂在她身上（表现为"盆没了但人还是被挖了个洞"）。
+func _bind_basin(basin: Plant000Base) -> void:
+	if _bound_basin == basin:
+		return
+	if is_instance_valid(_bound_basin) and _bound_basin.signal_character_death.is_connected(_on_basin_state_changed):
+		_bound_basin.signal_character_death.disconnect(_on_basin_state_changed)
+	_bound_basin = basin
+	if is_instance_valid(basin) and not basin.signal_character_death.is_connected(_on_basin_state_changed):
+		basin.signal_character_death.connect(_on_basin_state_changed)
+
+
+## 盆死了：延到帧末再判 —— 盆的 `character_death()` 里要先走完地形回退，
+## 当场读 `curr_condition` 可能还是 9。
+func _on_basin_state_changed() -> void:
+	call_deferred("_update_waterline")
+
+
+## 开关「差集」遮罩：遮罩区内的植物像素整块挖掉，alpha 置 0
+## 两个精灵各有一份材质，因为裁剪框起点不同（idle 77 / attack 74）
+func _set_water_clip(on: bool) -> void:
+	for sprite in [anim_idle, anim_attack]:
+		if not is_instance_valid(sprite):
+			continue
+		## 模仿者（`body_character.imitater_update_material()`）和僵尸出土那套
+		## （`body_mask_start()`）会把 Body 的子节点全设成 `use_parent_material = true`，
+		## 那会让精灵**无视自己的材质**，差集当场失效。
+		## 这里差集优先：强制用回自己的材质。代价是模仿者复制出来的这株在水盆里
+		## 会丢掉模仿者的灰绿调色（否则就得放弃挖洞，二选一）。
+		if on and sprite.use_parent_material:
+			sprite.use_parent_material = false
+		var mat := sprite.material as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter(&"mask_enabled", on)
+
+
+## 自己死了：水波和水环都是挂在体外的装饰，别让它留在原地飘着
+func _on_self_death_hide_water() -> void:
+	if is_instance_valid(anim_waterline):
+		anim_waterline.visible = false
+	if is_instance_valid(anim_waterring):
+		anim_waterring.visible = false
+	_set_water_clip(false)
+
+
+## 手套把它挪到新格子：重新判一次（plant_cell 已是新格子）
 func on_move_to_new_plant_cell(_old_plant_cell: PlantCell, _new_plant_cell: PlantCell):
 	_update_waterline()
 
@@ -256,11 +350,13 @@ func _on_fertilizer_ultimate() -> void:
 func ready_show():
 	super()
 	_reset_to_idle()
+	_update_waterline()
 
 
 func ready_garden():
 	super()
 	_reset_to_idle()
+	_update_waterline()
 
 
 ## 回到待机：隐藏攻击帧、显示待机帧、假球复位

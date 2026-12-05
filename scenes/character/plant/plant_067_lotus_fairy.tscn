@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_000_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scripts/character/plant/plant_067_lotus_fairy.gd" id="2_script"]
@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://assets/reanim/qiongjiangyulu_orb.png" id="7_orb"]
 [ext_resource type="Script" path="res://scripts/character/components/anim_component/component_anim_sprite_frames.gd" id="9_anim"]
 [ext_resource type="Texture2D" uid="uid://cf2ccd8pgiopr" path="res://assets/reanim/LotusFairy/idle/水波2.png" id="10_water"]
+[ext_resource type="Shader" path="res://shaders/my_shader/lotus_water_clip.gdshader" id="11_clip"]
+[ext_resource type="Texture2D" uid="uid://0oo4w2vbuaxn" path="res://assets/reanim/LotusFairy/idle/水环.png" id="12_ring"]
 
 [sub_resource type="RectangleShape2D" id="rect_detect"]
 size = Vector2(1000, 5)
@@ -16,6 +18,26 @@ size = Vector2(1000, 5)
 [sub_resource type="AtlasTexture" id="atlas_water"]
 atlas = ExtResource("10_water")
 region = Rect2(77, 1, 234, 255)
+
+[sub_resource type="AtlasTexture" id="atlas_ring"]
+atlas = ExtResource("12_ring")
+region = Rect2(77, 1, 234, 255)
+
+[sub_resource type="ShaderMaterial" id="mat_clip_idle"]
+shader = ExtResource("11_clip")
+shader_parameter/mask_tex = ExtResource("10_water")
+shader_parameter/mask_enabled = false
+shader_parameter/mask_canvas_size = Vector2(384, 256)
+shader_parameter/mask_canvas_offset = Vector2(77, 1)
+shader_parameter/mask_threshold = 0.05
+
+[sub_resource type="ShaderMaterial" id="mat_clip_attack"]
+shader = ExtResource("11_clip")
+shader_parameter/mask_tex = ExtResource("10_water")
+shader_parameter/mask_enabled = false
+shader_parameter/mask_canvas_size = Vector2(384, 256)
+shader_parameter/mask_canvas_offset = Vector2(74, 1)
+shader_parameter/mask_threshold = 0.05
 
 [node name="Plant067LotusFairy" node_paths=PackedStringArray("node_no_change_direction", "node2d_detect_in_slope") instance=ExtResource("1_base")]
 script = ExtResource("2_script")
@@ -29,6 +51,7 @@ position = Vector2(0, 10)
 scale = Vector2(0.42, 0.42)
 
 [node name="Anim_idle" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="0"]
+material = SubResource("mat_clip_idle")
 position = Vector2(-115, -251)
 texture_filter = 4
 sprite_frames = ExtResource("3_frames")
@@ -37,6 +60,7 @@ autoplay = "idle"
 centered = false
 
 [node name="Anim_attack" type="AnimatedSprite2D" parent="Body/BodyCorrect/ArtRoot" index="1"]
+material = SubResource("mat_clip_attack")
 visible = false
 position = Vector2(-118, -251)
 texture_filter = 4
@@ -49,6 +73,13 @@ visible = false
 position = Vector2(-115, -251)
 texture_filter = 4
 texture = SubResource("atlas_water")
+centered = false
+
+[node name="Anim_waterring" type="Sprite2D" parent="Body/BodyCorrect/ArtRoot" index="3"]
+visible = false
+position = Vector2(-115, -251)
+texture_filter = 4
+texture = SubResource("atlas_ring")
 centered = false
 
 [node name="Marker2DBullet" type="Marker2D" parent="Body/BodyCorrect" index="1"]
