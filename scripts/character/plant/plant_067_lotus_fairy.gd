@@ -50,8 +50,17 @@ const ORB_SPIN_PER_FRAME_DEG: float = 30.0
 ## 真子弹的显示大小，也就是表里的「1.0」= 44×44
 const FAKE_ORB_BASE_SCALE: float = 0.8
 
+## 种进水盆时整株（含水面装饰）上移的像素数。
+## ArtRoot 的父节点 BodyCorrect 是 scale=1，所以这里写 -3 就等于屏幕上的 3px；
+## ArtRoot 自身的 scale=0.42 只作用于它的子节点，不影响它自己的 position。
+const BASIN_LIFT_PX := 3.0
+
 @onready var anim_idle: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_idle
 @onready var anim_attack: AnimatedSprite2D = $Body/BodyCorrect/ArtRoot/Anim_attack
+## 整株美术的根：水盆里要靠它整体上移，水波/水环是它的子节点，会跟着一起动
+@onready var art_root: Node2D = $Body/BodyCorrect/ArtRoot
+## ArtRoot 出厂 position（tscn 里是 (0,10)），上移/复位都以它为基准
+var _art_root_home_y: float = 0.0
 ## 水中水波（玩家手绘，384×256 画布，按 idle 的裁剪框 234×255 @ (77,1) 取用）
 ## 只有当"直接种在水里"时才显示，见 _update_waterline()
 @onready var anim_waterline: Sprite2D = $Body/BodyCorrect/ArtRoot/Anim_waterline
@@ -59,6 +68,8 @@ const FAKE_ORB_BASE_SCALE: float = 0.8
 @onready var anim_waterring: Sprite2D = $Body/BodyCorrect/ArtRoot/Anim_waterring
 ## 当前绑定了死亡信号的水盆（手套换格 / 盆被打掉时要改绑，见 _bind_basin）
 var _bound_basin: Plant000Base = null
+## 这一株是不是模仿者复制出来的（由 plant_imitater_update_body() 置位）
+var _is_imitater_instance: bool = false
 ## 纯视觉假球：帧 0~4 顶在嘴前，帧 5 由真子弹接手
 @onready var fake_orb: Sprite2D = $Body/BodyCorrect/Fake_orb
 @onready var attack_component: AttackComponentPultAnim = $AttackComponent
@@ -84,6 +95,9 @@ func _ready() -> void:
 	##    差集当场失效（表现为"过一会儿泥土又长回来了"），手套重放一次只是把参数
 	##    又打开，撑不了多久。所以每个实例先把自己的材质复制一份，再谈开关。
 	_make_material_unique()
+	## ArtRoot 出厂位置也在这里取：父类 _ready 不碰它，但先取总归安全
+	if is_instance_valid(art_root):
+		_art_root_home_y = art_root.position.y
 	## ⚠️ 必须在 super() 之前取：父类 _ready 会走到 ready_norm → _reset_to_idle，
 	##    那里会用 _fake_orb_home_pos 复位假球。若此时它还是 (0,0)，
 	##    会把 tscn 里的嘴前位置 (-9,-54) 直接覆盖掉。
@@ -142,11 +156,47 @@ func _update_waterline() -> void:
 	## 换盆 / 盆没了都要改绑，否则盆被打掉时没人通知我们重算
 	_bind_basin(basin)
 	var in_basin := in_water and basin != null
+	## 模仿者：Body 那套会反复把子节点的 use_parent_material 设回 true，
+	## 所以每次重算水面状态时顺手再压一次（幂等，代价可忽略）
+	if _is_imitater_instance:
+		_apply_imitater_gray_to_art()
 	## 水盆：水波2 不画，只拿它去挖植物；挖出来的缺口用水环补上
 	anim_waterline.visible = in_water and not in_basin
 	if is_instance_valid(anim_waterring):
 		anim_waterring.visible = in_basin
 	_set_water_clip(in_basin)
+	## 水盆里整株上移 3px：盆口会吃掉一截茎干，抬起来才看得见根
+	_apply_basin_lift(in_basin)
+
+
+## 模仿者（`plant_000_base.plant_imitater_update_body → body_character.imitater_update_material`）
+## 会给 Body 挂灰度材质，并把 Body 下所有子节点设成 `use_parent_material = true`。
+## 那个开关会让人**无视精灵自己的材质**，遮罩当场失效 —— 所以在它跑完之后，
+## 立刻把两个精灵改回"用自己的材质"，并把灰度搬进本 shader（`imitater_enabled`）。
+## 这样灰调和挖洞能同时成立，且只影响这一株，不动全局 `imitater.tres`。
+func plant_imitater_update_body() -> void:
+	super()
+	_is_imitater_instance = true
+	_apply_imitater_gray_to_art()
+
+
+## 让 idle / attack 用自己的材质（含灰度），不跟随 Body 的模仿者材质
+## 幂等：可以在任何认为被改动过之后重新调一次
+func _apply_imitater_gray_to_art() -> void:
+	for sprite in [anim_idle, anim_attack]:
+		if not is_instance_valid(sprite):
+			continue
+		sprite.use_parent_material = false
+		var mat := sprite.material as ShaderMaterial
+		if mat != null and not mat.get_shader_parameter(&"imitater_enabled"):
+			mat.set_shader_parameter(&"imitater_enabled", true)
+
+
+## 水盆里整株上移（含 Anim_idle / Anim_attack / 水波 / 水环，它们都是 ArtRoot 的子节点）
+func _apply_basin_lift(on: bool) -> void:
+	if not is_instance_valid(art_root):
+		return
+	art_root.position.y = _art_root_home_y - (BASIN_LIFT_PX if on else 0.0)
 
 
 ## 把两个精灵的遮罩材质各复制一份，断开「同场景所有实例共用一个材质」的绑定。
