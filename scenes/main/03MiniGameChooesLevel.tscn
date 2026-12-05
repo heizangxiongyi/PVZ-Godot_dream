@@ -35,13 +35,8 @@
 [ext_resource type="BitMap" uid="uid://bc7yq02xscrlr" path="res://assets/image/ui/ui_level/Almanac_CloseButton_Mask.png" id="27_2sh17"]
 [ext_resource type="Texture2D" uid="uid://ddq8w41grl3re" path="res://assets/image/choose_level/111.png" id="27_pw6t1"]
 
-[ext_resource type="Texture2D" path="res://assets/image/ui/ui_challenge/Challenge_Thumbnails.jpg" id="boss_head"]
+[ext_resource type="Texture2D" path="res://assets/image/ui/ui_challenge/Doctor_Thumbnail.png" id="doctor_thumb"]
 [ext_resource type="Resource" path="res://resources/level_date_resource/mode_minigame/minigame_06_boss.tres" id="boss_level"]
-
-[sub_resource type="AtlasTexture" id="DoctorThumbnail"]
-atlas = ExtResource("boss_head")
-region = Rect2(1520, 0, 80, 65)
-filter_clip = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pmduy"]
 
@@ -560,11 +555,11 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_we3l7")
 
 [node name="TextureRect" type="TextureRect" parent="AllPage/GridContainer/ChooseLevelButton6/Panel"]
 layout_mode = 0
-offset_left = -1.0602112
-offset_top = -4.987915
-offset_right = 88.93979
-offset_bottom = 76.012085
-texture = SubResource("DoctorThumbnail")
+offset_left = 2.627
+offset_top = 0.0
+offset_right = 85.373
+offset_bottom = 68.0
+texture = ExtResource("doctor_thumb")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
