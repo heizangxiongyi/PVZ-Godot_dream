@@ -23,6 +23,8 @@ const CharacterBgMap = {
 @onready var character_text_3_hint: Label = $AllBg/ScrollContainer/VBoxContainer/CharacterText3Hint
 ## 介绍
 @onready var character_text_4_introduction: Label = $AllBg/ScrollContainer/VBoxContainer/CharacterText4Introduction
+## 文字滚动容器（僵王的长参数名会撑出横向滚动条，需要单独关掉）
+@onready var scroll_container: ScrollContainer = $AllBg/ScrollContainer
 ##　花费
 @onready var cost: HBoxContainer = $AllBg/PlantEndPara/Cost
 ## 冷却
@@ -30,6 +32,12 @@ const CharacterBgMap = {
 
 ## 正在展示的角色
 var show_character:Character000Base
+
+## 僵王在详情页（200×200 画面里）的额外放大倍数
+## 1.0 = 刚好装进画面；1.2 = 再放大 1.2 倍（四边溢出，被图鉴画面裁掉）
+const BOSS_SHOW_SCALE := 1.5
+## 僵王在详情页里的额外位移（像素，正数向右/向下；在 fit 居中之后叠加）
+const BOSS_SHOW_OFFSET := Vector2(65.0, 45.0)
 
 ## 更新图鉴植物信息
 func almanac_update_plant_panel(curr_plant_type:Global.PlantType):
@@ -73,7 +81,11 @@ func almanac_update_zombie_panel(curr_zombie_type:Global.ZombieType):
 	create_zombie(curr_zombie_type)
 
 func create_zombie(curr_zombie_type:Global.ZombieType):
-	var zombie_scene = Global.get_zombie_scene(curr_zombie_type)
+	## 每次切换先恢复默认滚动行为，僵王分支再单独关掉
+	scroll_container.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	## 僵王走 SceneRegistry 里开机就 preload 好的常驻场景（图鉴打开、点卡片全程零加载），
+	## 其余僵尸走 Global 表（它们的场景本来就被表持有，load 是缓存命中）
+	var zombie_scene: PackedScene = SceneRegistry.ZOMBIE_BOSS_SCENE if curr_zombie_type == Global.ZombieType.Z026Boss else Global.get_zombie_scene(curr_zombie_type)
 	var new_show_zombie:Character000Base = zombie_scene.instantiate()
 	if curr_zombie_type == Global.ZombieType.Z026Boss:
 		## 🔴 僵王（ZB000Base）没有 init_zombie：靠 character_init_type 在 _ready 里分派，
@@ -97,11 +109,17 @@ func special_zombie_update_pos(curr_zombie_type:Global.ZombieType, new_show_zomb
 		Global.ZombieType.Z024Gargantuar:
 			new_show_zombie.position = Vector2(100,200)
 		Global.ZombieType.Z026Boss:
+			## 僵王的参数名「韧性(受僵尸机器人保护)」比 255px 的文本栏宽，会撑出一条横向滚动条。
+			## 这里直接关掉横向滚动（滚动条随之消失），代价是那行末端会被裁几个像素。
+			scroll_container.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			## 僵王机甲比普通僵尸大一个数量级，场景还自带全屏背景：先关背景，
 			## 再按可见 Sprite 的包围盒缩进 CharacterBg（200×200）居中。
+			## BOSS_SHOW_SCALE 是「刚好装满 200×200」之后的额外倍数，放大后超出的边由图鉴画面裁掉。
 			AlmanacZombieCard.hide_boss_background(new_show_zombie)
 			AlmanacZombieCard.fit_character_in_area(
-				new_show_zombie, Vector2(200, 200), Vector2(100, 100), 10.0)
+				new_show_zombie, Vector2(200, 200), Vector2(100, 100), 10.0, BOSS_SHOW_SCALE)
+			## fit 是绝对定位（按包围盒居中），所以偏移要叠在它后面
+			new_show_zombie.position += BOSS_SHOW_OFFSET
 
 ## 更新通用数据
 func almanac_update_character_panel_common(data_almanac_character:Dictionary):

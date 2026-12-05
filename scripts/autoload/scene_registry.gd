@@ -64,3 +64,12 @@ const DIRT_RISE_EFFECT = preload("res://scenes/character/item/dirt_rise_effect.t
 
 ## 梯子
 const LADDER = preload("res://scenes/item/game_scenes_item/ladder.tscn")
+
+## 僵王博士战斗场景（图鉴卡片与详情页都用它）
+## 🔴 这里必须写 `var ... = load()`，不能写 `const ... = preload()`：
+##    global.gd 编译期就要读 `SceneRegistry.COIN_SILVER` 等成员 → 编译 Global 会顺手编译本脚本
+##    → 本脚本 preload 僵王场景 → 僵王脚本要 Global.ZombieInfo → Global 还在编译 → Cyclic reference。
+##    改成 var，初始化表达式在**节点实例化时**才执行（autoload 在本脚本排 Global 之后），编译期链就断了。
+## ✅ 时序仍是开机：autoload 一实例化就 load 完并常驻，所以打开图鉴、点僵王全程零加载
+##    （参考项目把这份 preload 放在 global.tscn 的子节点 CharacterRegistry 里，同一个道理）。
+var ZOMBIE_BOSS_SCENE: PackedScene = load("res://scenes/character/zombie_boss/zombie_boss_001_doctor.tscn")

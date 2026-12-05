@@ -9,8 +9,9 @@ signal signal_card_click
 
 ## 卡框尺寸（与场景 custom_minimum_size 一致）
 const CARD_SIZE := Vector2(75, 75)
-## 僵王在 all_zombie_card_prefabs 里没有对应的僵尸卡（那张卡需要手工拆件），
-## 所以直接实例化它的战斗场景，按展示模式摆进卡框。
+## 僵王在 all_zombie_card_prefabs 里已有一张静态卡（all_cards.tscn 的 ZombieCards/Card26，
+## 内容是 Almanac_ZombieBoss.png 的单张 Sprite2D），所以走上面的统一分支即可。
+## 下面的实例化兜底只在 prefab 表里查不到该类型时才会走到。
 ## ⚠️ 这里刻意用 load() 而不是 preload：boss 脚本在类型标注里直接引用 Global，
 ## preload 会和 autoload 的解析顺序打起来（循环引用）。
 const BOSS_SCENE_PATH := "res://scenes/character/zombie_boss/zombie_boss_001_doctor.tscn"
@@ -44,13 +45,14 @@ static func hide_boss_background(character: Node) -> void:
 
 ## 把（可能很大的）角色按「可见 Sprite 的包围盒」缩放进 area 并居中。
 ## 必须同步调用：实例化后 _ready 已跑完，此时量到的就是展示姿势。
-static func fit_character_in_area(character: Node2D, area_size: Vector2, area_center: Vector2, padding: float) -> void:
+## scale_mul：在「刚好装进 area」的结果上再乘一个倍数（1.2 = 放大 1.2 倍，超出部分由图鉴画面裁剪）
+static func fit_character_in_area(character: Node2D, area_size: Vector2, area_center: Vector2, padding: float, scale_mul: float = 1.0) -> void:
 	character.scale = Vector2.ONE
 	var rect := visible_sprite_rect(character)
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var usable := area_size - Vector2(padding, padding) * 2.0
-	var fit: float = minf(usable.x / rect.size.x, usable.y / rect.size.y)
+	var fit: float = minf(usable.x / rect.size.x, usable.y / rect.size.y) * scale_mul
 	character.scale = Vector2(fit, fit)
 	character.position = area_center - (rect.position + rect.size * 0.5) * fit
 

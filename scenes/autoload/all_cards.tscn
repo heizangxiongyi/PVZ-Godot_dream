@@ -1,5 +1,6 @@
-[gd_scene load_steps=851 format=3 uid="uid://bb24ydyvk8c3u"]
+[gd_scene load_steps=852 format=3 uid="uid://bb24ydyvk8c3u"]
 
+[ext_resource type="Texture2D" uid="uid://ct2qk5e64uxc8" path="res://assets/image/Almanac/Almanac_ZombieBoss.png" id="boss_static_tex"]
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
 [ext_resource type="Texture2D" uid="uid://cdm356vgex30b" path="res://assets/image/ui/ui_card/SeedPacket_Larger.png" id="3_m4n4y"]
@@ -12278,6 +12279,18 @@ visible = false
 
 [node name="Card26" parent="ZombieCards" instance=ExtResource("2_5pqky")]
 layout_mode = 2
+card_id = 25
+card_zombie_type = 26
+cool_time = 0.0
+sun_cost = 0
+
+[node name="CardBg" parent="ZombieCards/Card26" index="0"]
+texture = ExtResource("3_m4n4y")
+
+[node name="BossStatic" type="Sprite2D" parent="ZombieCards/Card26/CardBg/CharacterStatic" index="0"]
+position = Vector2(8.125, -9)
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("boss_static_tex")
 
 [node name="ZombieCards2" type="GridContainer" parent="."]
 unique_name_in_owner = true
@@ -12508,6 +12521,7 @@ centered = false
 [editable path="ZombieCards/Card23"]
 [editable path="ZombieCards/Card24"]
 [editable path="ZombieCards/Card25"]
+[editable path="ZombieCards/Card26"]
 [editable path="ZombieCards2/Card1"]
 
 [editable path="PlantCards/Card57"]
