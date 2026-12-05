@@ -51,8 +51,7 @@ func on_take_out_plant_cell(old_plant_cell: PlantCell):
 
 ## 如果种在水盆上则往上偏移，离开水盆则还原
 func _apply_water_basin_offset():
-	var down_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Down]
-	var should_offset: bool = down_plant != null and down_plant.plant_type == Global.PlantType.P063WaterBasin
+	var should_offset := _is_in_water_basin()
 	if should_offset and not _is_offset_applied:
 		position += WATER_BASIN_OFFSET
 		_is_offset_applied = true
@@ -75,8 +74,12 @@ func _update_detect_range():
 
 ## 检测是否种在水盆上
 func _is_in_water_basin() -> bool:
+	# 禅境花园使用 PlantCellGarden，不会给战斗植物的 plant_cell 赋值。
+	# 水盆位置和攻击范围只属于战斗格子；花园展示时应按普通状态处理。
+	if not is_instance_valid(plant_cell):
+		return false
 	var down_plant = plant_cell.plant_in_cell[Global.PlacePlantInCell.Down]
-	return down_plant != null and down_plant.plant_type == Global.PlantType.P063WaterBasin
+	return is_instance_valid(down_plant) and down_plant.plant_type == Global.PlantType.P063WaterBasin
 
 ## 把原始 GrapComponent 从僵尸身上移回水草
 func _return_grap_component():

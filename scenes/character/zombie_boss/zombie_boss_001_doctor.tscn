@@ -1544,7 +1544,7 @@ script = ExtResource("75_anim_player")
 [node name="HpStageChangeComponent" type="Node2D" parent="." index="4" unique_id=16482134]
 unique_name_in_owner = true
 script = ExtResource("58_vtygo")
-boundary_value_hp = Array[int]([20000, 10000, 0])
+boundary_value_hp = Array[int]([32000, 20000, 0])
 body_change = Array[ExtResource("doctor_body_change")]([SubResource("DoctorDamageStage1"), SubResource("DoctorDamageStage2"), null])
 
 [node name="HpComponent" parent="." index="5" unique_id=2107863698]

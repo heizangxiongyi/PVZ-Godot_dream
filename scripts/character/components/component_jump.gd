@@ -27,6 +27,11 @@ var is_jump_stop := false
 var jump_stop_postion :Vector2
 ## 跳跃中
 var is_jumping := false
+## 屋顶跳跃期间，按照动画中影子的实际横坐标持续贴合坡面。
+## 这样落地帧本身就在正确高度，不会落地后再突然纠正位置。
+var _jump_slope: MainGameSlope
+var _jump_last_slope_y := 0.0
+var _is_following_jump_slope := false
 @export_group("跳跃音效")
 @export var jump_sfx:StringName
 
@@ -46,6 +51,7 @@ func _process(delta: float) -> void:
 		if shadow.global_position.x < jump_plant_position_x - jump_compensate_distance:
 			var diff = shadow.global_position.x - (jump_plant_position_x - jump_compensate_distance)
 			owner_zombie.global_position.x -= diff
+	_update_jump_slope_follow()
 
 
 ## 启用组件
@@ -74,19 +80,22 @@ func disable_component(is_enable_factor:E_IsEnableFactor):
 func jump_start(curr_is_jump_compensate:bool, global_pos_x:float=0):
 	self.is_jump_compensate = curr_is_jump_compensate
 	is_jumping = true
+	_begin_jump_slope_follow()
 	signal_jump_start.emit()
 	if self.is_jump_compensate:
 		jump_plant_position_x = global_pos_x
 
 ## 结束跳跃，动画调用
 func jump_end():
+	# 动画方法轨在落地帧调用这里；先采样最终影子位置，确保落点高度一次到位。
+	_update_jump_slope_follow()
 	is_jumping = false
 	signal_jump_end.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if owner_zombie.is_mini_zombie:
 		jump_x /= 2
-	owner.global_position.x -= jump_x
+	_move_owner_to_x_with_slope(owner_zombie.global_position.x - jump_x)
 	signal_jump_end_end.emit()
 	#print("跳跃结束修改完成位置")
 
@@ -99,7 +108,50 @@ func jump_be_stop(plant:Plant000Base):
 func judge_jump_be_stop():
 	if is_jump_stop:
 		await jump_end()
-		owner.global_position.x = jump_stop_postion.x+20
+		_move_owner_to_x_with_slope(jump_stop_postion.x + 20)
+
+
+## 跳跃直接修改横坐标，不会经过 MoveComponent 的逐帧斜坡修正。
+## 用起点与实际落点的屋顶高度差同步修正纵坐标，使落地后继续贴着坡面行走。
+func _move_owner_to_x_with_slope(target_global_x: float) -> void:
+	var slope: MainGameSlope = null
+	if is_instance_valid(Global.main_game):
+		slope = Global.main_game.main_game_slope
+	var old_slope_y := 0.0
+	if is_instance_valid(slope):
+		if _is_following_jump_slope and slope == _jump_slope:
+			old_slope_y = _jump_last_slope_y
+		else:
+			old_slope_y = slope.get_all_slope_y(owner_zombie.global_position.x)
+	owner_zombie.global_position.x = target_global_x
+	if is_instance_valid(slope):
+		var new_slope_y := slope.get_all_slope_y(target_global_x)
+		owner_zombie.move_y_zombie(new_slope_y - old_slope_y)
+	_is_following_jump_slope = false
+	_jump_slope = null
+
+
+func _begin_jump_slope_follow() -> void:
+	_is_following_jump_slope = false
+	_jump_slope = null
+	if not is_instance_valid(Global.main_game):
+		return
+	_jump_slope = Global.main_game.main_game_slope
+	if not is_instance_valid(_jump_slope):
+		_jump_slope = null
+		return
+	_jump_last_slope_y = _jump_slope.get_all_slope_y(shadow.global_position.x)
+	_is_following_jump_slope = true
+
+
+func _update_jump_slope_follow() -> void:
+	if not is_jumping or not _is_following_jump_slope or not is_instance_valid(_jump_slope):
+		return
+	var visual_slope_y := _jump_slope.get_all_slope_y(shadow.global_position.x)
+	var slope_delta := visual_slope_y - _jump_last_slope_y
+	if not is_zero_approx(slope_delta):
+		owner_zombie.move_y_zombie(slope_delta)
+	_jump_last_slope_y = visual_slope_y
 
 ## 射线检测区域
 func _on_area_2d_area_entered(area: Area2D) -> void:

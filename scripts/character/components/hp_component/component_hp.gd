@@ -69,7 +69,7 @@ func get_all_hp():
 ## return bool: 返回是否死亡
 ## [_record_show_only] 只有僵尸血量组件（component_hp_zombie）会用到，
 ##   秒杀类植物传 true 让统计面板记飘字值；普通角色这里忽略。
-func Hp_loss(attack_value:int, _bullet_mode:Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, _element:int=Global.E_DamageElement.Normal, _record_show_only:bool=false):
+func Hp_loss(attack_value:int, _bullet_mode:Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, _element:int=Global.E_DamageElement.Normal, _record_show_only:bool=false, _suppress_damage_feedback:bool=false):
 	curr_hp -= attack_value
 	var is_drop = not (owner.is_death and not is_drop_on_death) and is_drop_2
 	signal_hp_loss.emit(curr_hp, is_drop)
@@ -83,5 +83,5 @@ func Hp_loss(attack_value:int, _bullet_mode:Global.AttackMode = Global.AttackMod
 ## 掉血死亡
 ##[is_drop:bool]是否有掉落body
 ##[record_show_only:bool] 秒杀类植物：统计面板记飘字那个数（见 component_hp_zombie.gd 的 Hp_loss）
-func Hp_loss_death(is_drop:=true, record_show_only:=false):
-	Hp_loss(get_all_hp(), Global.AttackMode.Norm, is_drop, false, true, Global.E_DamageElement.Normal, record_show_only)
+func Hp_loss_death(is_drop:=true, record_show_only:=false, suppress_damage_feedback:=false):
+	Hp_loss(get_all_hp(), Global.AttackMode.Norm, is_drop, false, true, Global.E_DamageElement.Normal, record_show_only, suppress_damage_feedback)

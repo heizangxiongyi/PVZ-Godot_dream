@@ -126,7 +126,11 @@ func raise_start():
 
 	await tween.finished
 	signal_steal_finished.emit()
-	character_death_disappear()
+	## 成功升出屏幕后属于离场清除：照常死亡并从管理器移除，但不飘伤害数字，也不计入伤害统计。
+	is_death = true
+	is_can_death_language = false
+	hp_component.Hp_loss_death(false, false, true)
+	queue_free()
 
 ## 偷盗植物
 func bungi_plant_cell(p_c:PlantCell):

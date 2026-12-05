@@ -107,7 +107,7 @@ func get_all_hp():
 ## [record_show_only:bool] 统计面板记「飘字那个数」而不是真实掉血。
 ##   只有秒杀类（樱桃/辣椒/毁灭菇/土豆雷/倭瓜/缠绕海草/大嘴花/玉米加农炮）传 true，其它一律 false。
 ## return bool: 返回是否死亡
-func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal, record_show_only:bool = false):
+func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal, record_show_only:bool = false, suppress_damage_feedback:bool = false):
 	var ori_hp = get_all_hp()
 	## 打之前的本体血量（用于判断这发是否打了本体）
 	var ori_curr_hp = curr_hp
@@ -284,9 +284,11 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 	## 秒杀类植物（record_show_only）例外：面板记**和飘字一模一样的数**。
 	## 这类植物一发就把僵尸清空，飘字池那个 −70 的余量会让两个面板对不上
 	## （铁桶：飘 1300、记 1370），所以干脆让统计跟着飘字走。
-	Global.record_zombie_damage(display_damage if record_show_only else int(loss_hp))
-	if is_can_look_hp and display_damage > 0:
-		Global.spawn_damage_number(owner_character.global_position, display_damage, element)
+	## 离场清除仍然扣空血量并发送死亡/波次信号，但不属于玩家造成的伤害。
+	if not suppress_damage_feedback:
+		Global.record_zombie_damage(display_damage if record_show_only else int(loss_hp))
+		if is_can_look_hp and display_damage > 0:
+			Global.spawn_damage_number(owner_character.global_position, display_damage, element)
 	if flag_loss & 1:
 		signal_hp_loss.emit(curr_hp, is_drop)
 		## 如果有受击音效并且触发受击音效

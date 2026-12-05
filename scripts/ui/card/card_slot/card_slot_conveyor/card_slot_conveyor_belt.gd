@@ -31,6 +31,10 @@ var card_order_zombie:Dictionary[int, Global.ZombieType] = {}
 var all_num_card :int = 0
 var doctor_battle := false
 var last_random_plant := Global.PlantType.Null
+## 博士关卡的开局指定卡由传送带逐张送入，而不是初始化时直接铺在卡槽里。
+var initial_cards_remaining := 0
+const DOCTOR_INITIAL_CARD_FIRST_DELAY := 0.5
+const DOCTOR_INITIAL_CARD_INTERVAL := 3.5
 #endregion
 
 ## 是否正在运行中
@@ -71,10 +75,13 @@ func init_card_slot_conveyor_belt(game_para:ResourceLevelData):
 
 	await get_tree().process_frame
 	var initial_count := clampi(game_para.conveyor_initial_card_count, 0, num_card_max)
-	for index in range(initial_count):
-		_create_new_card()
-		if initial_count > 1:
-			curr_cards[index].position.x = all_card_pos_x_target[index]
+	if doctor_battle:
+		initial_cards_remaining = initial_count
+	else:
+		for index in range(initial_count):
+			_create_new_card()
+			if initial_count > 1:
+				curr_cards[index].position.x = all_card_pos_x_target[index]
 
 #endregion
 
@@ -98,6 +105,14 @@ func card_use_end(card:Card):
 
 func _on_create_new_card_timer_timeout() -> void:
 	if doctor_battle:
+		if initial_cards_remaining > 0:
+			_create_new_card()
+			initial_cards_remaining -= 1
+			if initial_cards_remaining > 0:
+				create_new_card_timer.start(DOCTOR_INITIAL_CARD_INTERVAL)
+			else:
+				create_new_card_timer.start(10.0)
+			return
 		var count := curr_cards.size()
 		var wait_seconds := 3.5
 		if count > 8:
@@ -206,7 +221,10 @@ func start_conveyor_belt():
 	is_working = true
 	conveyor_belt_gear.start_gear()
 	if doctor_battle:
-		create_new_card_timer.start(10.0)
+		if initial_cards_remaining > 0:
+			create_new_card_timer.start(DOCTOR_INITIAL_CARD_FIRST_DELAY)
+		else:
+			create_new_card_timer.start(10.0)
 	else:
 		create_new_card_timer.start()
 
