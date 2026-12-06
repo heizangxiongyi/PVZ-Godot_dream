@@ -36,6 +36,12 @@ func appear_splash():
 	splash.position = shadow.global_position - owner.get_parent().global_position + Vector2(0, 15)
 	owner.get_parent().add_child.call_deferred(splash)
 
+## 在指定的全局坐标精确生成水花；用于漩涡溺亡时对齐僵尸脚底根节点。
+func appear_splash_at_global_position(splash_global_position: Vector2) -> void:
+	var splash = SceneRegistry.SPLASH.instantiate()
+	splash.position = splash_global_position - owner.get_parent().global_position
+	owner.get_parent().add_child.call_deferred(splash)
+
 ## 特殊位置水花
 func appear_splash_special_pos():
 	## 水花

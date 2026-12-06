@@ -339,7 +339,7 @@ func _apply_vortex_field() -> void:
 		still[z] = true
 		if slow_enabled:
 			z.be_vortex_slow(self, slow_time)
-		if pull_speed > 0.0:
+		if pull_speed > 0.0 and z.can_be_vortex_pulled_to_lane(pull_center_lane):
 			## 🔴 牵引是**交给僵尸自己走完**的，不是每帧推一步：
 			##    本漩涡只负责「起个头」，之后哪怕漩涡在中途消失，僵尸也会把剩下的路走到中心。
 			##    否则半路漩涡一没，僵尸就停在两行之间（y 只走了一半），lane 却还是原行 ——

@@ -1,6 +1,9 @@
 extends Node2D
 class_name Pool
 
+## 临时调试开关：显示真正用于入水判定的池塘碰撞范围。
+## 调试结束后设为 false 即可关闭，不影响任何碰撞逻辑。
+
 @onready var pool_drop: ColorRect = $Pool/PoolDrop
 
 @onready var pool_base: Sprite2D = $PoolBase
@@ -19,6 +22,12 @@ var _base_is_day: bool = true
 var _alt_base: Sprite2D = null
 var _alt_pool: Sprite2D = null
 var _alt_created: bool = false
+
+
+func _ready() -> void:
+	var water_area := get_node_or_null("PoolArea2D") as Area2D
+	if is_instance_valid(water_area):
+		water_area.add_to_group("pvz_water_collision_areas")
 
 
 func init_pool(game_para:ResourceLevelData):

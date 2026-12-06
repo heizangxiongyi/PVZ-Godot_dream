@@ -85,7 +85,7 @@ scale_min = 0.3
 alpha_curve = SubResource("CurveTexture_12i41")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_y1sge"]
-size = Vector2(662, 134)
+size = Vector2(718, 139)
 
 [node name="Pool" type="Node2D"]
 script = ExtResource("1_h0rrj")
@@ -129,7 +129,7 @@ process_material = SubResource("ParticleProcessMaterial_du5qn")
 
 [node name="PoolArea2D" type="Area2D" parent="."]
 z_index = 1000
-position = Vector2(606.595, 361)
+position = Vector2(606.595, 368.5)
 collision_mask = 0
 monitoring = false
 

@@ -672,10 +672,60 @@ var _pull_target: Vector2 = Vector2.ZERO
 var _pull_radius: float = 0.0
 var _pull_theta: float = 0.0
 var _pull_sweep: float = 0.0
+## 本次牵引开始时是否已经实际处于池塘中，用于区分水路僵尸和被拖入水中的陆地僵尸。
+var _vortex_pull_started_in_pool := false
+## 陆地僵尸被漩涡拖入水后的短暂等待阶段，防止重复触发牵引或溺亡。
+var _is_vortex_drowning := false
+## 临时调试：牵引期间标出代码实际使用的僵尸根节点位置。
 
 ## 是否正在被漩涡牵引
 func is_vortex_pulling() -> bool:
 	return _vortex_pull_tween != null and _vortex_pull_tween.is_valid()
+
+
+## 池塘里的僵尸不能被以陆地行为终点的漩涡牵引。
+func can_be_vortex_pulled_to_lane(target_lane: int) -> bool:
+	if _is_vortex_drowning:
+		return false
+	if is_instance_valid(hp_component) and hp_component.is_death:
+		return false
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return false
+	var rows: Array[ZombieRow] = game.zombie_manager.all_zombie_rows
+	if target_lane < 0 or target_lane >= rows.size():
+		return false
+	var target_is_pool := rows[target_lane].zombie_row_type == Global.ZombieRowType.Pool
+	return not (curr_zombie_row_type == Global.ZombieRowType.Pool and not target_is_pool)
+
+
+## 陆地僵尸在漩涡牵引途中第一次真正进入水面时溺亡。
+func should_drown_on_vortex_water_entry() -> bool:
+	return not _is_vortex_drowning and is_vortex_pulling() and not _vortex_pull_started_in_pool \
+		and is_instance_valid(hp_component) and not hp_component.is_death
+
+
+func drown_from_vortex() -> void:
+	if _is_vortex_drowning or not is_instance_valid(hp_component) or hp_component.is_death:
+		return
+	_is_vortex_drowning = true
+	## 碰到水面后立即停止螺旋、攻击和行走，但先保留僵尸约 0.3 秒。
+	_cancel_vortex_pull()
+	if is_instance_valid(attack_component):
+		attack_component.disable_component(ComponentNormBase.E_IsEnableFactor.Death)
+	if is_instance_valid(move_component):
+		move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsDeath)
+	## process_always 设为 false：游戏暂停时冻结溺水倒计时，恢复后再继续。
+	await get_tree().create_timer(0.3, false).timeout
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	## 消失时在当前落水位置播放一次水花。
+	if is_instance_valid(swim_box_component):
+		swim_box_component.appear_splash_at_global_position(global_position)
+	## 环境溺亡：不掉落、不飘伤害数字，也不计入植物最终伤害统计。
+	is_can_death_language = false
+	hp_component.Hp_loss_death(false, false, true)
+	queue_free()
 
 ## 被漩涡沿着**螺旋线**卷向 target（= 漩涡的几何中心）。
 ##
@@ -692,24 +742,39 @@ func is_vortex_pulling() -> bool:
 ## [target_lane] 卷到位之后算哪一行（= 漩涡几何中心所在行）。-1 = 不改行
 func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 		swirl_turns: float = 0.0, swirl_dir: float = -1.0, target_lane: int = -1) -> void:
-	if speed <= 0.0 or is_vortex_pulling():
+	if speed <= 0.0 or _is_vortex_drowning or is_vortex_pulling():
 		return
 	if Time.get_ticks_msec() < _vortex_pull_ready_at:
 		return
 	if is_instance_valid(hp_component) and hp_component.is_death:
 		return
+	if not can_be_vortex_pulled_to_lane(target_lane):
+		return
+	## 以牵引开始时真正所在的 ZombieRow 判断水陆，避免旧的游泳状态误判。
+	var start_row := get_parent() as ZombieRow
+	_vortex_pull_started_in_pool = is_instance_valid(start_row) \
+		and start_row.zombie_row_type == Global.ZombieRowType.Pool
+	## 陆地僵尸被吸向水行时会在脚底接触水域后溺亡，不提前换到水行父节点。
+	## 提前 reparent 会改变显示层级，造成身体尚在陆地时就被水面遮挡。
+	var land_to_pool_drown := false
+	var game: MainGameManager = Global.main_game
+	if not _vortex_pull_started_in_pool and is_instance_valid(game) and game.zombie_manager != null:
+		var rows: Array[ZombieRow] = game.zombie_manager.all_zombie_rows
+		if target_lane >= 0 and target_lane < rows.size():
+			land_to_pool_drown = rows[target_lane].zombie_row_type == Global.ZombieRowType.Pool
 	## 以中心为极点取初始极坐标
 	var pull_target := _vortex_get_lane_ground_target(target, target_lane)
 	var to_center: Vector2 = global_position - pull_target
 	var r0: float = to_center.length()
-	if r0 <= stop_distance:
+	if r0 <= stop_distance and not land_to_pool_drown:
 		## 已经进入中心停止半径的僵尸也必须精确归位。
 		## 否则不同角度靠近的僵尸会各自保留最后几像素的纵向余量。
 		_vortex_set_lane(target_lane)
 		global_position = pull_target
 		return
 	## 先改身份再开始挪：位置一动，行号就必须跟着走（详见 _vortex_set_lane）
-	_vortex_set_lane(target_lane)
+	if not land_to_pool_drown:
+		_vortex_set_lane(target_lane)
 	_pull_target = pull_target
 	_pull_radius = r0
 	_pull_theta = to_center.angle()
@@ -718,7 +783,7 @@ func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 	## 否则「被水推」和「自己走」每帧互相抵消，落点会偏
 	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsVortexPull)
 	_vortex_pull_tween = create_tween()
-	_vortex_pull_tween.tween_method(_vortex_pull_step, 0.0, 1.0, r0 / speed)
+	_vortex_pull_tween.tween_method(_vortex_pull_step, 0.0, 1.0, maxf(r0 / speed, 0.01))
 	_vortex_pull_tween.finished.connect(_on_vortex_pull_finished)
 
 
