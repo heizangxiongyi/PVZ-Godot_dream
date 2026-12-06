@@ -24,6 +24,7 @@ func ready_norm_signal_connect():
 ## 初始化正常出战角色
 func ready_norm():
 	super()
+	ice_road.visible = true
 	## 将冰道放置于游戏背景上
 	var main_game :MainGameManager = get_tree().current_scene
 	ice_road.reparent(main_game.background_manager.background)
@@ -33,6 +34,8 @@ func ready_norm():
 ## 初始化展示角色
 func ready_show():
 	super()
+	## 选卡界面只展示冰车本体，不显示战场冰道。
+	ice_road.visible = false
 	move_component.disable_component(ComponentNormBase.E_IsEnableFactor.InitType)
 	zombie_last_x = global_position.x
 

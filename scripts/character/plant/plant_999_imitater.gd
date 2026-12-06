@@ -9,6 +9,21 @@ var locked_pre_plant: Plant000Base = null
 
 
 func _ready():
+	## 模仿者的本体和变身动画必须服从场景树暂停。
+	## 基类会把 Body 设为 ALWAYS，若不覆盖，暂停时模仿者仍会继续动。
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	if is_instance_valid(body):
+		body.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var animation_player := get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if is_instance_valid(animation_player):
+		animation_player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var animation_tree := get_node_or_null("AnimationTree") as AnimationTree
+	if is_instance_valid(animation_tree):
+		animation_tree.process_mode = Node.PROCESS_MODE_PAUSABLE
+	if is_instance_valid(imitater_effect):
+		imitater_effect.process_mode = Node.PROCESS_MODE_PAUSABLE
+		for particle in imitater_effect.find_children("*", "GPUParticles2D", true, false):
+			particle.process_mode = Node.PROCESS_MODE_PAUSABLE
 	await get_tree().process_frame
 	if plant_cell and is_instance_valid(plant_cell.plant_in_cell[Global.PlacePlantInCell.Down]):
 		var down_type = plant_cell.plant_in_cell[Global.PlacePlantInCell.Down].plant_type
