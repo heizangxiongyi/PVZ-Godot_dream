@@ -369,6 +369,8 @@ func change_is_swimming(value:bool):
 #region 僵尸受伤、死亡、
 ## 角色死亡
 func character_death():
+	if is_vortex_pulling():
+		_vortex_death_ground_y = global_position.y
 	## 死亡后立即取消漩涡牵引，尸体停在死亡位置，不再跨水陆切换状态。
 	_cancel_vortex_pull()
 	super()
@@ -675,7 +677,20 @@ var _pull_sweep: float = 0.0
 ## 本次牵引开始时是否已经实际处于池塘中，用于区分水路僵尸和被拖入水中的陆地僵尸。
 var _vortex_pull_started_in_pool := false
 ## 陆地僵尸被漩涡拖入水后的短暂等待阶段，防止重复触发牵引或溺亡。
+const VORTEX_DROWN_SAMPLE_INTERVAL := 0.05
+const VORTEX_DROWN_MIN_DEPTH := {
+	Global.ZombieType.Z013Zamboni: 48.0,
+	Global.ZombieType.Z014Bobsled: 56.0,
+	Global.ZombieType.Z023Catapult: 56.0,
+	Global.ZombieType.Z024Gargantuar: 64.0,
+}
+
 var _is_vortex_drowning := false
+var _vortex_pull_duration := 0.0
+var _vortex_drown_progress := -1.0
+var _vortex_water_entry_position := Vector2.ZERO
+var _vortex_inward_target := Vector2.INF
+var _vortex_death_ground_y := INF
 ## 临时调试：牵引期间标出代码实际使用的僵尸根节点位置。
 
 ## 是否正在被漩涡牵引
@@ -685,6 +700,10 @@ func is_vortex_pulling() -> bool:
 
 ## 池塘里的僵尸不能被以陆地行为终点的漩涡牵引。
 func can_be_vortex_pulled_to_lane(target_lane: int) -> bool:
+	match zombie_type:
+		Global.ZombieType.Z017Balloon, Global.ZombieType.Z018Digger, \
+				Global.ZombieType.Z021Bungi, Global.ZombieType.Z026Boss:
+			return false
 	if _is_vortex_drowning:
 		return false
 	if is_instance_valid(hp_component) and hp_component.is_death:
@@ -705,6 +724,14 @@ func should_drown_on_vortex_water_entry() -> bool:
 		and is_instance_valid(hp_component) and not hp_component.is_death
 
 
+func get_vortex_drop_ground_y() -> float:
+	return global_position.y if is_vortex_pulling() else _vortex_death_ground_y
+
+
+func is_committed_to_vortex_drowning() -> bool:
+	return _is_vortex_drowning or _vortex_drown_progress >= 0.0
+
+
 func drown_from_vortex() -> void:
 	if _is_vortex_drowning or not is_instance_valid(hp_component) or hp_component.is_death:
 		return
@@ -720,8 +747,11 @@ func drown_from_vortex() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
 	## 消失时在当前落水位置播放一次水花。
-	if is_instance_valid(swim_box_component):
-		swim_box_component.appear_splash_at_global_position(global_position)
+	var splash_parent := get_parent() as Node2D
+	if is_instance_valid(splash_parent):
+		var splash := SceneRegistry.SPLASH.instantiate() as Node2D
+		splash.position = splash_parent.to_local(global_position)
+		splash_parent.add_child.call_deferred(splash)
 	## 环境溺亡：不掉落、不飘伤害数字，也不计入植物最终伤害统计。
 	is_can_death_language = false
 	hp_component.Hp_loss_death(false, false, true)
@@ -782,8 +812,11 @@ func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 	## 牵引期间停掉自身行走：位置交给 Tween 独占，
 	## 否则「被水推」和「自己走」每帧互相抵消，落点会偏
 	move_component.update_move_factor(true, MoveComponent.E_MoveFactor.IsVortexPull)
+	_vortex_pull_duration = maxf(r0 / speed, 0.01)
+	_vortex_drown_progress = -1.0
+	_vortex_inward_target = Vector2.INF
 	_vortex_pull_tween = create_tween()
-	_vortex_pull_tween.tween_method(_vortex_pull_step, 0.0, 1.0, maxf(r0 / speed, 0.01))
+	_vortex_pull_tween.tween_method(_vortex_pull_step, 0.0, 1.0, _vortex_pull_duration)
 	_vortex_pull_tween.finished.connect(_on_vortex_pull_finished)
 
 
@@ -836,7 +869,92 @@ func _vortex_pull_step(k: float) -> void:
 	if is_instance_valid(hp_component) and hp_component.is_death:
 		return
 	## 只牵引仍然存活的僵尸；死亡回调会立即终止 Tween。
+	var previous_position := global_position
 	global_position = _vortex_pull_position(k)
+	if not should_drown_on_vortex_water_entry():
+		return
+	if _vortex_drown_progress >= 0.0:
+		if k >= _vortex_drown_progress:
+			global_position = _vortex_pull_position(_vortex_drown_progress)
+			_finish_vortex_drown_approach()
+		return
+	var water := _find_vortex_water_box(global_position)
+	if water == null:
+		return
+	_vortex_water_entry_position = global_position
+	_vortex_drown_progress = _pick_vortex_drown_progress(k, previous_position, water)
+	if _vortex_drown_progress <= k:
+		_finish_vortex_drown_approach()
+
+
+func _finish_vortex_drown_approach() -> void:
+	if not _is_vortex_position_in_water(global_position):
+		global_position = _vortex_water_entry_position
+		drown_from_vortex()
+		return
+	if not _vortex_inward_target.is_finite() or not _is_vortex_position_in_water(_vortex_inward_target):
+		drown_from_vortex()
+		return
+	var radius_at_stop := _pull_radius * (1.0 - _vortex_drown_progress)
+	var speed := Vector2(_pull_radius, radius_at_stop * _pull_sweep).length() / _vortex_pull_duration
+	var distance := global_position.distance_to(_vortex_inward_target)
+	if is_zero_approx(distance) or is_zero_approx(speed):
+		drown_from_vortex()
+		return
+	_vortex_pull_tween.kill()
+	_vortex_pull_tween = create_tween()
+	_vortex_pull_tween.tween_property(self, "global_position", _vortex_inward_target, distance / speed)
+	_vortex_pull_tween.tween_callback(drown_from_vortex)
+
+
+func _pick_vortex_drown_progress(k: float, previous_position: Vector2, water: CollisionShape2D) -> float:
+	var half_size := (water.shape as RectangleShape2D).size * 0.5
+	var previous_y := water.to_local(previous_position).y
+	var entry_y := water.to_local(global_position).y
+	# For a side entry, measure from the nearer horizontal edge.
+	var from_top := previous_y < -half_size.y or (previous_y <= half_size.y and entry_y <= 0.0)
+	var vertical_scale := water.global_transform.y.length()
+	var min_depth: float = VORTEX_DROWN_MIN_DEPTH.get(zombie_type, 0.0)
+	var candidates: Array[float] = []
+	var deepest_progress := k
+	var deepest_depth := -1.0
+	var sample_count := clampi(ceili((1.0 - k) * _vortex_pull_duration / VORTEX_DROWN_SAMPLE_INTERVAL), 1, 48)
+	for i in range(sample_count + 1):
+		var progress := lerpf(k, 1.0, float(i) / sample_count)
+		var point := water.to_local(_vortex_pull_position(progress))
+		if absf(point.x) > half_size.x or absf(point.y) > half_size.y:
+			break
+		var depth := (half_size.y + (point.y if from_top else -point.y)) * vertical_scale
+		if depth >= min_depth:
+			candidates.append(progress)
+		if depth > deepest_depth:
+			deepest_depth = depth
+			deepest_progress = progress
+	if candidates.is_empty():
+		if min_depth > 0.0 and vertical_scale > 0.0:
+			var point := water.to_local(_vortex_pull_position(deepest_progress))
+			var depth_local := minf(min_depth / vertical_scale, half_size.y * 2.0)
+			point.y = (-half_size.y + depth_local) if from_top else (half_size.y - depth_local)
+			_vortex_inward_target = water.to_global(point)
+		return deepest_progress
+	return candidates.pick_random()
+
+
+func _is_vortex_position_in_water(point: Vector2) -> bool:
+	return _find_vortex_water_box(point) != null
+
+
+func _find_vortex_water_box(point: Vector2) -> CollisionShape2D:
+	for area in get_tree().get_nodes_in_group("pvz_water_collision_areas"):
+		for child in area.get_children():
+			var collision := child as CollisionShape2D
+			if collision == null or collision.disabled or not collision.shape is RectangleShape2D:
+				continue
+			var half_size := (collision.shape as RectangleShape2D).size * 0.5
+			var root := collision.to_local(point)
+			if absf(root.x) <= half_size.x and absf(root.y) <= half_size.y:
+				return collision
+	return null
 
 
 func _cancel_vortex_pull() -> void:

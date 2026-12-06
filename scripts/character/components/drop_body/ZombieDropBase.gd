@@ -76,6 +76,11 @@ func acitvate_it(control_x:float = 0):
 	var zombie_lane := Global.main_game.zombie_manager.all_zombie_rows[zombie.lane]
 	reparent(zombie_lane)
 
+	var vortex_ground_y := zombie.get_vortex_drop_ground_y()
+	if is_finite(vortex_ground_y):
+		ground_y = to_local(Vector2(drop_body.global_position.x, vortex_ground_y)).y
+		return
+
 	## 从地下出现的僵尸修改其陆地位置
 	if zombie.is_body_up_from_ground:
 		ground_y = zombie_lane.zombie_create_position.global_position.y - global_position.y

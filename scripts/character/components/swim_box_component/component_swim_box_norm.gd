@@ -3,9 +3,6 @@ class_name SwimBoxComponentNorm
 ## 普通僵尸游泳组件
 
 const SWIM_BODY_OFFSET_Y := 30.0
-## 僵尸脚底根节点至少越过水域边缘这些像素后，才算真正入水。
-## 这样从下方向上被吸时，不会因为帽子或身体检测框先碰到水域而提前溺亡。
-const DROWN_ROOT_INSET := 0.0
 
 ## 身体在陆地状态下的固定局部高度。
 var _body_land_y := 0.0
@@ -19,41 +16,6 @@ var _body_tween: Tween = null
 func _ready() -> void:
 	_body_land_y = body.position.y
 	_visual_in_pool = owner.is_swimming
-
-
-func _process(_delta: float) -> void:
-	if owner_is_death:
-		return
-	var zombie := owner as Zombie000Base
-	if not is_instance_valid(zombie) or not zombie.should_drown_on_vortex_water_entry():
-		return
-	## 溺亡直接逐帧读取真实池塘碰撞箱，不再依赖游泳检测框是否先发出 entered 信号。
-	for value in get_tree().get_nodes_in_group("pvz_water_collision_areas"):
-		var pool_area := value as Area2D
-		if _is_owner_root_inside_pool(pool_area):
-			zombie.drown_from_vortex()
-			return
-
-
-func _is_owner_root_inside_pool(pool_area: Area2D) -> bool:
-	if not is_instance_valid(pool_area):
-		return false
-	var owner_node := owner as Node2D
-	if not is_instance_valid(owner_node):
-		return false
-	for child in pool_area.get_children():
-		var collision := child as CollisionShape2D
-		if not is_instance_valid(collision) or collision.disabled or collision.shape == null:
-			continue
-		if collision.shape is RectangleShape2D:
-			var rect_shape := collision.shape as RectangleShape2D
-			var half_size := rect_shape.size * 0.5 - Vector2.ONE * DROWN_ROOT_INSET
-			if half_size.x <= 0.0 or half_size.y <= 0.0:
-				continue
-			var local_root := collision.to_local(owner_node.global_position)
-			if absf(local_root.x) <= half_size.x and absf(local_root.y) <= half_size.y:
-				return true
-	return false
 
 
 func _set_realtime_row_type(in_pool: bool) -> void:
@@ -85,9 +47,6 @@ func _on_area_2d_area_entered(area: Area2D) -> void:
 		return
 	var zombie := owner as Zombie000Base
 	if is_instance_valid(zombie) and zombie.should_drown_on_vortex_water_entry():
-		## 可能只是帽子/身体检测框先碰到水；脚底入水前继续完成螺旋牵引。
-		if _is_owner_root_inside_pool(area):
-			zombie.drown_from_vortex()
 		return
 
 	_visual_in_pool = true

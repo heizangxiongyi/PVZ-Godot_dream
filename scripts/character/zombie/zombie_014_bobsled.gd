@@ -37,6 +37,8 @@ func _play_anim(anim_name:StringName):
 
 ## 判断冰道是否在冰道上(0.3秒检测一次,不在冰道上掉100血)
 func judge_is_in_ice_road():
+	if is_committed_to_vortex_drowning():
+		return
 	var is_in_road = false
 	for ice_road:IceRoad in Global.main_game.zombie_manager.all_ice_roads[lane]:
 		## 如果冰道最左边 < 当前位置+偏移
@@ -64,6 +66,8 @@ func character_death():
 
 ## 亡语
 func death_language():
+	if is_committed_to_vortex_drowning():
+		return
 	if is_can_death_language:
 		var zombie_row:ZombieRow = get_parent()
 		for sub_zombie_body in all_zombie_bobsled_single_body:

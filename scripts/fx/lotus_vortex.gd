@@ -334,10 +334,10 @@ func _apply_vortex_field() -> void:
 	var half: Vector2 = tick_area_size * 0.5
 	var still: Dictionary = {}
 	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
-		if not _can_affect(z) or not _in_tick_area(z, center, half):
+		if not is_instance_valid(z) or not _in_tick_area(z, center, half):
 			continue
-		still[z] = true
-		if slow_enabled:
+		if slow_enabled and _can_affect(z):
+			still[z] = true
 			z.be_vortex_slow(self, slow_time)
 		if pull_speed > 0.0 and z.can_be_vortex_pulled_to_lane(pull_center_lane):
 			## 🔴 牵引是**交给僵尸自己走完**的，不是每帧推一步：
