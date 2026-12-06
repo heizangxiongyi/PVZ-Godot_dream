@@ -12279,24 +12279,24 @@ visible = false
 layout_mode = 2
 card_id = 25
 card_zombie_type = 26
-cool_time = 0.0
-sun_cost = 0
+cool_time = 30.0
+sun_cost = 1000
 
 [node name="CardBg" parent="ZombieCards/Card26" index="0"]
 texture = ExtResource("3_m4n4y")
 
 [node name="Sprite2D" type="Sprite2D" parent="ZombieCards/Card26/CardBg/CharacterStatic" index="0" unique_id=632149147]
-position = Vector2(16, 9.999999)
+position = Vector2(20, 10)
 scale = Vector2(0.1, 0.1)
 texture = ExtResource("831_r3l0y")
 
 [node name="BossStatic" type="Sprite2D" parent="ZombieCards/Card26/CardBg/CharacterStatic" index="1" unique_id=661706553]
-position = Vector2(8, -3)
+position = Vector2(12, -3)
 scale = Vector2(0.099999994, 0.099999994)
 texture = ExtResource("boss_static_tex")
 
 [node name="Sprite2D2" type="Sprite2D" parent="ZombieCards/Card26/CardBg/CharacterStatic" index="2" unique_id=1122979783]
-position = Vector2(28.999996, 5.0000124)
+position = Vector2(33, 5)
 rotation = -0.4327855
 scale = Vector2(0.05749999, 0.053112455)
 texture = ExtResource("833_x2csx")
