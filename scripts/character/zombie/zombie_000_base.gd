@@ -232,6 +232,15 @@ func zombie_row_type_both_body_update():
 			var sprite = get_node(sprite_path)
 			sprite.visible = true
 
+
+## 按僵尸当前实际所在的水陆环境实时更新外观。
+## 漩涡的目标行只负责逻辑归属，不能提前决定泳圈是否显示。
+func update_zombie_row_type_realtime(new_row_type: Global.ZombieRowType) -> void:
+	curr_zombie_row_type = new_row_type
+	if Global.get_zombie_info(zombie_type, Global.ZombieInfoAttribute.ZombieRowType) == Global.ZombieRowType.Both \
+			and body_change_on_pool != null:
+		zombie_row_type_both_body_update()
+
 #region 宽屏下僵尸是否在战场外
 ## 判断是否在战场的计时器，每0.3秒判断一次
 var judge_battlefield_timer:Timer
@@ -360,6 +369,8 @@ func change_is_swimming(value:bool):
 #region 僵尸受伤、死亡、
 ## 角色死亡
 func character_death():
+	## 死亡后立即取消漩涡牵引，尸体停在死亡位置，不再跨水陆切换状态。
+	_cancel_vortex_pull()
 	super()
 	hurt_box_component.disable_component(ComponentNormBase.E_IsEnableFactor.Death)
 	swim_box_component._on_owner_is_death()
@@ -688,13 +699,18 @@ func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 	if is_instance_valid(hp_component) and hp_component.is_death:
 		return
 	## 以中心为极点取初始极坐标
-	var to_center: Vector2 = global_position - target
+	var pull_target := _vortex_get_lane_ground_target(target, target_lane)
+	var to_center: Vector2 = global_position - pull_target
 	var r0: float = to_center.length()
 	if r0 <= stop_distance:
+		## 已经进入中心停止半径的僵尸也必须精确归位。
+		## 否则不同角度靠近的僵尸会各自保留最后几像素的纵向余量。
+		_vortex_set_lane(target_lane)
+		global_position = pull_target
 		return
 	## 先改身份再开始挪：位置一动，行号就必须跟着走（详见 _vortex_set_lane）
 	_vortex_set_lane(target_lane)
-	_pull_target = target
+	_pull_target = pull_target
 	_pull_radius = r0
 	_pull_theta = to_center.angle()
 	_pull_sweep = swirl_dir * TAU * swirl_turns
@@ -718,8 +734,24 @@ func be_vortex_pulled(target: Vector2, speed: float, stop_distance: float = 6.0,
 ## 父节点（行容器 ZombieRow）也要一起搬：行容器的 `z_index = row*50+30`，
 ## 僵尸靠父节点排序，不搬就在新行里按旧行的层级插队。吃大蒜换行走的就是同一套。
 ##
-## ⚠️ 跨水深/陆地边界（`curr_zombie_row_type` 不同）时行为未验证 ——
-##    当前大招落点附近一般是同类型行，暂不处理。
+## 把漩涡的视觉中心换算成目标行真正的落脚高度。
+## 平地/泳池使用该行出生标记的 Y；屋顶额外叠加当前 X 对应的坡度。
+func _vortex_get_lane_ground_target(target: Vector2, target_lane: int) -> Vector2:
+	var game: MainGameManager = Global.main_game
+	if not is_instance_valid(game) or game.zombie_manager == null:
+		return target
+	var rows: Array[ZombieRow] = game.zombie_manager.all_zombie_rows
+	if target_lane < 0 or target_lane >= rows.size():
+		return target
+	var target_row := rows[target_lane]
+	if not is_instance_valid(target_row) or not is_instance_valid(target_row.zombie_create_position):
+		return target
+	var ground_y := target_row.zombie_create_position.global_position.y
+	if is_instance_valid(game.main_game_slope):
+		ground_y += game.main_game_slope.get_all_slope_y(target.x)
+	return Vector2(target.x, ground_y)
+
+
 func _vortex_set_lane(new_lane: int) -> void:
 	if new_lane < 0 or new_lane == lane:
 		return
@@ -736,10 +768,19 @@ func _vortex_set_lane(new_lane: int) -> void:
 
 ## 牵引插值：位置用**绝对写入**，把 MoveComponent 的增量位移彻底盖掉
 func _vortex_pull_step(k: float) -> void:
-	## 途中被打死就别再拖尸体了（不在这里 kill Tween —— 在回调里销毁自己容易踩空）
 	if is_instance_valid(hp_component) and hp_component.is_death:
 		return
+	## 只牵引仍然存活的僵尸；死亡回调会立即终止 Tween。
 	global_position = _vortex_pull_position(k)
+
+
+func _cancel_vortex_pull() -> void:
+	var tween_to_kill := _vortex_pull_tween
+	_vortex_pull_tween = null
+	if tween_to_kill != null and tween_to_kill.is_valid():
+		tween_to_kill.kill()
+	if is_instance_valid(move_component):
+		move_component.update_move_factor(false, MoveComponent.E_MoveFactor.IsVortexPull)
 
 ## k = 0 → 起点，k = 1 → 正好落在中心。半径线性收，角度按圈数扫。
 ##
@@ -752,6 +793,11 @@ func _vortex_pull_position(k: float) -> Vector2:
 
 func _on_vortex_pull_finished() -> void:
 	_vortex_pull_tween = null
+	## Tween 的最后一次采样可能留下微小浮点余量；结束时统一写入固定中心，
+	## 保证同时吸入的所有活僵尸处于完全相同的目标行高度。
+	if (not is_instance_valid(hp_component) or not hp_component.is_death) \
+			and not is_queued_for_deletion() and _pull_target.is_finite():
+		global_position = _pull_target
 	## 0.4 秒冷却：留一点「在漩涡中心挣扎」的余量，不是硬钉在一点上
 	_vortex_pull_ready_at = Time.get_ticks_msec() + 400
 	if is_instance_valid(move_component):
