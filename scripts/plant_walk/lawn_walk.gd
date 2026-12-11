@@ -119,6 +119,9 @@ func _ready() -> void:
 
 func _prepare_manual_attacks() -> void:
 	melon_pult.attack_component.manual_shot_handler = _launch_melon
+	var melon_tree := melon_pult.attack_component.animation_tree
+	var melon_shot_speed: float = melon_tree.get("parameters/TimeScale 2/scale")
+	melon_tree.set("parameters/TimeScale 2/scale", melon_shot_speed * ATTACK_SPEED_MULTIPLIER)
 	pea_shooter.attack_component.manual_shot_handler = _launch_projectile.bind(
 		pea_shooter, pea_shooter.attack_component, PEA_PROJECTILE)
 	var pea_tree := pea_shooter.attack_component.animation_tree
@@ -316,6 +319,7 @@ func _launch_melon() -> void:
 	var melon := MELON_PROJECTILE.instantiate() as Bullet012Melon
 	melon.targets_ground = true
 	melon.max_distance = INF
+	melon.speed *= ATTACK_SPEED_MULTIPLIER
 	melon.init_bullet({
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
 		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
