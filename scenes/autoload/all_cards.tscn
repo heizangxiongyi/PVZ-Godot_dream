@@ -5888,7 +5888,7 @@ texture = ExtResource("372_b70e6")
 centered = false
 
 [node name="CobCannon_cob" type="Sprite2D" parent="PlantCards/Card48/CardBg/CharacterStatic/Plant048CobCannon/Body/BodyCorrect" unique_id=1320262503]
-position = Vector2(30.333252, -11.666647)
+position = Vector2(30.333252, -4.9999695)
 scale = Vector2(0.75851405, 0.8256749)
 texture = ExtResource("373_45g8r")
 centered = false
@@ -6873,7 +6873,6 @@ anim_player = NodePath("../AnimationPlayer")
 parameters/TimeScale/scale = 1.0
 
 [node name="ZombieCards" parent="." unique_id=840938653 instance=ExtResource("zombie_templates")]
-unique_name_in_owner = true
 
 [node name="ZombieCards2" type="GridContainer" parent="." unique_id=1514772645]
 unique_name_in_owner = true

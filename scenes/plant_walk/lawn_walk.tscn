@@ -1,0 +1,101 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/plant_walk/lawn_walk.gd" id="1_walk"]
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_001_pea_shooter_single.tscn" id="3_pea"]
+[ext_resource type="Theme" path="res://data/PVZ_theme.tres" id="4_theme"]
+[ext_resource type="PackedScene" path="res://scenes/plant_walk/rolling_flower_pot.tscn" id="5_pot"]
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_040_melon_pult.tscn" id="6_melon"]
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_044_cattail.tscn" id="7_cattail"]
+[ext_resource type="Texture2D" path="res://assets/reanim/Pot_water_base.png" id="8_water_base"]
+[ext_resource type="Texture2D" path="res://assets/reanim/Pot_water_top.png" id="9_water_top"]
+[ext_resource type="Texture2D" path="res://assets/reanim/Zombie_zamboni_wheel.png" id="11_basin_wheel"]
+[ext_resource type="Shader" path="res://shaders/my_shader/selection_corner_shadow.gdshader" id="12_corner_shadow"]
+
+[sub_resource type="SystemFont" id="SystemFont_player_marker"]
+font_names = PackedStringArray("Arial Black", "Arial", "DejaVu Sans")
+font_weight = 800
+multichannel_signed_distance_field = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_corner_shadow"]
+shader = ExtResource("12_corner_shadow")
+
+[node name="LawnWalk" type="Node2D"]
+script = ExtResource("1_walk")
+selection_badge_font = SubResource("SystemFont_player_marker")
+
+[node name="Terrain" type="Node2D" parent="."]
+position = Vector2(50, 82)
+
+[node name="GridGuides" type="Node2D" parent="Terrain"]
+
+[node name="SelectionFrame" type="Node2D" parent="."]
+visible = false
+
+[node name="SoftShadow" type="Node2D" parent="SelectionFrame"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_corner_shadow")
+
+[node name="LowerCorners" type="Node2D" parent="SelectionFrame"]
+z_index = 10
+
+[node name="SoftShadow" type="Node2D" parent="SelectionFrame/LowerCorners"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_corner_shadow")
+
+[node name="FlowerPot" parent="." instance=ExtResource("5_pot")]
+
+[node name="PeaShooter" parent="FlowerPot" instance=ExtResource("3_pea")]
+position = Vector2(0, -29)
+character_init_type = 1
+
+[node name="Camera2D" type="Camera2D" parent="FlowerPot"]
+
+[node name="WaterBasin" type="Node2D" parent="."]
+
+[node name="BasinBottom" type="Sprite2D" parent="WaterBasin"]
+position = Vector2(-34, -16)
+scale = Vector2(0.66, 0.66)
+texture = ExtResource("8_water_base")
+centered = false
+
+[node name="BasinTop" type="Sprite2D" parent="WaterBasin"]
+position = Vector2(-37, -53)
+scale = Vector2(0.66, 0.66)
+texture = ExtResource("9_water_top")
+centered = false
+
+[node name="LeftWheel" type="Sprite2D" parent="WaterBasin"]
+position = Vector2(-17, 5)
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("11_basin_wheel")
+
+[node name="RightWheel" type="Sprite2D" parent="WaterBasin"]
+position = Vector2(19, 5)
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("11_basin_wheel")
+
+[node name="Cattail" parent="WaterBasin" instance=ExtResource("7_cattail")]
+position = Vector2(0, -18)
+character_init_type = 1
+
+[node name="MelonPot" parent="." instance=ExtResource("5_pot")]
+
+[node name="MelonPult" parent="MelonPot" instance=ExtResource("6_melon")]
+position = Vector2(0, -29)
+character_init_type = 1
+
+[node name="SelectionBadge" type="Node2D" parent="."]
+visible = false
+z_index = 10
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Back" type="Button" parent="Interface"]
+offset_left = 903.0
+offset_top = 14.0
+offset_right = 1048.0
+offset_bottom = 49.0
+theme = ExtResource("4_theme")
+text = "返回小游戏"
+
+[connection signal="pressed" from="Interface/Back" to="." method="_return_to_menu"]

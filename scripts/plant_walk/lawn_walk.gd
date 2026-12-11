@@ -1,0 +1,570 @@
+extends Node2D
+
+const MENU_SCENE := "res://scenes/main/03MiniGameChooesLevel.tscn"
+const GRASS_A := preload("res://scenes/plant_walk/day_grass_light.png")
+const GRASS_B := preload("res://scenes/plant_walk/day_grass_dark.png")
+const PEA_PROJECTILE := preload("res://assets/image/projectile/ProjectilePea.png")
+const CATTAIL_PROJECTILE := preload("res://assets/image/projectile/ProjectileCactus.png")
+const MELON_PROJECTILE := preload("res://scenes/bullet/bullet_012_melon.tscn")
+const PROJECTILE_SPEED := 300.0
+const ATTACK_SPEED_MULTIPLIER := 2.0
+const PROJECTILE_RANGE := 2000.0
+const ATTACK_ACTIVE := &"parameters/OneShot/active"
+const TILE_SIZE := Vector2i(80, 80)
+const FLOWER_POT_VERTICAL_OFFSET := 2.0
+# Largest rectangle shared by both textures at alpha >= 128.
+const GRASS_CORE := Rect2(16.0, 18.0, 126.0, 129.0)
+const STEP_TIME := 0.425
+const BASIN_WHEEL_SWAY_PERIOD := 0.4
+const BASIN_WHEEL_SWAY_DEGREES := 10.0
+const ZOOM_STEP := 1.15
+const MIN_ZOOM_FACTOR := 0.40
+const MAX_ZOOM_FACTOR := 3.0
+const MIN_GRID_SPACING_PX := 12.0
+const GRID_LOD_FACTOR := 5
+const START_CELL := Vector2i(1, 1)
+const CATTAIL_START_CELL := Vector2i(2, 1)
+const MELON_START_CELL := Vector2i(4, 1)
+const SELECTION_BADGE_RISE := 36.0
+const BADGE_BOB_DISTANCE := 10.0
+const BADGE_BOB_PERIOD := 0.95
+const BADGE_OUTLINE_WIDTH := 1.0
+const BADGE_OUTLINE_COLOR := Color(0.025, 0.045, 0.065)
+const BADGE_LABEL_SIZE := 24
+const SELECTION_CORNER_SIZE := Vector2(26, 20)
+const SELECTION_CORNER_THICKNESS := 7.5
+const SELECTION_CORNER_INSET := 1.5
+const SELECTION_CORNER_SPREAD := 3.0
+const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
+const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
+const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
+# P1 (pea), P2 (cattail), P3 (melon).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33)]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61)]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86)]
+const MAP_ROWS := [
+	".........",
+	".#####...",
+	".....#...",
+	".....#...",
+	".........",
+]
+
+@export var selection_badge_font: Font
+@export var show_selection_center_guide := false
+
+@onready var terrain: Node2D = $Terrain
+@onready var player: Node2D = $FlowerPot
+@onready var water_basin: Node2D = $WaterBasin
+@onready var melon_pot: Node2D = $MelonPot
+@onready var pea_shooter: Plant001PeaShooterSingle = $FlowerPot/PeaShooter
+@onready var cattail: Plant044Cattail = $WaterBasin/Cattail
+@onready var melon_pult: Plant040MelonPult = $MelonPot/MelonPult
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult]
+@onready var pot_cells: Dictionary[Node2D, Vector2i] = {
+	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
+}
+@onready var selection_frame: Node2D = $SelectionFrame
+@onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
+@onready var selection_shadow_material := selection_shadow.material as ShaderMaterial
+@onready var lower_selection_corners: Node2D = $SelectionFrame/LowerCorners
+@onready var lower_selection_shadow: Node2D = $SelectionFrame/LowerCorners/SoftShadow
+@onready var selection_badge: Node2D = $SelectionBadge
+@onready var basin_left_wheel: Sprite2D = $WaterBasin/LeftWheel
+@onready var basin_right_wheel: Sprite2D = $WaterBasin/RightWheel
+@onready var grid_guides: Node2D = $Terrain/GridGuides
+@onready var camera: Camera2D = $FlowerPot/Camera2D
+@onready var default_camera_zoom: Vector2 = camera.zoom
+
+var step_tweens: Dictionary[Node2D, Tween] = {}
+var basin_wheel_phase := 0.0
+var visible_grid := Rect2i()
+var grid_spacing := TILE_SIZE
+var grid_pixel_size := Vector2.ONE
+var painted_tiles: Dictionary[Vector2i, Sprite2D] = {}
+var tile_draw_order: Array[Vector2i] = []
+var is_camera_dragging := false
+var selected_actor: Node2D
+var cattail_shot_target := Vector2.ZERO
+var melon_landing_point := Vector2.ZERO
+var badge_bob_elapsed := 0.0
+var selection_breath_amount := 0.0
+
+
+func _ready() -> void:
+	SoundManager.stop_bgm()
+	_prepare_manual_attacks()
+	for y in range(MAP_ROWS.size()):
+		for x in range(MAP_ROWS[y].length()):
+			var cell := Vector2i(x, y)
+			if _is_grass_cell(cell):
+				_plant_grass(cell)
+	for pot in pots:
+		pot.position = _cell_foot_position(pot_cells[pot], pot)
+	camera.position = _camera_cell_offset(player)
+	grid_guides.draw.connect(_draw_grid_guides)
+	selection_frame.draw.connect(_draw_selection_corners.bind(selection_frame, 1.0))
+	selection_frame.draw.connect(_draw_selection_center_guide)
+	lower_selection_corners.draw.connect(_draw_selection_corners.bind(lower_selection_corners, -1.0))
+	selection_shadow_material.set_shader_parameter("tile_size", Vector2(TILE_SIZE))
+	selection_shadow_material.set_shader_parameter("corner_size", SELECTION_CORNER_SIZE)
+	selection_shadow_material.set_shader_parameter("corner_thickness", SELECTION_CORNER_THICKNESS)
+	selection_shadow_material.set_shader_parameter("corner_inset", SELECTION_CORNER_INSET)
+	selection_shadow.draw.connect(_draw_selection_corner_shadow.bind(selection_shadow, false))
+	lower_selection_shadow.draw.connect(_draw_selection_corner_shadow.bind(lower_selection_shadow, true))
+	selection_badge.draw.connect(_draw_selection_badge)
+	_refresh_camera_view()
+
+
+func _prepare_manual_attacks() -> void:
+	melon_pult.attack_component.manual_shot_handler = _launch_melon
+	pea_shooter.attack_component.manual_shot_handler = _launch_projectile.bind(
+		pea_shooter, pea_shooter.attack_component, PEA_PROJECTILE)
+	var pea_tree := pea_shooter.attack_component.animation_tree
+	var pea_shot_speed: float = pea_tree.get("parameters/TimeScale 2/scale")
+	pea_tree.set("parameters/TimeScale 2/scale", pea_shot_speed * ATTACK_SPEED_MULTIPLIER)
+	cattail.attack_component.manual_shot_handler = _launch_projectile.bind(
+		cattail, cattail.attack_component, CATTAIL_PROJECTILE)
+
+	# The regular cattail attack plays the clip twice. Use a single clip for this scene.
+	var tree := cattail.attack_component.animation_tree
+	var blend := tree.tree_root.duplicate(true) as AnimationNodeBlendTree
+	var shot := AnimationNodeAnimation.new()
+	shot.animation = &"Cattail_shooting"
+	blend.disconnect_node(&"TimeScale 2", 0)
+	blend.add_node(&"LawnSingleShot", shot)
+	blend.connect_node(&"TimeScale 2", 0, &"LawnSingleShot")
+	var playback_speed: float = tree.get("parameters/TimeScale/scale")
+	var shot_speed: float = tree.get("parameters/TimeScale 2/scale")
+	tree.tree_root = blend
+	tree.set("parameters/TimeScale/scale", playback_speed)
+	tree.set("parameters/TimeScale 2/scale", shot_speed * ATTACK_SPEED_MULTIPLIER)
+
+
+func _update_grid_guides() -> void:
+	var viewport_to_grid := grid_guides.get_global_transform_with_canvas().affine_inverse()
+	var grid_view: Rect2 = viewport_to_grid * get_viewport_rect()
+	var screen_scale := grid_guides.get_screen_transform().get_scale().abs()
+	if screen_scale.x <= 0.0 or screen_scale.y <= 0.0:
+		return
+	# Coarser guides share the same origin and remain aligned with individual cells.
+	var spacing := TILE_SIZE
+	while minf(spacing.x * screen_scale.x, spacing.y * screen_scale.y) < MIN_GRID_SPACING_PX:
+		spacing *= GRID_LOD_FACTOR
+	# Include padding for the frame between redraws.
+	var first := (Vector2i((grid_view.position / Vector2(spacing)).floor()) - Vector2i.ONE) * spacing
+	var last := (Vector2i((grid_view.end / Vector2(spacing)).ceil()) + Vector2i.ONE) * spacing
+	var bounds := Rect2i(first, last - first)
+	# Keep the stroke one screen pixel wide at every zoom and window size.
+	var pixel_size := Vector2.ONE / screen_scale
+	if bounds != visible_grid or spacing != grid_spacing or not grid_pixel_size.is_equal_approx(pixel_size):
+		visible_grid = bounds
+		grid_spacing = spacing
+		grid_pixel_size = pixel_size
+		grid_guides.queue_redraw()
+
+
+func _draw_grid_guides() -> void:
+	var first := visible_grid.position
+	var last := visible_grid.end
+	var color := Color(0.79, 0.93, 1.0, 0.6)
+	for x in range(first.x, last.x + 1, grid_spacing.x):
+		grid_guides.draw_line(Vector2(x, first.y), Vector2(x, last.y), color, grid_pixel_size.x, true)
+	for y in range(first.y, last.y + 1, grid_spacing.y):
+		grid_guides.draw_line(Vector2(first.x, y), Vector2(last.x, y), color, grid_pixel_size.y, true)
+
+
+func _draw_selection_corners(canvas: Node2D, vertical_sign: float) -> void:
+	var slot := pots.find(selected_actor)
+	var fill: Color = SELECTION_COLORS[slot]
+	var highlight: Color = SELECTION_HIGHLIGHTS[slot]
+	var inner_shade: Color = SELECTION_SHADES[slot]
+	var thickness := SELECTION_CORNER_THICKNESS
+	var corner := PackedVector2Array([
+		Vector2.ZERO, Vector2(SELECTION_CORNER_SIZE.x, 0),
+		Vector2(SELECTION_CORNER_SIZE.x, thickness), Vector2(thickness, thickness),
+		Vector2(thickness, SELECTION_CORNER_SIZE.y), Vector2(0, SELECTION_CORNER_SIZE.y),
+	])
+	var border := corner.duplicate()
+	border.append(corner[0])
+	var inner_edge := PackedVector2Array([Vector2(25, 6), Vector2(6, 6), Vector2(6, 19)])
+	var outer_highlight := PackedVector2Array([Vector2(2, 17), Vector2(2, 2), Vector2(24, 2)])
+	var tile_size := Vector2(TILE_SIZE)
+	var inset := Vector2.ONE * (SELECTION_CORNER_INSET - SELECTION_CORNER_SPREAD * selection_breath_amount)
+	for horizontal_sign: float in [1.0, -1.0]:
+		var signs := Vector2(horizontal_sign, vertical_sign)
+		var origin := tile_size * (Vector2.ONE - signs) * 0.5 + inset * signs
+		var transform := Transform2D(Vector2(signs.x, 0), Vector2(0, signs.y), origin)
+		canvas.draw_set_transform_matrix(transform)
+		canvas.draw_colored_polygon(corner, fill)
+		canvas.draw_polyline(inner_edge, inner_shade, 1.9, true)
+		canvas.draw_polyline(outer_highlight, Color(highlight, 0.90), 1.0, true)
+		canvas.draw_polyline(border, Color(0.025, 0.045, 0.065), 1.0, true)
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _draw_selection_corner_shadow(canvas: Node2D, bottom: bool) -> void:
+	var bounds := Rect2(Vector2.ZERO, Vector2(TILE_SIZE)).grow(7.0 + SELECTION_CORNER_SPREAD)
+	bounds.size.y *= 0.5
+	if bottom:
+		bounds.position.y += bounds.size.y
+	canvas.draw_rect(bounds, Color.WHITE)
+
+
+func _draw_selection_center_guide() -> void:
+	if not show_selection_center_guide:
+		return
+	var center_x := TILE_SIZE.x * 0.5
+	selection_frame.draw_line(Vector2(center_x, 0), Vector2(center_x, TILE_SIZE.y),
+		Color(0.92, 0.97, 1.0, 0.75), 1.0, true)
+
+
+func _draw_selection_badge() -> void:
+	var slot := pots.find(selected_actor)
+	var fill: Color = SELECTION_COLORS[slot]
+	var highlight: Color = SELECTION_HIGHLIGHTS[slot]
+	var arrow_offset := Vector2(0, 5)
+	var arrow := PackedVector2Array([Vector2(-13, -13), Vector2(13, -13), Vector2.ZERO])
+	# Inset the three edges by the same amount on the 45-degree sides and flat top.
+	var inset := BADGE_OUTLINE_WIDTH * (1.0 + sqrt(2.0))
+	var face := PackedVector2Array([
+		Vector2(-13 + inset, -13 + BADGE_OUTLINE_WIDTH),
+		Vector2(13 - inset, -13 + BADGE_OUTLINE_WIDTH),
+		Vector2(0, -BADGE_OUTLINE_WIDTH * sqrt(2.0)),
+	])
+	selection_badge.draw_set_transform(arrow_offset)
+	selection_badge.draw_colored_polygon(arrow, BADGE_OUTLINE_COLOR)
+	selection_badge.draw_colored_polygon(face, fill)
+	selection_badge.draw_rect(Rect2(-8, -11, 16, 0.9), highlight)
+	selection_badge.draw_set_transform(Vector2.ZERO)
+	_draw_selection_badge_label("P%d" % (slot + 1), Color(0.34, 0.71, 0.91) if selected_actor == water_basin else fill)
+
+
+func _draw_selection_badge_label(text: String, fill: Color) -> void:
+	var width := selection_badge_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, BADGE_LABEL_SIZE).x
+	var baseline := Vector2(-width * 0.5, -9)
+	# Draw the scalable glyph silhouette around the fill so the outline stays visible at 1 px.
+	for index in range(8):
+		var offset := Vector2.RIGHT.rotated(index * TAU / 8.0) * BADGE_OUTLINE_WIDTH
+		selection_badge.draw_string(selection_badge_font, baseline + offset, text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, BADGE_LABEL_SIZE, BADGE_OUTLINE_COLOR)
+	selection_badge.draw_string(selection_badge_font, baseline, text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, BADGE_LABEL_SIZE, fill)
+
+
+func _select_plant_at(viewport_point: Vector2) -> void:
+	var target: Node2D
+	# Hit-test from front to back, including the melon's overhanging basket.
+	var melon_pot_point := melon_pot.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	var basin_point := water_basin.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	var hits_cattail := cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(basin_point)
+	if BASIN_SELECTION_BOUNDS.has_point(melon_pot_point) or _hits_melon_plant(viewport_point):
+		target = melon_pot
+	elif BASIN_SELECTION_BOUNDS.has_point(basin_point) or hits_cattail:
+		target = water_basin
+	elif PEA_SELECTION_BOUNDS.has_point(player.get_global_transform_with_canvas().affine_inverse() * viewport_point):
+		target = player
+	if target == null:
+		_try_manual_attack(viewport_point)
+		return
+	_set_selected_actor(target)
+
+
+func _hits_melon_plant(viewport_point: Vector2) -> bool:
+	for part in melon_pult.get_node("Body/BodyCorrect").get_children():
+		if part is Sprite2D and part.is_visible_in_tree():
+			var point: Vector2 = part.get_global_transform_with_canvas().affine_inverse() * viewport_point
+			if part.get_rect().has_point(point) and part.is_pixel_opaque(point):
+				return true
+	return false
+
+
+func _set_selected_actor(target: Node2D) -> void:
+	if selected_actor != target:
+		selected_actor = target
+		badge_bob_elapsed = 0.0
+		_update_selection_breathing()
+		selection_badge.queue_redraw()
+	_update_selection_frame()
+	if selected_actor != null:
+		_follow_camera(selected_actor)
+
+
+func _try_manual_attack(viewport_point: Vector2) -> void:
+	if selected_actor == null:
+		return
+	var plant := plants[pots.find(selected_actor)]
+	var attack := plant.get_node("AttackComponent") as AttackComponentBulletBase
+	var tree := attack.animation_tree
+	if tree.get(ATTACK_ACTIVE) or tree.get(attack.attack_para) != AnimationNodeOneShot.ONE_SHOT_REQUEST_NONE:
+		return
+	_face_selection_towards(viewport_point)
+	if selected_actor == water_basin:
+		cattail_shot_target = get_global_transform_with_canvas().affine_inverse() * viewport_point
+	elif selected_actor == melon_pot:
+		var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
+		# Use the row under the selection frame's center, including during a step.
+		var center_y := selection_frame.position.y + TILE_SIZE.y * 0.5
+		var row := floori((center_y - terrain.position.y) / TILE_SIZE.y)
+		melon_landing_point = Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
+	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func _launch_melon() -> void:
+	var attack := melon_pult.attack_component
+	var melon := MELON_PROJECTILE.instantiate() as Bullet012Melon
+	melon.targets_ground = true
+	melon.max_distance = INF
+	melon.init_bullet({
+		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
+		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
+	})
+	melon.z_index = 1
+	add_child(melon)
+	attack.play_throw_sfx()
+
+
+func _launch_projectile(plant: Character000Base, attack: AttackComponentBulletBase, texture: Texture2D) -> void:
+	var side := signf(plant.body.transform.determinant())
+	var projectile := Sprite2D.new()
+	projectile.texture = texture
+	projectile.position = to_local(attack.markers_2d_bullet[0].global_position)
+	var direction := Vector2(side, 0)
+	if plant == cattail:
+		var aim := projectile.position.direction_to(cattail_shot_target)
+		if not aim.is_zero_approx():
+			direction = aim
+		projectile.rotation = direction.angle()
+	else:
+		projectile.flip_h = side < 0.0
+	add_child(projectile)
+	var speed := PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
+	var travel := projectile.create_tween()
+	travel.tween_property(projectile, "position", direction * PROJECTILE_RANGE,
+		PROJECTILE_RANGE / speed).as_relative()
+	travel.tween_callback(projectile.queue_free)
+	attack.play_throw_sfx()
+
+
+func _update_selection_frame() -> void:
+	selection_frame.visible = selected_actor != null
+	selection_badge.visible = selection_frame.visible
+	if selected_actor == null:
+		return
+	var cell_origin := _cell_foot_position(Vector2i.ZERO, selected_actor)
+	selection_frame.position = terrain.position + selected_actor.position - cell_origin
+	_update_badge_position()
+
+
+func _update_badge_position() -> void:
+	var bob := BADGE_BOB_DISTANCE * selection_breath_amount
+	selection_badge.position = selection_frame.position + Vector2(TILE_SIZE.x * 0.5, bob - SELECTION_BADGE_RISE)
+
+
+func _update_selection_breathing() -> void:
+	var progress := badge_bob_elapsed / BADGE_BOB_PERIOD
+	selection_breath_amount = 1.0 - absf(2.0 * progress - 1.0)
+	var inset := SELECTION_CORNER_INSET - SELECTION_CORNER_SPREAD * selection_breath_amount
+	selection_shadow_material.set_shader_parameter("corner_inset", inset)
+	selection_frame.queue_redraw()
+	lower_selection_corners.queue_redraw()
+	_update_badge_position()
+
+
+func _plant_grass(cell: Vector2i) -> void:
+	var texture := GRASS_A if posmod(cell.x + cell.y, 2) == 0 else GRASS_B
+	# The dark tile extends three source pixels below the light tile.
+	var core := GRASS_CORE
+	if texture == GRASS_B:
+		core.position.y += 3.0
+	_paint_tile(cell, texture, core)
+
+
+func _paint_tile(cell: Vector2i, texture: Texture2D, core: Rect2) -> void:
+	var tile := painted_tiles.get(cell) as Sprite2D
+	if tile == null:
+		tile = Sprite2D.new()
+		tile.centered = false
+		painted_tiles[cell] = tile
+		var index := tile_draw_order.bsearch_custom(cell, _tile_draws_behind)
+		tile_draw_order.insert(index, cell)
+		terrain.add_child(tile)
+		terrain.move_child(tile, index)
+	tile.texture = texture
+	tile.scale = Vector2(TILE_SIZE) / core.size
+	tile.position = Vector2(cell * TILE_SIZE) - core.position * tile.scale
+
+
+func _tile_draws_behind(a: Vector2i, b: Vector2i) -> bool:
+	if a.y != b.y:
+		return a.y < b.y
+	return a.x > b.x
+
+
+func _is_grass_cell(cell: Vector2i) -> bool:
+	if cell.y < 0 or cell.y >= MAP_ROWS.size():
+		return false
+	var row: String = MAP_ROWS[cell.y]
+	return cell.x >= 0 and cell.x < row.length() and row[cell.x] == "#"
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			_return_to_menu()
+			get_viewport().set_input_as_handled()
+		elif event.ctrl_pressed and event.keycode in [KEY_0, KEY_KP_0]:
+			_reset_camera()
+			get_viewport().set_input_as_handled()
+
+	if not is_camera_dragging:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and not event.pressed:
+		is_camera_dragging = false
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		if not (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE):
+			is_camera_dragging = false
+			return
+		if not camera.top_level:
+			var follow_position := camera.global_position
+			camera.top_level = true
+			camera.global_position = follow_position
+		camera.global_position -= event.relative / camera.zoom
+		_refresh_camera_view()
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			_select_plant_at(event.position)
+		MOUSE_BUTTON_RIGHT:
+			_set_selected_actor(null)
+		MOUSE_BUTTON_MIDDLE:
+			is_camera_dragging = true
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			var step := ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP
+			var zoom_factor := camera.zoom.x / default_camera_zoom.x
+			zoom_factor = clampf(zoom_factor * step, MIN_ZOOM_FACTOR, MAX_ZOOM_FACTOR)
+			camera.zoom = default_camera_zoom * zoom_factor
+			_refresh_camera_view()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _follow_camera(target: Node2D) -> void:
+	if camera.get_parent() == target and not camera.top_level:
+		return
+	is_camera_dragging = false
+	if camera.get_parent() != target:
+		camera.reparent(target, false)
+	camera.top_level = false
+	camera.position = _camera_cell_offset(target)
+	_refresh_camera_view()
+
+
+func _reset_camera() -> void:
+	is_camera_dragging = false
+	camera.top_level = false
+	camera.position = _camera_cell_offset(camera.get_parent() as Node2D)
+	camera.zoom = default_camera_zoom
+	_refresh_camera_view()
+
+
+func _refresh_camera_view() -> void:
+	camera.force_update_scroll()
+	_update_grid_guides()
+
+
+func _camera_cell_offset(actor: Node2D) -> Vector2:
+	var first_cell_center := terrain.position + Vector2(TILE_SIZE) * 0.5
+	return first_cell_center - _cell_foot_position(Vector2i.ZERO, actor)
+
+
+func _process(delta: float) -> void:
+	_update_grid_guides()
+	if selection_badge.visible:
+		badge_bob_elapsed = fposmod(badge_bob_elapsed + delta, BADGE_BOB_PERIOD)
+		_update_selection_breathing()
+	if selected_actor == null:
+		return
+	_update_selected_facing()
+	var direction := _movement_direction()
+	if direction == Vector2i.ZERO:
+		return
+	var step: Tween = step_tweens.get(selected_actor)
+	if step == null or not step.is_running():
+		pot_cells[selected_actor] += direction
+		step_tweens[selected_actor] = _step_to(selected_actor, pot_cells[selected_actor], direction)
+
+
+
+func _update_selected_facing() -> void:
+	var mouse := get_viewport().get_mouse_position()
+	if get_viewport_rect().has_point(mouse):
+		_face_selection_towards(mouse)
+
+
+func _face_selection_towards(viewport_point: Vector2) -> void:
+	var local_point := selection_frame.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	var side := signf(local_point.x - TILE_SIZE.x * 0.5)
+	if side == 0.0:
+		return
+	var body := plants[pots.find(selected_actor)].body
+	var pose := body.transform
+	if signf(pose.determinant()) != side:
+		pose.x = -pose.x
+		body.transform = pose
+
+
+func _movement_direction() -> Vector2i:
+	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
+	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
+	var up := Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
+	var down := Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
+	return Vector2i(int(right) - int(left), int(down) - int(up))
+
+
+func _step_to(actor: Node2D, cell: Vector2i, direction: Vector2i) -> Tween:
+	var duration := STEP_TIME * direction.length()
+	var tween := create_tween()
+	tween.tween_method(_move_actor.bind(actor), actor.position, _cell_foot_position(cell, actor), duration)
+	if direction.x == 0:
+		return tween
+	if actor == water_basin:
+		var phase_delta := TAU * duration / BASIN_WHEEL_SWAY_PERIOD * direction.x
+		tween.parallel().tween_method(_update_basin_wheel_sway, basin_wheel_phase, basin_wheel_phase + phase_delta, duration)
+	else:
+		var turn := 90.0 * direction.x
+		for face_path: NodePath in [^"LeftWheel/Face", ^"RightWheel/Face"]:
+			tween.parallel().tween_property(actor.get_node(face_path), "rotation_degrees", turn, duration).as_relative()
+	return tween
+
+
+func _move_actor(new_position: Vector2, actor: Node2D) -> void:
+	actor.position = new_position
+	if actor == selected_actor:
+		_update_selection_frame()
+
+
+func _update_basin_wheel_sway(phase: float) -> void:
+	basin_wheel_phase = fposmod(phase, TAU)
+	var angle := sin(basin_wheel_phase) * BASIN_WHEEL_SWAY_DEGREES
+	basin_left_wheel.rotation_degrees = angle
+	basin_right_wheel.rotation_degrees = angle
+
+
+func _cell_foot_position(cell: Vector2i, actor: Node2D) -> Vector2:
+	var foot := terrain.position + (Vector2(cell) + Vector2(0.5, 0.75)) * Vector2(TILE_SIZE)
+	if actor != water_basin:
+		foot.y += FLOWER_POT_VERTICAL_OFFSET
+	return foot
+
+
+func _return_to_menu() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE)

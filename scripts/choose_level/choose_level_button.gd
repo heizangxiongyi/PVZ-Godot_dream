@@ -9,6 +9,7 @@ class_name ChooseLevelButton
 
 ## 当前关卡游戏参数
 @export var curr_level_data_game_para :ResourceLevelData
+@export var standalone_scene: PackedScene
 
 
 ## 选关按钮信号信号
@@ -16,7 +17,10 @@ signal signal_choose_level_button(choose_level_button:ChooseLevelButton)
 
 
 func _ready() -> void:
-	if curr_level_data_game_para != null:
+	if standalone_scene != null:
+		success.hide()
+		round_num.hide()
+	if curr_level_data_game_para != null or standalone_scene != null:
 		texture_button.pressed.connect(_on_pressed)
 		set_mouse_filter_recursive(self, Control.MOUSE_FILTER_IGNORE)
 		texture_button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -35,6 +39,9 @@ func set_mouse_filter_recursive(root: Node, filter_value: int) -> void:
 			child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _on_pressed() -> void:
+	if standalone_scene != null:
+		get_tree().change_scene_to_packed(standalone_scene)
+		return
 	signal_choose_level_button.emit(self)
 
 ## 更新当前关卡状态 (已通关, 多轮关卡轮数)

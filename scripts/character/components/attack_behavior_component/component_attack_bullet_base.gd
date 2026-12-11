@@ -31,6 +31,7 @@ signal signal_shoot_bullet
 
 ## 主游戏场景子弹父节点
 var bullets: Node2D
+var manual_shot_handler: Callable
 func _ready() -> void:
 	super()
 	bullet_attack_cd_timer.wait_time = attack_cd
@@ -90,6 +91,9 @@ func set_cancel_attack():
 ## 发射子弹（动画调用）
 func _shoot_bullet():
 	signal_shoot_bullet.emit()
+	if manual_shot_handler.is_valid():
+		manual_shot_handler.call()
+		return
 	for i in range(markers_2d_bullet.size()):
 		var bullet:Bullet000Base = Global.get_bullet_scenes(attack_bullet_type).instantiate()
 		var bullet_paras = get_bullet_paras(markers_2d_bullet[i].global_position, detect_component.ray_area_direction[i])

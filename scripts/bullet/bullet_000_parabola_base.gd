@@ -9,6 +9,8 @@ class_name Bullet000ParabolaBase
 var target_enemy: Character000Base
 ## 敌人最终位置，敌人死亡时位置不变
 var enemy_last_global_pos: Vector2
+## 手动瞄准地面时，落点同时决定碎片和地面阴影的位置。
+var targets_ground := false
 ## 敌人移动距离(大于最大距离后,子弹不进行修正)
 var curr_diff_x: float
 ## 上一物理帧敌人受击框的 x（累计「敌人自己走了多远」用）
@@ -60,8 +62,11 @@ func _ready() -> void:
 	all_time = (start_control_point.distance_to(global_position) + start_control_point.distance_to(enemy_last_global_pos)) / speed
 
 	## 是否有斜坡
-	is_have_slope = is_instance_valid(Global.main_game.main_game_slope)
-	global_pos_y_shadow = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	if targets_ground:
+		global_pos_y_shadow = enemy_last_global_pos.y
+	else:
+		is_have_slope = is_instance_valid(Global.main_game.main_game_slope)
+		global_pos_y_shadow = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
 
 	update_shadow_global_pos()
 
@@ -131,6 +136,11 @@ func _physics_process(delta: float) -> void:
 	var eased_t = eased_time(t)
 	## 如果到达最终落点时未命中敌人,攻击空气销毁子弹
 	if eased_t >= 1:
+		if targets_ground:
+			global_position = enemy_last_global_pos
+			update_shadow_global_pos()
+			attack_once(null)
+			return
 		attack_once(null)
 	## 是否更新弹开曲线
 	if not is_bounce_update:
