@@ -86,6 +86,9 @@ func ready_norm():
 	## 低于本行全部植物，仍高于上一行植物（row*50-40），只被自己这一行的植物遮挡。
 	## 靶子 BungeeTarget 挂在根节点、z_index=1，不受 body 影响，仍在植物之上。
 	body.z_index -= 50
+	if not is_instance_valid(boss_rope_anchor):
+		# 地面阴影是身体的兄弟节点，需要单独压到植物下面。
+		shadow.z_index -= 50
 	## 如果没有plant_cell,报错
 	if not is_instance_valid(plant_cell):
 		printerr("当前蹦极僵尸没有plant_cell")
