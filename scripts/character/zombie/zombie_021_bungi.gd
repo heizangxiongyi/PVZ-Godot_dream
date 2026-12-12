@@ -119,6 +119,8 @@ func ready_show():
 
 ## 偷盗植物,开始起飞
 func raise_start():
+	## 保护伞会跳过抓取动画，直接起飞时也要把绳子接到起飞用的身体节点。
+	update_bungee_cords_parent()
 	## 如果没有被摊开,偷盗植物
 	if not is_umbrella_raise:
 		bungi_plant_cell(plant_cell)
@@ -148,8 +150,8 @@ func bungi_plant_cell(p_c:PlantCell):
 
 ## 修改绳子父节点
 func update_bungee_cords_parent():
-	#GlobalUtils.child_node_change_parent(bungee_cords, zombie_bungi_body_2)
-	bungee_cords.reparent(zombie_bungi_body_2)
+	if bungee_cords.get_parent() != zombie_bungi_body_2:
+		bungee_cords.reparent(zombie_bungi_body_2)
 
 
 ## 角色死亡

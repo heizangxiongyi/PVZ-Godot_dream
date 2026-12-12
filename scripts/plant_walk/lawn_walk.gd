@@ -9,6 +9,7 @@ const MELON_PROJECTILE := preload("res://scenes/bullet/bullet_012_melon.tscn")
 const PROJECTILE_SPEED := 300.0
 const ATTACK_SPEED_MULTIPLIER := 2.0
 const PROJECTILE_RANGE := 2000.0
+const PROJECTILE_Z_INDEX := 3999
 const ATTACK_ACTIVE := &"parameters/OneShot/active"
 const TILE_SIZE := Vector2i(80, 80)
 const FLOWER_POT_VERTICAL_OFFSET := 2.0
@@ -99,6 +100,7 @@ var selection_breath_amount := 0.0
 
 func _ready() -> void:
 	SoundManager.stop_bgm()
+	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
 	for y in range(MAP_ROWS.size()):
 		for x in range(MAP_ROWS[y].length()):
@@ -323,6 +325,11 @@ func _try_manual_attack(viewport_point: Vector2) -> void:
 	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
+func _set_bullet_layer(node: Node) -> void:
+	if node is Bullet000Base:
+		node.z_index = PROJECTILE_Z_INDEX
+
+
 func _launch_melon() -> void:
 	var attack := melon_pult.attack_component
 	var melon := MELON_PROJECTILE.instantiate() as Bullet012Melon
@@ -333,7 +340,6 @@ func _launch_melon() -> void:
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
 		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
 	})
-	melon.z_index = 1
 	add_child(melon)
 	attack.play_throw_sfx()
 
@@ -355,6 +361,7 @@ func _launch_projectile(attack: AttackComponentBulletBase) -> void:
 	var side := signf(cattail.body.transform.determinant())
 	var projectile := Sprite2D.new()
 	projectile.texture = CATTAIL_PROJECTILE
+	projectile.z_index = PROJECTILE_Z_INDEX
 	projectile.position = to_local(attack.markers_2d_bullet[0].global_position)
 	var aim := projectile.position.direction_to(cattail_shot_target)
 	var direction := Vector2(side, 0) if aim.is_zero_approx() else aim
