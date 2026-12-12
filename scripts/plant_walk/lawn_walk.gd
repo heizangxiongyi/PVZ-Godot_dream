@@ -3,7 +3,7 @@ extends Node2D
 const MENU_SCENE := "res://scenes/main/03MiniGameChooesLevel.tscn"
 const GRASS_A := preload("res://scenes/plant_walk/day_grass_light.png")
 const GRASS_B := preload("res://scenes/plant_walk/day_grass_dark.png")
-const PEA_PROJECTILE := preload("res://assets/image/projectile/ProjectilePea.png")
+const PEA_PROJECTILE := preload("res://scenes/bullet/bullet_001_pea.tscn")
 const CATTAIL_PROJECTILE := preload("res://assets/image/projectile/ProjectileCactus.png")
 const MELON_PROJECTILE := preload("res://scenes/bullet/bullet_012_melon.tscn")
 const PROJECTILE_SPEED := 300.0
@@ -25,6 +25,7 @@ const GRID_LOD_FACTOR := 5
 const START_CELL := Vector2i(1, 1)
 const CATTAIL_START_CELL := Vector2i(2, 1)
 const MELON_START_CELL := Vector2i(4, 1)
+const TORCH_START_CELL := Vector2i(5, 1)
 const SELECTION_BADGE_RISE := 36.0
 const BADGE_BOB_DISTANCE := 10.0
 const BADGE_BOB_PERIOD := 0.95
@@ -38,10 +39,11 @@ const SELECTION_CORNER_SPREAD := 3.0
 const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
 const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
 const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
-# P1 (pea), P2 (cattail), P3 (melon).
-const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33)]
-const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61)]
-const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86)]
+const TORCH_SELECTION_BOUNDS := Rect2(-34, -98, 68, 112)
+# P1 (pea), P2 (cattail), P3 (melon), P4 (torch).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23)]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51)]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86)]
 const MAP_ROWS := [
 	".........",
 	".#####...",
@@ -57,13 +59,16 @@ const MAP_ROWS := [
 @onready var player: Node2D = $FlowerPot
 @onready var water_basin: Node2D = $WaterBasin
 @onready var melon_pot: Node2D = $MelonPot
+@onready var torch_pot: Node2D = $TorchPot
+@onready var torch_wood: Plant023TorchWood = $TorchPot/TorchWood
 @onready var pea_shooter: Plant001PeaShooterSingle = $FlowerPot/PeaShooter
 @onready var cattail: Plant044Cattail = $WaterBasin/Cattail
 @onready var melon_pult: Plant040MelonPult = $MelonPot/MelonPult
-@onready var pots: Array[Node2D] = [player, water_basin, melon_pot]
-@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult]
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
+	torch_pot: TORCH_START_CELL,
 }
 @onready var selection_frame: Node2D = $SelectionFrame
 @onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
@@ -118,17 +123,18 @@ func _ready() -> void:
 
 
 func _prepare_manual_attacks() -> void:
+	torch_wood.bullets = self
+	torch_wood.upgrade_speed_multiplier = ATTACK_SPEED_MULTIPLIER
 	melon_pult.attack_component.manual_shot_handler = _launch_melon
 	var melon_tree := melon_pult.attack_component.animation_tree
 	var melon_shot_speed: float = melon_tree.get("parameters/TimeScale 2/scale")
 	melon_tree.set("parameters/TimeScale 2/scale", melon_shot_speed * ATTACK_SPEED_MULTIPLIER)
-	pea_shooter.attack_component.manual_shot_handler = _launch_projectile.bind(
-		pea_shooter, pea_shooter.attack_component, PEA_PROJECTILE)
+	pea_shooter.attack_component.manual_shot_handler = _launch_pea
 	var pea_tree := pea_shooter.attack_component.animation_tree
 	var pea_shot_speed: float = pea_tree.get("parameters/TimeScale 2/scale")
 	pea_tree.set("parameters/TimeScale 2/scale", pea_shot_speed * ATTACK_SPEED_MULTIPLIER)
 	cattail.attack_component.manual_shot_handler = _launch_projectile.bind(
-		cattail, cattail.attack_component, CATTAIL_PROJECTILE)
+		cattail.attack_component)
 
 	# The regular cattail attack plays the clip twice. Use a single clip for this scene.
 	var tree := cattail.attack_component.animation_tree
@@ -262,7 +268,10 @@ func _select_plant_at(viewport_point: Vector2) -> void:
 	var melon_pot_point := melon_pot.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var basin_point := water_basin.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var hits_cattail := cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(basin_point)
-	if BASIN_SELECTION_BOUNDS.has_point(melon_pot_point) or _hits_melon_plant(viewport_point):
+	var torch_point := torch_pot.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if TORCH_SELECTION_BOUNDS.has_point(torch_point):
+		target = torch_pot
+	elif BASIN_SELECTION_BOUNDS.has_point(melon_pot_point) or _hits_melon_plant(viewport_point):
 		target = melon_pot
 	elif BASIN_SELECTION_BOUNDS.has_point(basin_point) or hits_cattail:
 		target = water_basin
@@ -295,7 +304,7 @@ func _set_selected_actor(target: Node2D) -> void:
 
 
 func _try_manual_attack(viewport_point: Vector2) -> void:
-	if selected_actor == null:
+	if selected_actor == null or selected_actor == torch_pot:
 		return
 	var plant := plants[pots.find(selected_actor)]
 	var attack := plant.get_node("AttackComponent") as AttackComponentBulletBase
@@ -329,19 +338,27 @@ func _launch_melon() -> void:
 	attack.play_throw_sfx()
 
 
-func _launch_projectile(plant: Character000Base, attack: AttackComponentBulletBase, texture: Texture2D) -> void:
-	var side := signf(plant.body.transform.determinant())
+func _launch_pea() -> void:
+	var attack := pea_shooter.attack_component
+	var pea := PEA_PROJECTILE.instantiate() as BulletLinear000Base
+	var side := signf(pea_shooter.body.transform.determinant())
+	pea.init_bullet({
+		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
+		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0),
+	})
+	pea.speed = PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
+	add_child(pea)
+	attack.play_throw_sfx()
+
+
+func _launch_projectile(attack: AttackComponentBulletBase) -> void:
+	var side := signf(cattail.body.transform.determinant())
 	var projectile := Sprite2D.new()
-	projectile.texture = texture
+	projectile.texture = CATTAIL_PROJECTILE
 	projectile.position = to_local(attack.markers_2d_bullet[0].global_position)
-	var direction := Vector2(side, 0)
-	if plant == cattail:
-		var aim := projectile.position.direction_to(cattail_shot_target)
-		if not aim.is_zero_approx():
-			direction = aim
-		projectile.rotation = direction.angle()
-	else:
-		projectile.flip_h = side < 0.0
+	var aim := projectile.position.direction_to(cattail_shot_target)
+	var direction := Vector2(side, 0) if aim.is_zero_approx() else aim
+	projectile.rotation = direction.angle()
 	add_child(projectile)
 	var speed := PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
 	var travel := projectile.create_tween()
@@ -515,6 +532,8 @@ func _update_selected_facing() -> void:
 
 
 func _face_selection_towards(viewport_point: Vector2) -> void:
+	if selected_actor == torch_pot:
+		return
 	var local_point := selection_frame.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var side := signf(local_point.x - TILE_SIZE.x * 0.5)
 	if side == 0.0:

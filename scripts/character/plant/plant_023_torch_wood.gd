@@ -5,6 +5,7 @@ class_name Plant023TorchWood
 var curr_bullet_up :Array[Bullet000Base] = []
 ## 子弹根节点
 var bullets:Node2D
+var upgrade_speed_multiplier := 1.0
 
 ## 子弹升级数据
 const bullet_upgrade_data = {
@@ -20,8 +21,8 @@ func ready_norm() -> void:
 ## 子弹进入升级区域
 func _on_area_2d_up_bullet_area_entered(area: Area2D) -> void:
 	var bullet:Bullet000Base = area.owner
-	if bullet.is_can_up and bullet.bullet_type in bullet_upgrade_data.keys():
-		_up_bullet(bullet)
+	if is_instance_valid(bullet) and bullet.is_can_up and bullet.bullet_type in bullet_upgrade_data:
+		_up_bullet.call_deferred(bullet)
 
 ## 子弹离开当前区域
 func _on_area_2d_up_bullet_area_exited(area: Area2D) -> void:
@@ -31,10 +32,11 @@ func _on_area_2d_up_bullet_area_exited(area: Area2D) -> void:
 
 ## 升级子弹
 func _up_bullet(curr_bullet:Bullet000Base):
-	if curr_bullet not in curr_bullet_up:
+	if is_instance_valid(curr_bullet) and not curr_bullet.is_queued_for_deletion() and curr_bullet not in curr_bullet_up:
 		var new_bullet_up_scenes = Global.get_bullet_scenes(bullet_upgrade_data[curr_bullet.bullet_type])
 		var bullet_up :Bullet000Base = new_bullet_up_scenes.instantiate()
 		bullet_up.init_bullet(curr_bullet.get_bullet_paras())
+		bullet_up.speed *= upgrade_speed_multiplier
 		## 升级后的子弹继承原子弹的伤害来源（关卡结束的伤害统计）
 		bullet_up.damage_source = curr_bullet.damage_source
 		curr_bullet_up.append(bullet_up)
