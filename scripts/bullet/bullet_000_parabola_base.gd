@@ -28,6 +28,9 @@ var umbrella_damage_multiplier := 1
 const UMBRELLA_LAUNCH_MULTIPLIER := 1.2
 const UMBRELLA_GRAVITY := 1200.0
 var _umbrella_arc_active := false
+var _umbrella_saved_body_z: int
+var _umbrella_saved_relative: bool
+var _umbrella_body_raised := false
 var _umbrella_peak_time: float
 var _umbrella_vertex: Vector2
 var _pult_source_x := INF
@@ -43,6 +46,7 @@ var _fall_start_pos: Vector2
 var _relay_peak_t: float
 var _relay_peak_y: float
 const NORMAL_END_OFFSET := Vector2(0, -100)
+const UMBRELLA_CONTACT_OFFSET_Y := 30.0
 
 #region 影子相关
 ## 当前场景是否有斜坡,有斜坡的场景每帧检测斜面位置
@@ -204,6 +208,7 @@ func _fly_to_umbrella(delta: float) -> void:
 	var contact := _last_umbrella_head
 	var bottom := _projectile_shape.shape.get_rect().end.y
 	contact.y -= _projectile_shape.to_global(Vector2(0, bottom)).y - global_position.y
+	contact.y += UMBRELLA_CONTACT_OFFSET_Y
 	current_time += delta
 	var t := minf(eased_time(minf(current_time / all_time, 1.0)), 1.0)
 	_relay_aim.x = contact.x
@@ -213,7 +218,7 @@ func _fly_to_umbrella(delta: float) -> void:
 		_fall_without_umbrella(delta, pos.y, t)
 		return
 	var previous_x := global_position.x
-	# 保留普通投掷的顶点，下降到子弹下沿接触头顶时立即反弹。
+	# 保留普通投掷的顶点，子弹下沿到达下移后的接触点时反弹。
 	if t > _relay_peak_t and pos.y >= contact.y:
 		global_position = contact
 		_relay_umbrella.activete_umbrella()
@@ -292,6 +297,12 @@ func _leave_umbrella(boosted: bool) -> void:
 
 func _start_umbrella_parabola() -> void:
 	_umbrella_arc_active = true
+	# 只提升弹体，地面阴影仍按原行层级绘制。
+	_umbrella_saved_body_z = body.z_index
+	_umbrella_saved_relative = body.z_as_relative
+	_umbrella_body_raised = true
+	body.z_as_relative = false
+	body.z_index = 3999
 	if is_instance_valid(target_enemy):
 		enemy_last_global_pos = get_aim_global_pos(target_enemy)
 	# 仍以原反弹曲线的起始切线为速度基准，飞行时不再采样贝塞尔曲线。
@@ -309,12 +320,22 @@ func _update_umbrella_axis(aim: Vector2) -> void:
 	_umbrella_vertex.x = lerpf(start_global_pos.x, aim.x, _umbrella_peak_time / all_time)
 
 
+func _restore_umbrella_body_layer() -> void:
+	if not _umbrella_body_raised:
+		return
+	body.z_index = _umbrella_saved_body_z
+	body.z_as_relative = _umbrella_saved_relative
+	_umbrella_body_raised = false
+
+
 func _fly_umbrella_parabola(delta: float) -> void:
 	if is_instance_valid(target_enemy) and not target_enemy.is_death and not target_enemy.is_queued_for_deletion():
 		_update_umbrella_axis(get_aim_global_pos(target_enemy))
 	current_time = minf(current_time + delta, all_time)
 	# 顶点式的参数表示，竖直起落时也无需除以水平距离。
 	var dt: float = current_time - _umbrella_peak_time
+	if dt >= 0.0:
+		_restore_umbrella_body_layer()
 	var vx := (_umbrella_vertex.x - start_global_pos.x) / _umbrella_peak_time
 	global_position = _umbrella_vertex + Vector2(vx * dt, 0.5 * UMBRELLA_GRAVITY * dt * dt)
 	update_shadow_global_pos()
@@ -409,6 +430,7 @@ func _physics_process(delta: float) -> void:
 
 ## 攻击一次
 func attack_once(enemy:Character000Base):
+	_restore_umbrella_body_layer()
 	## 攻击植物时,若周围有叶子保护伞
 	if enemy is Plant000Base:
 		var all_umbrella_surrounding:Array[Plant000Base] = enemy.plant_cell.get_plant_surrounding(Global.PlantType.P038UmbrellaLeaf)
