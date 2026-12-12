@@ -111,6 +111,13 @@ func _set_normal_arc(destination: Vector2) -> void:
 	all_time = (start_control_point.distance_to(global_position) + start_control_point.distance_to(destination)) / speed
 
 
+func _can_relay_in_lane(umbrella: Plant038UmbrellaLeaf) -> bool:
+	return umbrella.is_inside_tree() \
+		and not umbrella.is_death and not umbrella.is_queued_for_deletion() \
+		and umbrella.lane == lane and is_instance_valid(umbrella.plant_cell) \
+		and umbrella.plant_cell.row_col.x == lane
+
+
 func _prepare_umbrella_relay() -> void:
 	if not is_finite(_pult_source_x) or bullet_camp != Global.CharacterType.Plant or targets_ground:
 		return
@@ -126,7 +133,7 @@ func _prepare_umbrella_relay() -> void:
 		if not is_instance_valid(plant) or not plant is Plant038UmbrellaLeaf:
 			continue
 		var umbrella: Plant038UmbrellaLeaf = plant
-		if umbrella.is_death or umbrella.is_queued_for_deletion():
+		if not _can_relay_in_lane(umbrella) or umbrella.plant_cell != cell:
 			continue
 		var x := umbrella.global_position.x
 		var distance := absf(x - _pult_source_x)
@@ -169,13 +176,15 @@ func _start_relay_arc(destination: Vector2, height: float) -> void:
 
 
 func _fly_to_umbrella(delta: float) -> void:
-	var has_umbrella := is_instance_valid(_relay_umbrella) and _relay_umbrella.is_inside_tree() \
-		and not _relay_umbrella.is_death and not _relay_umbrella.is_queued_for_deletion()
+	var has_umbrella := is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella)
 	if has_umbrella:
 		_last_umbrella_head = _relay_umbrella.projectile_head_position()
 	elif not (self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon):
 		_leave_umbrella(false)
 		return
+	else:
+		# 换行后解除锁定，即使伞回到原行也不再接这一发。
+		_relay_umbrella = null
 	var contact := _last_umbrella_head
 	var bottom := _projectile_shape.shape.get_rect().end.y
 	contact.y -= _projectile_shape.to_global(Vector2(0, bottom)).y - global_position.y
