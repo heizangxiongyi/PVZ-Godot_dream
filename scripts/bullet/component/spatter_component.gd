@@ -21,7 +21,7 @@ class_name SpatterComponent
 @export_flags("1 正常", "2 跳跃", "4 水下", "8 空中", "16 地下") var can_attack_zombie_status:int = 1
 
 ## 溅射伤害
-func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
+func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1, damage_multiplier: int = 1):
 	var areas = area_2d_spatter.get_overlapping_areas()
 	var all_splatter_enemy:Array[Character000Base] = []
 	for area in areas:
@@ -48,7 +48,7 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1):
 		for enemy:Character000Base in all_splatter_enemy:
 
 			if enemy is ZB000Base or spatter_lane_up_down==-1 or lane==-1 or (lane+spatter_lane_up_down>=enemy.lane and lane-spatter_lane_up_down <=enemy.lane):
-				attack_enemy(enemy, damage_per_enemy)
+				attack_enemy(enemy, damage_per_enemy * damage_multiplier)
 
 func attack_enemy(enemy:Character000Base, damage_per_enemy:int):
 	enemy.be_attacked_bullet(damage_per_enemy, attack_mode, true, false, damage_element)

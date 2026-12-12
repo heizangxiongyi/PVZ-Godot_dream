@@ -149,4 +149,7 @@ collision_mask = 4
 position = Vector2(0, -30)
 shape = SubResource("RectangleShape2D_kuurk")
 
+[node name="ProjectileContact" type="Marker2D" parent="." index="11"]
+position = Vector2(0, -64)
+
 [connection signal="area_entered" from="Area2DUmbrella" to="." method="_on_area_2d_umbrella_area_entered"]

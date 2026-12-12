@@ -24,6 +24,21 @@ var start_control_point: Vector2
 var start_global_pos:Vector2
 ## 子弹移动的总时间(控制点到起点和终点距离和/速度)
 var all_time:float
+var umbrella_damage_multiplier := 1
+var umbrella_high_arc := false
+var _pult_source_x := INF
+var _relay_umbrella: Plant038UmbrellaLeaf
+var _flying_to_umbrella := false
+@onready var _projectile_shape: CollisionShape2D = $Area2DAttack/CollisionShape2D
+var _relay_aim: Vector2
+var _last_umbrella_head: Vector2
+var _relay_velocity_x := 0.0
+var _melon_falling := false
+var _fall_start_time := 0.0
+var _fall_start_pos: Vector2
+var _relay_peak_t: float
+var _relay_peak_y: float
+const NORMAL_END_OFFSET := Vector2(0, -100)
 
 #region 影子相关
 ## 当前场景是否有斜坡,有斜坡的场景每帧检测斜面位置
@@ -53,13 +68,7 @@ func _ready() -> void:
 		enemy_last_global_pos = target_enemy.hurt_box_component.global_position
 	curr_diff_x = 0
 	start_global_pos = global_position
-	# 计算贝塞尔曲线的控制点，确保曲线的最高点位于中间
-	start_control_point = Vector2(
-		(global_position.x + enemy_last_global_pos.x) / 2,
-		# 确保最高点在路径的中间，调节 y 坐标来控制弯曲程度
-		min(global_position.y, enemy_last_global_pos.y) + parabola_height
-	)
-	all_time = (start_control_point.distance_to(global_position) + start_control_point.distance_to(enemy_last_global_pos)) / speed
+	_set_normal_arc(enemy_last_global_pos)
 
 	## 是否有斜坡
 	if targets_ground:
@@ -69,6 +78,7 @@ func _ready() -> void:
 		global_pos_y_shadow = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
 
 	update_shadow_global_pos()
+	_prepare_umbrella_relay()
 
 
 ## 抛物线初始化子弹属性
@@ -88,6 +98,156 @@ func init_bullet(bullet_paras:Dictionary[E_InitParasAttr,Variant]):
 	self.target_enemy = locked_enemy if is_instance_valid(locked_enemy) else null
 
 	self.enemy_last_global_pos = bullet_paras[E_InitParasAttr.EnemyGloPos]
+	_pult_source_x = bullet_paras.get(E_InitParasAttr.PultSourceX, INF)
+
+
+func _set_normal_arc(destination: Vector2) -> void:
+	# 计算贝塞尔曲线的控制点，确保曲线的最高点位于中间
+	start_control_point = Vector2(
+		(global_position.x + destination.x) / 2,
+		# 确保最高点在路径的中间，调节 y 坐标来控制弯曲程度
+		min(global_position.y, destination.y) + parabola_height
+	)
+	all_time = (start_control_point.distance_to(global_position) + start_control_point.distance_to(destination)) / speed
+
+
+func _prepare_umbrella_relay() -> void:
+	if not is_finite(_pult_source_x) or bullet_camp != Global.CharacterType.Plant or targets_ground:
+		return
+	if not is_instance_valid(target_enemy) or target_enemy.is_death or target_enemy.lane != lane:
+		return
+	var rows := Global.main_game.plant_cell_manager.all_plant_cells
+	if lane < 0 or lane >= rows.size():
+		return
+	var target_x := target_enemy.global_position.x
+	var nearest_distance := absf(target_x - _pult_source_x)
+	for cell: PlantCell in rows[lane]:
+		var plant: Variant = cell.plant_in_cell.get(Global.PlacePlantInCell.Norm)
+		if not is_instance_valid(plant) or not plant is Plant038UmbrellaLeaf:
+			continue
+		var umbrella: Plant038UmbrellaLeaf = plant
+		if umbrella.is_death or umbrella.is_queued_for_deletion():
+			continue
+		var x := umbrella.global_position.x
+		var distance := absf(x - _pult_source_x)
+		if x > minf(_pult_source_x, target_x) and x < maxf(_pult_source_x, target_x) and distance < nearest_distance:
+			_relay_umbrella = umbrella
+			nearest_distance = distance
+	if is_instance_valid(_relay_umbrella):
+		_flying_to_umbrella = true
+		var contact := _relay_umbrella.projectile_head_position()
+		_last_umbrella_head = contact
+		# 按伞所在位置的僵尸脚底高度建立普通弹道，保留投手自身的瞄准偏移。
+		var feet := Vector2(contact.x, Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y)
+		if is_have_slope:
+			feet.y += Global.main_game.main_game_slope.get_all_slope_y(contact.x)
+		_set_normal_arc(feet)
+		_relay_aim = feet + (get_aim_global_pos(target_enemy) - enemy_last_global_pos)
+		# 仅在发射时求一次竖直速度为零的位置。
+		var low := 0.0
+		var high := 1.0
+		for i in 16:
+			_relay_peak_t = (low + high) * 0.5
+			var tangent := start_global_pos.bezier_derivative(start_control_point,
+				_relay_aim + NORMAL_END_OFFSET, _relay_aim, _relay_peak_t)
+			if tangent.y < 0.0:
+				low = _relay_peak_t
+			else:
+				high = _relay_peak_t
+		_relay_peak_y = start_global_pos.bezier_interpolate(start_control_point,
+			_relay_aim + NORMAL_END_OFFSET, _relay_aim, _relay_peak_t).y
+
+
+
+func _start_relay_arc(destination: Vector2, height: float) -> void:
+	start_global_pos = global_position
+	start_control_point = Vector2(lerpf(start_global_pos.x, destination.x, 0.33),
+		minf(start_global_pos.y, destination.y) - height)
+	current_time = 0.0
+	all_time = maxf((start_control_point.distance_to(start_global_pos)
+		+ start_control_point.distance_to(destination)) / speed, 0.05)
+
+
+func _fly_to_umbrella(delta: float) -> void:
+	var has_umbrella := is_instance_valid(_relay_umbrella) and _relay_umbrella.is_inside_tree() \
+		and not _relay_umbrella.is_death and not _relay_umbrella.is_queued_for_deletion()
+	if has_umbrella:
+		_last_umbrella_head = _relay_umbrella.projectile_head_position()
+	elif not (self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon):
+		_leave_umbrella(false)
+		return
+	var contact := _last_umbrella_head
+	var bottom := _projectile_shape.shape.get_rect().end.y
+	contact.y -= _projectile_shape.to_global(Vector2(0, bottom)).y - global_position.y
+	current_time += delta
+	var t := minf(eased_time(minf(current_time / all_time, 1.0)), 1.0)
+	_relay_aim.x = contact.x
+	var pos := start_global_pos.bezier_interpolate(
+		start_control_point, _relay_aim + NORMAL_END_OFFSET, _relay_aim, t)
+	if not has_umbrella and t > _relay_peak_t:
+		_fall_without_umbrella(delta, pos.y, t)
+		return
+	var previous_x := global_position.x
+	# 保留普通投掷的顶点，下降到子弹下沿接触头顶时立即反弹。
+	if t > _relay_peak_t and pos.y >= contact.y:
+		global_position = contact
+		_relay_umbrella.activete_umbrella()
+		_leave_umbrella(true)
+	else:
+		if t > _relay_peak_t:
+			# 下降时逐渐对齐头顶，避免远投在反弹帧横向跳动。
+			var alignment := smoothstep(_relay_peak_y, contact.y, pos.y)
+			if self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon:
+				# 西瓜临近伞面仍保留横向速度，避免此时铲伞出现直落。
+				var descent := inverse_lerp(_relay_peak_y, contact.y, pos.y)
+				alignment = descent * descent
+			pos.x = lerpf(pos.x, contact.x, alignment)
+		global_position = pos
+		_relay_velocity_x = (pos.x - previous_x) / delta
+	update_shadow_global_pos()
+
+
+func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void:
+	# 保留前一帧的水平速度，下降时逐渐减速，不再吸附到伞心。
+	if not _melon_falling:
+		_melon_falling = true
+		_fall_start_pos = global_position
+		_fall_start_time = current_time - delta
+	var elapsed: float = current_time - _fall_start_time
+	var progress := clampf(inverse_lerp(_fall_start_pos.y, _relay_aim.y, trajectory_y), 0.0, 1.0)
+	var x := _fall_start_pos.x + _relay_velocity_x * elapsed * (1.0 - 0.25 * elapsed / (all_time - _fall_start_time))
+	var ground_y: float = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	if is_have_slope:
+		ground_y += Global.main_game.main_game_slope.get_all_slope_y(x)
+	global_position = Vector2(x, trajectory_y + (ground_y - _relay_aim.y) * progress * progress)
+	update_shadow_global_pos()
+	if t >= 1.0:
+		attack_once(null)
+
+
+func _leave_umbrella(boosted: bool) -> void:
+	if not _flying_to_umbrella:
+		return
+	if boosted and is_instance_valid(_relay_umbrella) and not _relay_umbrella.is_death \
+			and not _relay_umbrella.is_queued_for_deletion():
+		umbrella_damage_multiplier = 2
+		attack_value *= umbrella_damage_multiplier
+		umbrella_high_arc = true
+	_relay_umbrella = null
+	_flying_to_umbrella = false
+	reset_aim_tracking()
+	if is_instance_valid(target_enemy) and not target_enemy.is_death:
+		enemy_last_global_pos = get_aim_global_pos(target_enemy)
+	var rise := absf(parabola_height)
+	if umbrella_high_arc:
+		rise = maxf(rise * 1.25, 300.0)
+	_start_relay_arc(enemy_last_global_pos, rise)
+
+
+func _on_area_2d_attack_area_entered(area: Area2D) -> void:
+	if _flying_to_umbrella or (umbrella_high_arc and current_time < all_time * 0.4):
+		return
+	super(area)
 
 
 ## 抛物线子弹的瞄准点（世界坐标）
@@ -114,6 +274,9 @@ func reset_aim_tracking() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _flying_to_umbrella:
+		_fly_to_umbrella(delta)
+		return
 	## 若敌人存在且敌人还未死亡,更新其位置
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
 		## 累计「敌人自己走了多远」：拿敌人受击框 x 和**上一帧的它自己**比。
@@ -136,7 +299,7 @@ func _physics_process(delta: float) -> void:
 	var eased_t = eased_time(t)
 	## 如果到达最终落点时未命中敌人,攻击空气销毁子弹
 	if eased_t >= 1:
-		if targets_ground:
+		if targets_ground or umbrella_high_arc:
 			global_position = enemy_last_global_pos
 			update_shadow_global_pos()
 			attack_once(null)
@@ -145,7 +308,10 @@ func _physics_process(delta: float) -> void:
 	## 是否更新弹开曲线
 	if not is_bounce_update:
 		## 子弹根据贝塞尔曲线的路径更新位置
-		global_position = start_global_pos.bezier_interpolate(start_control_point, enemy_last_global_pos + Vector2(0, -100), enemy_last_global_pos, eased_t)
+		var end_control_point := enemy_last_global_pos + NORMAL_END_OFFSET
+		if umbrella_high_arc:
+			end_control_point.y = start_control_point.y
+		global_position = start_global_pos.bezier_interpolate(start_control_point, end_control_point, enemy_last_global_pos, eased_t)
 	else:
 		## 子弹根据贝塞尔曲线的路径更新位置
 		global_position = start_global_pos_on_bounce.bezier_interpolate(start_control_point_on_bounce, end_global_pos_on_bounce, end_global_pos_on_bounce, eased_t)

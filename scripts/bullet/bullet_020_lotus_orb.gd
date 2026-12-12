@@ -349,7 +349,7 @@ func attack_once(enemy: Character000Base) -> void:
 	##    不能用 _hit_round.size()：那张表里混着被溅射的僵尸，
 	##    数量会跳着涨，衰减倍率会算错。
 	curr_attack_num += 1
-	attack_value = _damage_of_hit(curr_attack_num - 1)
+	attack_value = _damage_of_hit(curr_attack_num - 1) * umbrella_damage_multiplier
 	var prev_source: StringName = Global.push_damage_source(damage_source)
 	_attack_enemy(enemy)
 	Global.pop_damage_source(prev_source)
@@ -441,7 +441,7 @@ func _spatter(direct_hit: Character000Base) -> void:
 	var dmg: int = clampi(
 		int(float(spatter_sum_attack_value) / victims.size()),
 		spatter_damage_min, spatter_damage_max
-	)
+	) * umbrella_damage_multiplier
 	for z: Character000Base in victims:
 		var prev_source: StringName = Global.push_damage_source(damage_source)
 		## 攻击模式跟直击保持一致（= bullet_mode，西瓜同款 Penetration 穿门打本体）。
@@ -477,6 +477,7 @@ func _try_bounce(center_pos: Vector2, exclude_enemy: Character000Base = null) ->
 
 ## 从当前位置重新起一条抛物线，飞向下一只僵尸
 func _bounce_to(next: Zombie000Base) -> void:
+	umbrella_high_arc = false
 	## 跨行：球自己的行属性、渲染层级、影子地面高度都要跟着搬过去，
 	## 否则基类的「只能打本行」判定会把新行的目标全部挡掉
 	_switch_lane(next.lane)

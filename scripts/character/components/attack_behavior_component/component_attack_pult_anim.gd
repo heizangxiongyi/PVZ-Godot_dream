@@ -91,6 +91,8 @@ func shoot_bullet() -> void:
 			Bullet000Base.E_InitParasAttr.Enemy: last_target_enemy if is_instance_valid(last_target_enemy) else null,
 			Bullet000Base.E_InitParasAttr.EnemyGloPos: last_target_enemy_global_pos,
 		}
+		if plant != null and not plant.is_hypno:
+			paras[Bullet000Base.E_InitParasAttr.PultSourceX] = plant.global_position.x
 		bullet.init_bullet(paras)
 		## 关卡结束的伤害统计要认这颗子弹是谁打的
 		if plant != null:

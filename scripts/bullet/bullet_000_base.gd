@@ -78,6 +78,7 @@ enum E_InitParasAttr{
 	Enemy,				## 子弹选中的敌人
 	EnemyGloPos,		## 敌人位置(发射子弹时敌人若已经消失,抛物线依旧可以攻击)
 
+	PultSourceX,
 }
 
 ## 初始化子弹属性
