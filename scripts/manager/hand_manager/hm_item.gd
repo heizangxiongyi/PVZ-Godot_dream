@@ -278,6 +278,7 @@ func click_cell(plant_cell:PlantCell) -> bool:
 ## 退出当前状态
 func exit_status():
 	curr_hm_item_status = E_HmItemStatus.Null
+	curr_plant_cell = null
 	if is_instance_valid(plant_be_shovel_look):
 		plant_be_shovel_look.be_shovel_look_end()
 	plant_be_shovel_look = null

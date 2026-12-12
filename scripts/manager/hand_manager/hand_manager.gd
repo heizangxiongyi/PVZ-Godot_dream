@@ -78,9 +78,11 @@ func _click_shovel() -> void:
 	SoundManager.play_other_SFX("shovel")
 	curr_hm_status = E_HandManagerStatus.Item
 	hm_item.click_shovel()
-	## 如果当前在植物格子中
-	if curr_plant_cell:
+	# 暂停时格子可能收不到鼠标移出事件，不能重放上一次的悬停。
+	if is_instance_valid(curr_plant_cell) and get_viewport().gui_get_hovered_control() == curr_plant_cell.button:
 		_on_cell_mouse_enter(curr_plant_cell)
+	else:
+		curr_plant_cell = null
 
 ## 点击ui手套
 func _click_glove() -> void:
