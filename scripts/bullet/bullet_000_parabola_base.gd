@@ -25,7 +25,6 @@ var start_global_pos:Vector2
 ## 子弹移动的总时间(控制点到起点和终点距离和/速度)
 var all_time:float
 var umbrella_damage_multiplier := 1
-var umbrella_high_arc := false
 var _pult_source_x := INF
 var _relay_umbrella: Plant038UmbrellaLeaf
 var _flying_to_umbrella := false
@@ -64,11 +63,7 @@ var start_control_point_on_bounce:Vector2
 
 func _ready() -> void:
 	super()
-	if is_instance_valid(target_enemy) and is_instance_valid(target_enemy.hurt_box_component):
-		enemy_last_global_pos = target_enemy.hurt_box_component.global_position
-	curr_diff_x = 0
-	start_global_pos = global_position
-	_set_normal_arc(enemy_last_global_pos)
+	_start_normal_throw()
 
 	## 是否有斜坡
 	if targets_ground:
@@ -101,6 +96,15 @@ func init_bullet(bullet_paras:Dictionary[E_InitParasAttr,Variant]):
 	_pult_source_x = bullet_paras.get(E_InitParasAttr.PultSourceX, INF)
 
 
+func _start_normal_throw() -> void:
+	reset_aim_tracking()
+	current_time = 0.0
+	start_global_pos = global_position
+	if is_instance_valid(target_enemy) and is_instance_valid(target_enemy.hurt_box_component):
+		enemy_last_global_pos = target_enemy.hurt_box_component.global_position
+	_set_normal_arc(enemy_last_global_pos)
+
+
 func _set_normal_arc(destination: Vector2) -> void:
 	# 计算贝塞尔曲线的控制点，确保曲线的最高点位于中间
 	start_control_point = Vector2(
@@ -121,12 +125,14 @@ func _can_relay_in_lane(umbrella: Plant038UmbrellaLeaf) -> bool:
 func _prepare_umbrella_relay() -> void:
 	if not is_finite(_pult_source_x) or bullet_camp != Global.CharacterType.Plant or targets_ground:
 		return
-	if not is_instance_valid(target_enemy) or target_enemy.is_death or target_enemy.lane != lane:
+	# 出手前目标可能已死亡或被释放，已起手的一发仍按记录的落点选伞。
+	if is_instance_valid(target_enemy) and target_enemy.lane != lane:
 		return
 	var rows := Global.main_game.plant_cell_manager.all_plant_cells
 	if lane < 0 or lane >= rows.size():
 		return
-	var target_x := target_enemy.global_position.x
+	var live_target := is_instance_valid(target_enemy) and not target_enemy.is_death
+	var target_x := target_enemy.global_position.x if live_target else enemy_last_global_pos.x
 	var nearest_distance := absf(target_x - _pult_source_x)
 	for cell: PlantCell in rows[lane]:
 		var plant: Variant = cell.plant_in_cell.get(Global.PlacePlantInCell.Norm)
@@ -149,7 +155,8 @@ func _prepare_umbrella_relay() -> void:
 		if is_have_slope:
 			feet.y += Global.main_game.main_game_slope.get_all_slope_y(contact.x)
 		_set_normal_arc(feet)
-		_relay_aim = feet + (get_aim_global_pos(target_enemy) - enemy_last_global_pos)
+		var aim_offset := get_aim_global_pos(target_enemy) - enemy_last_global_pos if live_target else Vector2(0, -20)
+		_relay_aim = feet + aim_offset
 		# 仅在发射时求一次竖直速度为零的位置。
 		var low := 0.0
 		var high := 1.0
@@ -238,23 +245,45 @@ func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void
 		attack_once(null)
 
 
+## 只在接伞时补选一次。没有替补时保留原落点，第二段仍按普通投掷追踪。
+func _retarget_on_umbrella_bounce() -> void:
+	if is_instance_valid(target_enemy) and not target_enemy.is_death and not target_enemy.is_queued_for_deletion():
+		if not is_instance_valid(target_enemy.hp_component) or not target_enemy.hp_component.is_death:
+			return
+	target_enemy = null
+	var forward := signf(global_position.x - _pult_source_x)
+	var nearest := INF
+	for zombie in Global.main_game.zombie_manager.all_zombies_2d[lane]:
+		if not is_instance_valid(zombie) or zombie.is_death or zombie.is_queued_for_deletion():
+			continue
+		if zombie.lane != lane or zombie.is_hypno or not (zombie.curr_be_attack_status & can_attack_zombie_status):
+			continue
+		if not is_instance_valid(zombie.hp_component) or zombie.hp_component.is_death:
+			continue
+		if not is_instance_valid(zombie.hurt_box_component) or not zombie.hurt_box_component.is_enabling:
+			continue
+		var distance: float = (zombie.global_position.x - global_position.x) * forward
+		if distance >= 0.0 and distance < nearest:
+			nearest = distance
+			target_enemy = zombie
+
+
 func _leave_umbrella(boosted: bool) -> void:
 	if not _flying_to_umbrella:
 		return
-	if boosted and is_instance_valid(_relay_umbrella) and not _relay_umbrella.is_death \
-			and not _relay_umbrella.is_queued_for_deletion():
-		umbrella_damage_multiplier = 2
-		attack_value *= umbrella_damage_multiplier
-		umbrella_high_arc = true
+	var bounced := boosted and is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella)
 	_relay_umbrella = null
 	_flying_to_umbrella = false
+	if bounced:
+		_retarget_on_umbrella_bounce()
+		umbrella_damage_multiplier = 2
+		attack_value *= umbrella_damage_multiplier
+		_start_normal_throw()
+		return
 	reset_aim_tracking()
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
 		enemy_last_global_pos = get_aim_global_pos(target_enemy)
-	var rise := absf(parabola_height)
-	if umbrella_high_arc:
-		rise = maxf(rise * 1.25, 300.0)
-	_start_relay_arc(enemy_last_global_pos, rise)
+	_start_relay_arc(enemy_last_global_pos, absf(parabola_height))
 
 
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
@@ -262,8 +291,6 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 		return
 	# 接触伞前（包括失去伞后下落时）按普通投掷判定直击。
 	if _flying_to_umbrella and not _can_hit_before_umbrella():
-		return
-	if umbrella_high_arc and current_time < all_time * 0.4:
 		return
 	super(area)
 
@@ -316,10 +343,10 @@ func _physics_process(delta: float) -> void:
 	var t :float= min(current_time / all_time, 1)
 	#prints(current_time, all_time, t )
 	## 使用缓动函数来调整时间 t (最后时移动变快)
-	var eased_t = eased_time(t)
+	var eased_t := eased_time(t)
 	## 如果到达最终落点时未命中敌人,攻击空气销毁子弹
 	if eased_t >= 1:
-		if targets_ground or umbrella_high_arc:
+		if targets_ground:
 			global_position = enemy_last_global_pos
 			update_shadow_global_pos()
 			attack_once(null)
@@ -329,8 +356,6 @@ func _physics_process(delta: float) -> void:
 	if not is_bounce_update:
 		## 子弹根据贝塞尔曲线的路径更新位置
 		var end_control_point := enemy_last_global_pos + NORMAL_END_OFFSET
-		if umbrella_high_arc:
-			end_control_point.y = start_control_point.y
 		global_position = start_global_pos.bezier_interpolate(start_control_point, end_control_point, enemy_last_global_pos, eased_t)
 	else:
 		## 子弹根据贝塞尔曲线的路径更新位置
