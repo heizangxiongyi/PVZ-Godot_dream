@@ -489,6 +489,7 @@ func _try_bounce(center_pos: Vector2, exclude_enemy: Character000Base = null) ->
 
 ## 从当前位置重新起一条抛物线，飞向下一只僵尸
 func _bounce_to(next: Zombie000Base) -> void:
+	_umbrella_arc_active = false
 	## 跨行：球自己的行属性、渲染层级、影子地面高度都要跟着搬过去，
 	## 否则基类的「只能打本行」判定会把新行的目标全部挡掉
 	_switch_lane(next.lane)

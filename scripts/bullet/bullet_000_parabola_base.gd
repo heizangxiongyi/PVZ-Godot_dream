@@ -25,6 +25,11 @@ var start_global_pos:Vector2
 ## 子弹移动的总时间(控制点到起点和终点距离和/速度)
 var all_time:float
 var umbrella_damage_multiplier := 1
+const UMBRELLA_LAUNCH_MULTIPLIER := 1.2
+const UMBRELLA_GRAVITY := 1200.0
+var _umbrella_arc_active := false
+var _umbrella_peak_time: float
+var _umbrella_vertex: Vector2
 var _pult_source_x := INF
 var _relay_umbrella: Plant038UmbrellaLeaf
 var _flying_to_umbrella := false
@@ -245,12 +250,11 @@ func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void
 		attack_once(null)
 
 
-## 只在接伞时补选一次。没有替补时保留原落点，第二段仍按普通投掷追踪。
+## 接伞瞬间重新选取本行前方最近的敌人，第二段飞行中不再换目标。
 func _retarget_on_umbrella_bounce() -> void:
-	if is_instance_valid(target_enemy) and not target_enemy.is_death and not target_enemy.is_queued_for_deletion():
-		if not is_instance_valid(target_enemy.hp_component) or not target_enemy.hp_component.is_death:
-			return
-	target_enemy = null
+	# 僵王不在普通僵尸行列表中，本行无可攻击僵尸时保留已锁定的僵王。
+	if not (is_instance_valid(target_enemy) and target_enemy is ZB000Base and target_enemy._can_receive_damage()):
+		target_enemy = null
 	var forward := signf(global_position.x - _pult_source_x)
 	var nearest := INF
 	for zombie in Global.main_game.zombie_manager.all_zombies_2d[lane]:
@@ -278,12 +282,44 @@ func _leave_umbrella(boosted: bool) -> void:
 		_retarget_on_umbrella_bounce()
 		umbrella_damage_multiplier = 2
 		attack_value *= umbrella_damage_multiplier
-		_start_normal_throw()
+		_start_umbrella_parabola()
 		return
 	reset_aim_tracking()
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
 		enemy_last_global_pos = get_aim_global_pos(target_enemy)
 	_start_relay_arc(enemy_last_global_pos, absf(parabola_height))
+
+
+func _start_umbrella_parabola() -> void:
+	_umbrella_arc_active = true
+	if is_instance_valid(target_enemy):
+		enemy_last_global_pos = get_aim_global_pos(target_enemy)
+	# 仍以原反弹曲线的起始切线为速度基准，飞行时不再采样贝塞尔曲线。
+	_start_relay_arc(enemy_last_global_pos, maxf(absf(parabola_height) * 1.25, 300.0))
+	var launch := 3.0 * (start_global_pos.y - start_control_point.y) / all_time * UMBRELLA_LAUNCH_MULTIPLIER
+	_umbrella_peak_time = launch / UMBRELLA_GRAVITY
+	_umbrella_vertex.y = start_global_pos.y - launch * _umbrella_peak_time * 0.5
+	_update_umbrella_axis(enemy_last_global_pos)
+
+
+func _update_umbrella_axis(aim: Vector2) -> void:
+	# 等高时对称轴在正中，起落高度不同时按上升、下降用时分割水平距离。
+	var fall_time := sqrt(maxf(0.0, 2.0 * (aim.y - _umbrella_vertex.y) / UMBRELLA_GRAVITY))
+	all_time = _umbrella_peak_time + fall_time
+	_umbrella_vertex.x = lerpf(start_global_pos.x, aim.x, _umbrella_peak_time / all_time)
+
+
+func _fly_umbrella_parabola(delta: float) -> void:
+	if is_instance_valid(target_enemy) and not target_enemy.is_death and not target_enemy.is_queued_for_deletion():
+		_update_umbrella_axis(get_aim_global_pos(target_enemy))
+	current_time = minf(current_time + delta, all_time)
+	# 顶点式的参数表示，竖直起落时也无需除以水平距离。
+	var dt: float = current_time - _umbrella_peak_time
+	var vx := (_umbrella_vertex.x - start_global_pos.x) / _umbrella_peak_time
+	global_position = _umbrella_vertex + Vector2(vx * dt, 0.5 * UMBRELLA_GRAVITY * dt * dt)
+	update_shadow_global_pos()
+	if current_time >= all_time:
+		attack_once(null)
 
 
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
@@ -319,6 +355,10 @@ func reset_aim_tracking() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _umbrella_arc_active:
+		if not is_queued_for_deletion():
+			_fly_umbrella_parabola(delta)
+		return
 	if _flying_to_umbrella:
 		if is_queued_for_deletion():
 			return
