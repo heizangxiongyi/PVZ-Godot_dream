@@ -16,7 +16,6 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="GodotPVZ-Dream_me"
 run/main_scene="uid://dc1xvxus2co66"
-run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://dxvlqvahfmjaa"
 config/windows_native_icon="res://pvz_icon.ico"
