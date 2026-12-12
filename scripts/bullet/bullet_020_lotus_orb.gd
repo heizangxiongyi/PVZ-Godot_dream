@@ -251,6 +251,10 @@ func _hurt_shape_height(shape: Shape2D) -> float:
 	return 0.0
 
 
+func _can_hit_before_umbrella() -> bool:
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	## 停顿期间不推进贝塞尔时间，位置就钉在出生点
 	if _launch_delay_left > 0.0:
@@ -272,8 +276,11 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 	## 球还在瞄准点下方（y 更大）说明它正从**下方升上来**——受击框是从脚到头一整条，
 	## 跨行弹射的上升段会先撞到框底，那一帧结算就是「球在脚底炸、水花在头顶」。
 	## 这里放它继续飞，到头顶后自然由 `eased_t >= 1` 的到期兜底结算，位置就统一了。
-	if is_instance_valid(target_enemy):
-		if global_position.y > _enemy_head_pos(target_enemy).y + HEAD_REACH_TOLERANCE:
+	var hit_target := target_enemy
+	if _flying_to_umbrella and area.owner is Zombie000Base:
+		hit_target = area.owner
+	if is_instance_valid(hit_target):
+		if global_position.y > _enemy_head_pos(hit_target).y + HEAD_REACH_TOLERANCE:
 			return
 	super(area)
 
@@ -302,6 +309,11 @@ func _open_hit_grace() -> void:
 func attack_once(enemy: Character000Base) -> void:
 	if _is_finishing:
 		return
+	# 首次命中或落地后，由水球自己的弹射逻辑接管，不能再飞回原来的伞。
+	if _flying_to_umbrella:
+		_flying_to_umbrella = false
+		_relay_umbrella = null
+		_falling_without_umbrella = false
 
 	## ① 砸空（落点没僵尸 / 目标半路被打死）：先看脚下，再试弹射，都不行才消散
 	##    这种情况没有「被打中的僵尸」可当圆心，才退回老办法：把球投影到本行地面

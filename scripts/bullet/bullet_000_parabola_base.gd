@@ -33,7 +33,7 @@ var _flying_to_umbrella := false
 var _relay_aim: Vector2
 var _last_umbrella_head: Vector2
 var _relay_velocity_x := 0.0
-var _melon_falling := false
+var _falling_without_umbrella := false
 var _fall_start_time := 0.0
 var _fall_start_pos: Vector2
 var _relay_peak_t: float
@@ -175,11 +175,15 @@ func _start_relay_arc(destination: Vector2, height: float) -> void:
 		+ start_control_point.distance_to(destination)) / speed, 0.05)
 
 
+func _can_hit_before_umbrella() -> bool:
+	return self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon
+
+
 func _fly_to_umbrella(delta: float) -> void:
 	var has_umbrella := is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella)
 	if has_umbrella:
 		_last_umbrella_head = _relay_umbrella.projectile_head_position()
-	elif not (self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon):
+	elif not _can_hit_before_umbrella():
 		_leave_umbrella(false)
 		return
 	else:
@@ -206,8 +210,8 @@ func _fly_to_umbrella(delta: float) -> void:
 		if t > _relay_peak_t:
 			# 下降时逐渐对齐头顶，避免远投在反弹帧横向跳动。
 			var alignment := smoothstep(_relay_peak_y, contact.y, pos.y)
-			if self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon:
-				# 西瓜临近伞面仍保留横向速度，避免此时铲伞出现直落。
+			if _can_hit_before_umbrella():
+				# 子弹临近伞面仍保留横向速度，避免此时铲伞出现直落。
 				var descent := inverse_lerp(_relay_peak_y, contact.y, pos.y)
 				alignment = descent * descent
 			pos.x = lerpf(pos.x, contact.x, alignment)
@@ -218,8 +222,8 @@ func _fly_to_umbrella(delta: float) -> void:
 
 func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void:
 	# 保留前一帧的水平速度，下降时逐渐减速，不再吸附到伞心。
-	if not _melon_falling:
-		_melon_falling = true
+	if not _falling_without_umbrella:
+		_falling_without_umbrella = true
 		_fall_start_pos = global_position
 		_fall_start_time = current_time - delta
 	var elapsed: float = current_time - _fall_start_time
@@ -254,7 +258,12 @@ func _leave_umbrella(boosted: bool) -> void:
 
 
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
-	if _flying_to_umbrella or (umbrella_high_arc and current_time < all_time * 0.4):
+	if is_queued_for_deletion():
+		return
+	# 接触伞前（包括失去伞后下落时）按普通投掷判定直击。
+	if _flying_to_umbrella and not _can_hit_before_umbrella():
+		return
+	if umbrella_high_arc and current_time < all_time * 0.4:
 		return
 	super(area)
 
@@ -284,6 +293,8 @@ func reset_aim_tracking() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _flying_to_umbrella:
+		if is_queued_for_deletion():
+			return
 		_fly_to_umbrella(delta)
 		return
 	## 若敌人存在且敌人还未死亡,更新其位置
