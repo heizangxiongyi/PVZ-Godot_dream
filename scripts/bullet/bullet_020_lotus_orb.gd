@@ -309,6 +309,7 @@ func _open_hit_grace() -> void:
 func attack_once(enemy: Character000Base) -> void:
 	if _is_finishing:
 		return
+	_release_umbrella_damage()
 	_restore_umbrella_body_layer()
 	# 首次命中或落地后，由水球自己的弹射逻辑接管，不能再飞回原来的伞。
 	if _flying_to_umbrella:

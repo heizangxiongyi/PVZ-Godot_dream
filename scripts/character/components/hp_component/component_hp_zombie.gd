@@ -94,6 +94,15 @@ func _physics_process(delta: float) -> void:
 			curr_hp -= max(int(delta * 50 * 4), 1)
 
 
+## 本关所有保护伞共享同一目标的在途直击量，不参与实际扣血。
+var reserved_umbrella_damage := 0
+
+
+func needs_umbrella_hit() -> bool:
+	# 投掷直击会越过二类手持防具，一类护甲仍须打掉。
+	return curr_hp + curr_hp_armor1 - death_hp > reserved_umbrella_damage
+
+
 func get_all_hp():
 	return curr_hp_armor1 + curr_hp_armor2 + curr_hp
 

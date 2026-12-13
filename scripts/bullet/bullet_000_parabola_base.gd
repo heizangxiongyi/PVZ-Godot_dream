@@ -25,6 +25,8 @@ var start_global_pos:Vector2
 ## 子弹移动的总时间(控制点到起点和终点距离和/速度)
 var all_time:float
 var umbrella_damage_multiplier := 1
+var _reserved_hp: HpComponentZombie
+var _reserved_damage := 0
 const UMBRELLA_LAUNCH_MULTIPLIER := 1.2
 const UMBRELLA_GRAVITY := 1200.0
 var _umbrella_arc_active := false
@@ -255,13 +257,15 @@ func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void
 		attack_once(null)
 
 
-## 接伞瞬间重新选取本行前方最近的敌人，第二段飞行中不再换目标。
+## 接伞时优先选最近且在途伤害还不足以击杀的目标。
 func _retarget_on_umbrella_bounce() -> void:
 	# 僵王不在普通僵尸行列表中，本行无可攻击僵尸时保留已锁定的僵王。
 	if not (is_instance_valid(target_enemy) and target_enemy is ZB000Base and target_enemy._can_receive_damage()):
 		target_enemy = null
 	var forward := signf(global_position.x - _pult_source_x)
 	var nearest := INF
+	var fallback: Zombie000Base
+	var fallback_distance := INF
 	for zombie in Global.main_game.zombie_manager.all_zombies_2d[lane]:
 		if not is_instance_valid(zombie) or zombie.is_death or zombie.is_queued_for_deletion():
 			continue
@@ -272,9 +276,32 @@ func _retarget_on_umbrella_bounce() -> void:
 		if not is_instance_valid(zombie.hurt_box_component) or not zombie.hurt_box_component.is_enabling:
 			continue
 		var distance: float = (zombie.global_position.x - global_position.x) * forward
-		if distance >= 0.0 and distance < nearest:
-			nearest = distance
-			target_enemy = zombie
+		if distance < 0.0 or distance >= nearest:
+			continue
+		if distance < fallback_distance:
+			fallback = zombie
+			fallback_distance = distance
+		var hp := zombie.hp_component as HpComponentZombie
+		if hp != null and not hp.needs_umbrella_hit():
+			continue
+		nearest = distance
+		target_enemy = zombie
+	# 全部已有足量在途伤害时，仍朝最前方活目标投掷，保留补刀和溅射机会。
+	if nearest == INF and fallback != null:
+		target_enemy = fallback
+	if target_enemy is Zombie000Base:
+		_reserved_hp = target_enemy.hp_component as HpComponentZombie
+		if _reserved_hp != null:
+			_reserved_damage = attack_value
+			_reserved_hp.reserved_umbrella_damage += _reserved_damage
+			tree_exiting.connect(_release_umbrella_damage, CONNECT_ONE_SHOT)
+
+
+func _release_umbrella_damage() -> void:
+	if is_instance_valid(_reserved_hp):
+		_reserved_hp.reserved_umbrella_damage -= _reserved_damage
+	_reserved_hp = null
+	_reserved_damage = 0
 
 
 func _leave_umbrella(boosted: bool) -> void:
@@ -284,9 +311,9 @@ func _leave_umbrella(boosted: bool) -> void:
 	_relay_umbrella = null
 	_flying_to_umbrella = false
 	if bounced:
-		_retarget_on_umbrella_bounce()
 		umbrella_damage_multiplier = 2
 		attack_value *= umbrella_damage_multiplier
+		_retarget_on_umbrella_bounce()
 		_start_umbrella_parabola()
 		return
 	reset_aim_tracking()
@@ -430,6 +457,7 @@ func _physics_process(delta: float) -> void:
 
 ## 攻击一次
 func attack_once(enemy:Character000Base):
+	_release_umbrella_damage()
 	_restore_umbrella_body_layer()
 	## 攻击植物时,若周围有叶子保护伞
 	if enemy is Plant000Base:
