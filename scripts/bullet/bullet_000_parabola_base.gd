@@ -221,7 +221,7 @@ func _fly_to_umbrella(delta: float) -> void:
 	# 保留普通投掷的顶点，子弹下沿到达下移后的接触点时反弹。
 	if t > _relay_peak_t and pos.y >= contact.y:
 		global_position = contact
-		_relay_umbrella.activete_umbrella()
+		_relay_umbrella.activete_umbrella(true)
 		_leave_umbrella(true)
 	else:
 		if t > _relay_peak_t:

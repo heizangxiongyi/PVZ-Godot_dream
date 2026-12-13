@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3 uid="uid://bgl0byfju0ywy"]
+[gd_scene load_steps=31 format=3 uid="uid://bgl0byfju0ywy"]
 
 [ext_resource type="PackedScene" uid="uid://c5cke4cm02um7" path="res://scenes/character/plant/plant_000_base.tscn" id="1_kuurk"]
 [ext_resource type="Script" uid="uid://ct2atsslxclte" path="res://scripts/character/plant/plant_038_umbrella_leaf.gd" id="2_7nhj0"]
@@ -38,12 +38,55 @@ advance_expression = "is_activate_umbrella"
 switch_mode = 2
 advance_mode = 2
 
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_relay"]
+animation = &"Umbrellaleaf_block"
+use_custom_timeline = true
+timeline_length = 0.066667
+stretch_time_scale = false
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_return"]
+animation = &"Umbrellaleaf_block"
+play_mode = 1
+use_custom_timeline = true
+timeline_length = 0.066667
+start_offset = 0.933333
+stretch_time_scale = false
+
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_relay"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_relay"]
+nodes/Clip/node = SubResource("AnimationNodeAnimation_relay")
+nodes/Clip/position = Vector2(40, 140)
+nodes/Speed/node = SubResource("AnimationNodeTimeScale_relay")
+nodes/Speed/position = Vector2(300, 140)
+node_connections = [&"output", 0, &"Speed", &"Speed", 0, &"Clip"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_return"]
+nodes/Clip/node = SubResource("AnimationNodeAnimation_return")
+nodes/Clip/position = Vector2(40, 140)
+nodes/Speed/node = SubResource("AnimationNodeTimeScale_relay")
+nodes/Speed/position = Vector2(300, 140)
+node_connections = [&"output", 0, &"Speed", &"Speed", 0, &"Clip"]
+
+[sub_resource type="AnimationNodeTimeSeek" id="AnimationNodeTimeSeek_defense"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_defense"]
+nodes/Clip/node = SubResource("AnimationNodeAnimation_kuurk")
+nodes/Clip/position = Vector2(40, 140)
+nodes/Seek/node = SubResource("AnimationNodeTimeSeek_defense")
+nodes/Seek/position = Vector2(300, 140)
+node_connections = [&"output", 0, &"Seek", &"Seek", 0, &"Clip"]
+
 [sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_yc2dj"]
-states/Umbrellaleaf_block/node = SubResource("AnimationNodeAnimation_kuurk")
+states/Relay/node = SubResource("AnimationNodeBlendTree_relay")
+states/Relay/position = Vector2(615, 350)
+states/RelayReturn/node = SubResource("AnimationNodeBlendTree_return")
+states/RelayReturn/position = Vector2(870, 350)
+states/Umbrellaleaf_block/node = SubResource("AnimationNodeBlendTree_defense")
 states/Umbrellaleaf_block/position = Vector2(615, 100)
 states/Umbrellaleaf_idle/node = SubResource("AnimationNodeAnimation_kjldc")
 states/Umbrellaleaf_idle/position = Vector2(369, 100)
-transitions = ["Start", "Umbrellaleaf_idle", SubResource("AnimationNodeStateMachineTransition_7nhj0"), "Umbrellaleaf_idle", "Umbrellaleaf_block", SubResource("AnimationNodeStateMachineTransition_f4cmm"), "Umbrellaleaf_block", "Umbrellaleaf_idle", SubResource("AnimationNodeStateMachineTransition_xi1k3")]
+transitions = ["Start", "Umbrellaleaf_idle", SubResource("AnimationNodeStateMachineTransition_7nhj0"), "Umbrellaleaf_idle", "Umbrellaleaf_block", SubResource("AnimationNodeStateMachineTransition_f4cmm"), "Umbrellaleaf_block", "Umbrellaleaf_idle", SubResource("AnimationNodeStateMachineTransition_xi1k3"), "Relay", "RelayReturn", SubResource("AnimationNodeStateMachineTransition_xi1k3"), "RelayReturn", "Umbrellaleaf_idle", SubResource("AnimationNodeStateMachineTransition_xi1k3")]
 
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_gg6xg"]
 
@@ -139,6 +182,8 @@ libraries = {
 tree_root = SubResource("AnimationNodeBlendTree_2w244")
 advance_expression_base_node = NodePath("..")
 anim_player = NodePath("../AnimationPlayer")
+parameters/StateMachine/Relay/Speed/scale = 0.5
+parameters/StateMachine/RelayReturn/Speed/scale = 0.5
 parameters/TimeScale/scale = 1.0
 
 [node name="Area2DUmbrella" type="Area2D" parent="." index="10"]
