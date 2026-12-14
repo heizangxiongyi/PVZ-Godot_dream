@@ -133,7 +133,9 @@ func almanac_update_character_panel_common(data_almanac_character:Dictionary):
 	for i in range(num_para):
 		var curr_plant_para = character_text_2_para.get_child(i)
 		var curr_key = data_almanac_character["参数"].keys()[i]
-		curr_plant_para.get_node("Key").text = curr_key
+		var key_label: Label = curr_plant_para.get_node("Key")
+		key_label.text = curr_key
+		key_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if curr_key == "选敌" else Control.SIZE_SHRINK_CENTER
 		curr_plant_para.get_node("Value").text = data_almanac_character["参数"][curr_key]
 		curr_plant_para.visible = true
 	for i in range(num_para, character_text_2_para.get_children().size()):
