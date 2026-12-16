@@ -95,7 +95,7 @@ var is_camera_dragging := false
 var selected_actor: Node2D
 var cattail_shot_target := Vector2.ZERO
 var melon_landing_point := Vector2.ZERO
-var melon_preview := Node2D.new()
+var aim_preview := Node2D.new()
 var melon_arc_height: float
 var badge_bob_elapsed := 0.0
 var selection_breath_amount := 0.0
@@ -108,10 +108,10 @@ func _ready() -> void:
 	var sample := MELON_PROJECTILE.instantiate() as Bullet012Melon
 	melon_arc_height = sample.parabola_height
 	sample.free()
-	melon_preview.z_index = PROJECTILE_Z_INDEX - 1
-	melon_preview.hide()
-	add_child(melon_preview)
-	melon_preview.draw.connect(_draw_melon_preview)
+	aim_preview.z_index = PROJECTILE_Z_INDEX - 1
+	aim_preview.hide()
+	add_child(aim_preview)
+	aim_preview.draw.connect(_draw_aim_preview)
 	for y in range(MAP_ROWS.size()):
 		for x in range(MAP_ROWS[y].length()):
 			var cell := Vector2i(x, y)
@@ -370,17 +370,51 @@ func _melon_target(viewport_point: Vector2) -> Vector2:
 	return Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
 
 
-func _update_melon_preview() -> void:
-	melon_preview.visible = (
-		selected_actor == melon_pot
+func _update_aim_preview() -> void:
+	aim_preview.visible = (
+		(selected_actor == player or selected_actor == melon_pot or selected_actor == water_basin)
 		and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 		and get_viewport_rect().has_point(get_viewport().get_mouse_position())
 	)
-	if melon_preview.visible:
-		melon_preview.queue_redraw()
+	if aim_preview.visible:
+		aim_preview.queue_redraw()
 
 
-func _draw_melon_preview() -> void:
+func _pea_direction() -> Vector2:
+	return Vector2(signf(pea_shooter.body.transform.determinant()), 0)
+
+
+func _cattail_direction(origin: Vector2, target: Vector2) -> Vector2:
+	var aim := origin.direction_to(target)
+	if aim.is_zero_approx():
+		return Vector2(signf(cattail.body.transform.determinant()), 0)
+	return aim
+
+
+func _draw_aim_preview() -> void:
+	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
+	if selected_actor == player:
+		var origin := to_local(pea_shooter.attack_component.markers_2d_bullet[0].global_position)
+		_draw_linear_preview(origin, _pea_direction(), unit)
+	elif selected_actor == water_basin:
+		var origin := to_local(cattail.attack_component.markers_2d_bullet[0].global_position)
+		_draw_linear_preview(origin, _cattail_direction(origin, get_local_mouse_position()), unit)
+	elif selected_actor == melon_pot:
+		_draw_melon_preview(unit)
+
+
+func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> void:
+	# Project the cursor onto the shot so the pea reticle stays at muzzle height.
+	var aim_distance := clampf((get_local_mouse_position() - origin).dot(direction), 0.0, PROJECTILE_RANGE)
+	var distance := 16.0 * unit
+	while distance < PROJECTILE_RANGE:
+		if absf(distance - aim_distance) > 13.0 * unit:
+			_draw_aim_dot(origin + direction * distance, unit, 1.0 if distance < aim_distance else 0.45)
+		distance += 16.0 * unit
+	_draw_aim_ring(origin + direction * aim_distance, unit)
+
+
+func _draw_melon_preview(unit: float) -> void:
 	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
 	var target := to_global(_melon_target(get_viewport().get_mouse_position()))
 	var control := Bullet000ParabolaBase.throw_control_point(origin, target, melon_arc_height)
@@ -388,21 +422,28 @@ func _draw_melon_preview() -> void:
 	var curve := Curve2D.new()
 	curve.add_point(origin, Vector2.ZERO, control - origin)
 	curve.add_point(target, Bullet000ParabolaBase.NORMAL_END_OFFSET)
-	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
 	var length := curve.get_baked_length()
 	var spacing := maxf(16.0 * unit, length / 160.0)
-	var outline := Color(0.06, 0.16, 0.08, 0.65)
 	# Add one dot at release and one a step back along the launch tangent.
 	var distance := -spacing
 	while distance < length - 13.0 * unit:
 		var point := to_local(origin + origin.direction_to(control) * distance) if distance < 0.0 else to_local(curve.sample_baked(distance))
-		melon_preview.draw_circle(point, 4.0 * unit, outline, true, -1, true)
-		melon_preview.draw_circle(point, 2.7 * unit, Color.WHITE, true, -1, true)
+		_draw_aim_dot(point, unit)
 		distance += spacing
-	var landing := to_local(target)
-	melon_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, outline, 5 * unit, true)
-	melon_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, Color.WHITE, 2 * unit, true)
-	melon_preview.draw_circle(landing, 3 * unit, Color.WHITE, true, -1, true)
+	_draw_aim_ring(to_local(target), unit)
+
+
+func _draw_aim_dot(point: Vector2, unit: float, opacity := 1.0) -> void:
+	var outline := Color(0.06, 0.16, 0.08, 0.65 * opacity)
+	aim_preview.draw_circle(point, 4.0 * unit, outline, true, -1, true)
+	aim_preview.draw_circle(point, 2.7 * unit, Color(Color.WHITE, opacity), true, -1, true)
+
+
+func _draw_aim_ring(landing: Vector2, unit: float) -> void:
+	var outline := Color(0.06, 0.16, 0.08, 0.65)
+	aim_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, outline, 5 * unit, true)
+	aim_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, Color.WHITE, 2 * unit, true)
+	aim_preview.draw_circle(landing, 3 * unit, Color.WHITE, true, -1, true)
 
 
 func _set_bullet_layer(node: Node) -> void:
@@ -428,11 +469,10 @@ func _launch_melon() -> void:
 func _launch_pea() -> void:
 	var attack := pea_shooter.attack_component
 	var pea := PEA_PROJECTILE.instantiate() as BulletLinear000Base
-	var side := signf(pea_shooter.body.transform.determinant())
 	pea.init_bullet({
 		Bullet000Base.E_InitParasAttr.BulletLane: floori((player.position.y - terrain.position.y) / TILE_SIZE.y),
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
-		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0),
+		Bullet000Base.E_InitParasAttr.Direction: _pea_direction(),
 	})
 	pea.speed = PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
 	add_child(pea)
@@ -440,13 +480,11 @@ func _launch_pea() -> void:
 
 
 func _launch_projectile(attack: AttackComponentBulletBase) -> void:
-	var side := signf(cattail.body.transform.determinant())
 	var projectile := CATTAIL_PROJECTILE.instantiate() as BulletLinear000Base
 	var origin := to_local(attack.markers_2d_bullet[0].global_position)
-	var aim := origin.direction_to(cattail_shot_target)
 	projectile.init_bullet({
 		Bullet000Base.E_InitParasAttr.Position: origin,
-		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0) if aim.is_zero_approx() else aim,
+		Bullet000Base.E_InitParasAttr.Direction: _cattail_direction(origin, cattail_shot_target),
 	})
 	projectile.speed = PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
 	projectile.max_distance = PROJECTILE_RANGE
@@ -584,7 +622,7 @@ func _reset_camera() -> void:
 func _refresh_camera_view() -> void:
 	camera.force_update_scroll()
 	_update_grid_guides()
-	_update_melon_preview()
+	_update_aim_preview()
 
 
 func _camera_cell_offset(actor: Node2D) -> Vector2:
@@ -594,7 +632,7 @@ func _camera_cell_offset(actor: Node2D) -> Vector2:
 
 func _process(delta: float) -> void:
 	_update_grid_guides()
-	_update_melon_preview()
+	_update_aim_preview()
 	if selection_badge.visible:
 		badge_bob_elapsed = fposmod(badge_bob_elapsed + delta, BADGE_BOB_PERIOD)
 		_update_selection_breathing()
