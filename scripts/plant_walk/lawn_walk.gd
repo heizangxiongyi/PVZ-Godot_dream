@@ -377,7 +377,7 @@ func _set_selected_actor(target: Node2D) -> void:
 		_follow_camera(selected_actor)
 
 
-func _try_manual_attack(viewport_point: Vector2) -> void:
+func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
 	if selected_actor == null or selected_actor == torch_pot:
 		return
 	var plant := plants[pots.find(selected_actor)]
@@ -389,17 +389,20 @@ func _try_manual_attack(viewport_point: Vector2) -> void:
 	if selected_actor == water_basin:
 		cattail_shot_target = get_global_transform_with_canvas().affine_inverse() * viewport_point
 	elif selected_actor == melon_pot:
-		melon_landing_point = _melon_target(viewport_point)
+		melon_landing_point = _melon_target(viewport_point, free_aim)
 	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-func _melon_target(viewport_point: Vector2) -> Vector2:
+func _melon_target(viewport_point: Vector2, free_aim: bool) -> Vector2:
 	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var row := _plant_row(melon_pot)
+	var row_y := terrain.position.y + (row + 0.5) * TILE_SIZE.y
+	if free_aim:
+		return Vector2(click.x, row_y)
 	var facing := signf(melon_pult.body.transform.determinant())
 	var nearest := INF
 	var target_x := click.x
-	# 预览和点击共用落点。只在当前朝向的半行内寻找最近的活僵尸。
+	# 普通点击只锁定本行前方最近的活僵尸。
 	for child in get_children():
 		var zombie := child as Zombie000Base
 		if not zombie or zombie.lane != row or zombie.is_death or zombie.is_queued_for_deletion():
@@ -408,7 +411,7 @@ func _melon_target(viewport_point: Vector2) -> Vector2:
 		if distance > 0.0 and distance < nearest:
 			nearest = distance
 			target_x = to_local(zombie.hurt_box_component.global_position).x
-	return Vector2(target_x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
+	return Vector2(target_x, row_y)
 
 
 func _update_aim_preview() -> void:
@@ -457,7 +460,7 @@ func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> v
 
 func _draw_melon_preview(unit: float) -> void:
 	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
-	var target := to_global(_melon_target(get_viewport().get_mouse_position()))
+	var target := to_global(_melon_target(get_viewport().get_mouse_position(), true))
 	var control := Bullet000ParabolaBase.throw_control_point(origin, target, melon_arc_height)
 	# Bake the cubic in world space so dots stay evenly spaced through the apex.
 	var curve := Curve2D.new()
@@ -627,7 +630,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.button_index:
 		MOUSE_BUTTON_LEFT:
-			_select_plant_at(event.position)
+			if selected_actor == melon_pot and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+				_try_manual_attack(event.position, true)
+			else:
+				_select_plant_at(event.position)
 		MOUSE_BUTTON_MIDDLE:
 			is_camera_dragging = true
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
