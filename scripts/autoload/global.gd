@@ -844,6 +844,7 @@ var curr_plant = [
 	PlantType.P066EMPeach,
 	PlantType.P067LotusFairy,
 	PlantType.P068ShotgunShooter,
+	PlantType.P069CoconutCannon,
 
 	#PlantType.P049PeaShooterDoubleReverse,
 	#PlantType.P1001WallNutBowling,
@@ -982,6 +983,7 @@ enum PlantType {
 
 	## 散弹枪射手（自建普通射手，行为/数值暂完全沿用双发射手，美术走独立副本）
 	P068ShotgunShooter = 68,
+	P069CoconutCannon = 69,
 
 	## 模仿者
 	P999Imitater = 999,
@@ -1437,6 +1439,14 @@ const  PlantInfo = {
 		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_068_shotgun_shooter.tscn")
 		},
 
+	PlantType.P069CoconutCannon: {
+		PlantInfoAttribute.PlantName: "CoconutCannon",
+		PlantInfoAttribute.CoolTime: 7.5,
+		PlantInfoAttribute.SunCost: 400,
+		PlantInfoAttribute.PlantConditionResource : preload("res://resources/character_resource/plant_condition/000_common_plant_land.tres"),
+		PlantInfoAttribute.PlantScenes : preload("res://scenes/character/plant/plant_069_coconut_cannon.tscn")
+		},
+
 	## 模仿者
 	PlantType.P999Imitater:{
 		PlantInfoAttribute.PlantName: "Imitater",
@@ -1834,6 +1844,7 @@ enum BulletType{
 	Bullet019WaterPea,	## 水豌豆子弹
 
 	Bullet020LotusOrb,	## 藕花仙子的水球（抛物线）
+	Bullet021Coconut,
 
 }
 
@@ -1862,6 +1873,7 @@ const BulletTypeMap := {
 	BulletType.Bullet018ElectricPea :preload("res://scenes/bullet/bullet_018_electric_pea.tscn"),
 	BulletType.Bullet019WaterPea :preload("res://scenes/bullet/bullet_019_water_pea.tscn"),
 	BulletType.Bullet020LotusOrb :preload("res://scenes/bullet/bullet_020_lotus_orb.tscn"),
+	BulletType.Bullet021Coconut :preload("res://scenes/bullet/bullet_021_coconut.tscn"),
 }
 
 ## 获取子弹场景方法

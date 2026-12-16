@@ -3,4 +3,7 @@
 /android/
 addons/
 .vscode
-assets
+assets/*
+!/assets/reanim/
+/assets/reanim/*
+!/assets/reanim/CoconutCannon/
