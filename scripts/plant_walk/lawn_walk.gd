@@ -396,7 +396,19 @@ func _try_manual_attack(viewport_point: Vector2) -> void:
 func _melon_target(viewport_point: Vector2) -> Vector2:
 	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var row := _plant_row(melon_pot)
-	return Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
+	var facing := signf(melon_pult.body.transform.determinant())
+	var nearest := INF
+	var target_x := click.x
+	# 预览和点击共用落点。只在当前朝向的半行内寻找最近的活僵尸。
+	for child in get_children():
+		var zombie := child as Zombie000Base
+		if not zombie or zombie.lane != row or zombie.is_death or zombie.is_queued_for_deletion():
+			continue
+		var distance := (zombie.position.x - melon_pot.position.x) * facing
+		if distance > 0.0 and distance < nearest:
+			nearest = distance
+			target_x = to_local(zombie.hurt_box_component.global_position).x
+	return Vector2(target_x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
 
 
 func _update_aim_preview() -> void:
