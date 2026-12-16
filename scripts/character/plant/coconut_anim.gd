@@ -16,15 +16,18 @@ func fire():
 
 func _process(delta):
 	var prev: float = art.f
-	art.f += delta * rate * 24
+	var frames: float = delta * rate * 24.0
+	art.motion_frame += frames
+	art.f += frames
 	if firing:
 		if prev < 56 and art.f >= 56:
 			launch.emit()
 		if art.f >= 192:
 			firing = false
-			art.f = 0.0
-	elif art.f >= 42:
-		art.f = 0.0
+			art.f -= 192.0
+	if not firing:
+		# 待机时避免进入蓄力段，呼吸和眨眼由 motion_frame 驱动。
+		art.f = fmod(art.f, 42.0)
 	art.queue_redraw()
 
 func owner_update_speed(value: float):

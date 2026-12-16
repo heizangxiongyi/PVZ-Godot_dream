@@ -6696,8 +6696,12 @@ texture = ExtResource("3_m4n4y")
 text = "400"
 
 [node name="CoconutCannon" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic" index="0"]
-position = Vector2(-6, 10)
-scale = Vector2(0.24, 0.24)
+position = Vector2(0.545455, 14.8)
+scale = Vector2(0.436364, 0.436364)
+
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic/CoconutCannon"]
+position = Vector2(-15, -11)
+scale = Vector2(0.55, 0.55)
 script = ExtResource("coco_art")
 
 [node name="PlantCards2" type="GridContainer" parent="." unique_id=1163803490]

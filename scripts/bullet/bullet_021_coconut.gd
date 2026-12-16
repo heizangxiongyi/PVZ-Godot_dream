@@ -10,7 +10,7 @@ func attack_once(enemy: Character000Base):
 	$SpatterComponent.spatter_all_area_zombie(enemy, lane)
 	Global.pop_damage_source(previous)
 	var burst := AnimatedSprite2D.new()
-	burst.sprite_frames = preload("res://assets/reanim/CoconutCannon/parts.tres")
+	burst.sprite_frames = preload("res://assets/reanim/椰子加农炮/parts.tres")
 	burst.scale = Vector2.ONE * 0.55
 	burst.position = position
 	burst.z_index = z_index + 1
