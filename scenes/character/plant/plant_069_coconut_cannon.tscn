@@ -23,7 +23,7 @@ scale = Vector2(0.55, 0.55)
 script = ExtResource("3_art")
 
 [node name="Marker2DBullet" type="Marker2D" parent="Body/BodyCorrect" index="1"]
-position = Vector2(46, -34)
+position = Vector2(46, -43)
 
 [node name="AnimComponent" parent="." index="2"]
 script = ExtResource("9_anim")

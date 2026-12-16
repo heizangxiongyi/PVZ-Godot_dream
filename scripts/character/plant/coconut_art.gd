@@ -29,11 +29,11 @@ func idle_eye_frame() -> int:
 	if f >= 42.0:
 		return 0
 	# 正弦波的第一个峰值在第 12 帧，第三次低头在第 108 帧。
-	# 只播眼睛序列的前半段（0～7），后半段是第二次眨眼。
+	# 第一次眨眼对齐低头峰值，随后播完原有的第二次眨眼。
 	var cycle := fmod(motion_frame, NOD_FRAMES * NODS_PER_BLINK)
 	var peak := NOD_FRAMES * (NODS_PER_BLINK - 0.75)
 	var frame := floori(cycle - peak) + 3
-	return frame if frame >= 0 and frame <= 7 else 0
+	return frame if frame >= 0 and frame < PARTS.get_frame_count(&"eye") else 0
 
 func _draw():
 	var phase := TAU * motion_frame / NOD_FRAMES
