@@ -3,19 +3,17 @@
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_000_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scripts/character/plant/plant_069_coconut_cannon.gd" id="2_script"]
 [ext_resource type="Script" path="res://scripts/character/plant/coconut_art.gd" id="3_art"]
-[ext_resource type="Script" path="res://scripts/character/components/attack_behavior_component/component_attack_anim_only.gd" id="5_attack_script"]
-[ext_resource type="Script" path="res://scripts/character/components/detect_component/component_detect.gd" id="6_detect"]
 [ext_resource type="Script" path="res://scripts/character/plant/coconut_anim.gd" id="9_anim"]
 
-[sub_resource type="RectangleShape2D" id="rect_detect"]
-size = Vector2(1000, 5)
+[sub_resource type="RectangleShape2D" id="click_box"]
+size = Vector2(76, 78)
 
 [node name="Plant069CoconutCannon" node_paths=PackedStringArray("node_no_change_direction", "node2d_detect_in_slope") instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 plant_type = 69
 ultimate_particle_y_offset = -40.0
 node_no_change_direction = [NodePath("HpComponent"), NodePath("SleepComponent"), null]
-node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection"), NodePath("AttackComponent/DetectComponent")]
+node2d_detect_in_slope = [NodePath("HurtBoxComponent/HurtBoxDetection")]
 
 [node name="ArtRoot" type="Node2D" parent="Body/BodyCorrect" index="0"]
 position = Vector2(-15, -11)
@@ -37,24 +35,13 @@ visible = false
 [node name="BlinkComponent" parent="." index="5"]
 is_enable_default = false
 
-[node name="AttackComponent" type="Node2D" parent="." index="8"]
-script = ExtResource("5_attack_script")
-attack_cd = 7.0
+[node name="Area2DMouse" type="Area2D" parent="Body" index="1"]
+collision_mask = 0
 
-[node name="AttackCdTimer" type="Timer" parent="AttackComponent" index="0"]
-one_shot = false
-
-[node name="DetectComponent" type="Node2D" parent="AttackComponent" index="1"]
-script = ExtResource("6_detect")
-
-[node name="Area2D" type="Area2D" parent="AttackComponent/DetectComponent" index="0"]
-position = Vector2(0, -25)
-collision_layer = 0
-collision_mask = 4
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackComponent/DetectComponent/Area2D" index="0"]
-position = Vector2(500, 0)
-shape = SubResource("rect_detect")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body/Area2DMouse"]
+visible = false
+position = Vector2(3, -37)
+shape = SubResource("click_box")
 
 [node name="CollisionShape2D" parent="HurtBoxComponent/HurtBoxDetection" index="0"]
 visible = false

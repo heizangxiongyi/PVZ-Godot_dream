@@ -1,12 +1,24 @@
 extends Plant000Base
 
-@onready var attack: AttackComponentAnimOnly = $AttackComponent
-
 func ready_norm_signal_connect():
 	super()
-	signal_update_speed.connect(attack.owner_update_speed)
-	attack.signal_attack_anim.connect($AnimComponent.fire)
+	$Body/Area2DMouse.add_child(preload("res://scripts/character/components/cannon_cursor.gd").new(_can_fire))
+	$Body/Area2DMouse.input_event.connect(_on_cannon_click)
 	$AnimComponent.launch.connect(_launch)
+
+func _on_cannon_click(_viewport: Node, event: InputEvent, _shape_idx: int):
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if _can_fire():
+		$AnimComponent.fire()
+
+func _can_fire() -> bool:
+	if get_tree().paused or is_death or is_sleeping or not is_instance_valid(Global.main_game):
+		return false
+	var hand: HandManager = Global.main_game.hand_manager
+	if is_instance_valid(hand) and hand.curr_hm_status != HandManager.E_HandManagerStatus.Null:
+		return false
+	return not $AnimComponent.firing and $AnimComponent.rate > 0.0 and $AnimComponent.is_processing()
 
 func _launch():
 	if is_death or not is_instance_valid(Global.main_game):

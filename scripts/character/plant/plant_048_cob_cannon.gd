@@ -30,7 +30,6 @@ var charge_cd_timer:Timer
 
 func ready_norm():
 	super()
-	cob_cannon_bright_dark()
 
 	## 玉米加农炮种植时删除前轮的植物格子的玉米投手,同时更新前轮的植物格子的数据
 	plant_cell_next = Global.main_game.plant_cell_manager.all_plant_cells[row_col.x][row_col.y+1]
@@ -47,6 +46,9 @@ func ready_norm():
 	charge_cd_timer.timeout.connect(_on_charge_cd_timer_timeout)
 
 	area_2d_mouse.visible = true
+	var cursor := preload("res://scripts/character/components/cannon_cursor.gd").new(_can_aim)
+	cursor.hover_changed.connect(_on_cob_hover)
+	area_2d_mouse.add_child(cursor)
 
 
 # Glove pickup: release the front-wheel cell so it is no longer occupied.
@@ -77,20 +79,22 @@ func _clear_plant_cell_next():
 	plant_cell_next = null
 
 
-func cob_cannon_bright_dark():
-	# 你希望变到的 "暗" 颜色或透明度
-	var bright_modulate: Color = Color(1.5, 1.5, 1.5)
-	var dark_modulate: Color = Color(0.6, 0.6, 0.6)
+var _cob_flash: Tween
+var _cob_color := Color.WHITE
 
-	var tween: Tween
-	# 创建并添加 Tween
-	tween = create_tween()
-	# 设置循环播放（往返）
-	tween.set_loops()
-	# Tween 属性：从 bright_modulate 到 dark_modulate，用时 1 秒
-	tween.tween_property(cob_cannon_cob, "modulate", dark_modulate, 0.5)
-	# 然后从 dark_modulate 回到 bright_modulate，用时 1 秒
-	tween.tween_property(cob_cannon_cob, "modulate", bright_modulate, 0.5)
+func _on_cob_hover(active: bool) -> void:
+	if not is_instance_valid(cob_cannon_cob):
+		return
+	if not active:
+		if _cob_flash:
+			_cob_flash.kill()
+			_cob_flash = null
+			cob_cannon_cob.modulate = _cob_color
+		return
+	_cob_color = cob_cannon_cob.modulate
+	_cob_flash = create_tween().set_loops()
+	_cob_flash.tween_property(cob_cannon_cob, "modulate", Color(0.6, 0.6, 0.6), 0.5)
+	_cob_flash.tween_property(cob_cannon_cob, "modulate", Color(1.5, 1.5, 1.5), 0.5)
 
 
 func _on_charge_cd_timer_timeout():
@@ -125,67 +129,26 @@ func shoot_bullet():
 func charge_end():
 	is_bullet = true
 
-#region 鼠标交互
-## 鼠标是否停在炮身上。暂停期间 entered/exited 仍会回调，所以这个状态是准的，
-## 恢复时靠它补一次闪烁（entered 不会重发）
-var _is_mouse_hovered := false
+func _can_aim() -> bool:
+	if character_init_type != E_CharacterInitType.IsNorm or get_tree().paused or is_death:
+		return false
+	if not is_bullet or cob_cannon_target.is_activate or not is_instance_valid(Global.main_game):
+		return false
+	var hand: HandManager = Global.main_game.hand_manager
+	if not is_instance_valid(hand):
+		return true
+	if hand.curr_hm_status == HandManager.E_HandManagerStatus.Item:
+		return false
+	if hand.curr_hm_status == HandManager.E_HandManagerStatus.Character:
+		var held = hand.hm_character
+		if is_instance_valid(held) and is_instance_valid(held.curr_card):
+			return held.curr_card.card_plant_type not in [Global.PlantType.P031Pumpkin, Global.PlantType.P034FlowerPot]
+	return true
 
-func _on_area_2d_mouse_entered() -> void:
-	_is_mouse_hovered = true
-	if character_init_type != E_CharacterInitType.IsNorm:
-		return
-	## 暂停期间不交互：嘴里有炮弹也不再闪
-	if get_tree().paused:
-		return
-	if is_bullet:
-		body.body_light_and_dark()
-
-
-func _on_area_2d_mouse_exited() -> void:
-	_is_mouse_hovered = false
-	if character_init_type != E_CharacterInitType.IsNorm:
-		return
-	body.body_light_and_dark_end()
-
-
-@warning_ignore("unused_parameter")
-func _on_area_2d_input_event(viewport: Node, event: InputEvent, shape_idx: int) -> void:
-	## 花园模式下不触发瞄准
-	if character_init_type != E_CharacterInitType.IsNorm:
-		return
-	## 暂停期间不触发瞄准：软暂停下格子/手持都还能收鼠标，但加农炮不该响应，
-	## 否则会蹦出一个红色准星却冻在那里（准星自己的 _unhandled_input 是 PAUSABLE，暂停时收不到点击，发不出炮）
-	if get_tree().paused:
-		return
-	## 手套模式下不触发瞄准（避免闪烁）
-	if is_instance_valid(Global.main_game.hand_manager) and Global.main_game.hand_manager.curr_hm_status == 2:
-		return
-	## 手持南瓜头/花盆卡片时，点击玉米加农炮不触发瞄准（避免套种时出现红色准星）
-	if is_instance_valid(Global.main_game.hand_manager) and Global.main_game.hand_manager.curr_hm_status == 1:
-		var hm_char = Global.main_game.hand_manager.hm_character
-		if is_instance_valid(hm_char) and is_instance_valid(hm_char.curr_card):
-			var held_type = hm_char.curr_card.card_plant_type
-			if held_type == Global.PlantType.P031Pumpkin or held_type == Global.PlantType.P034FlowerPot:
-				return
-	## 有子弹时左键点击,准备发射
-	if is_bullet and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+func _on_area_2d_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _can_aim():
 		cob_cannon_target.activate_it()
 
-
-## 暂停状态切换。植物本体是 PAUSABLE，所以 set_pause 会正常发这两个通知。
 func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED:
-			## 收起准星（避免它冻在原地、让人以为还能点）
-			if is_instance_valid(cob_cannon_target):
-				cob_cannon_target.deactivate_it()
-			## 掐掉悬停闪烁：tween 挂在 Body 上，而 Body 是软暂停的常驻 ALWAYS，
-			## 不主动 kill 的话暂停期间会一直亮暗交替
-			if is_instance_valid(body):
-				body.body_light_and_dark_end()
-		NOTIFICATION_UNPAUSED:
-			## 恢复那一刻鼠标其实还留在炮身上时，补一次闪烁（entered 不会重新触发）
-			if _is_mouse_hovered and is_bullet and character_init_type == E_CharacterInitType.IsNorm:
-				if is_instance_valid(body):
-					body.body_light_and_dark()
-#endregion
+	if what == NOTIFICATION_PAUSED and is_instance_valid(cob_cannon_target):
+		cob_cannon_target.deactivate_it()
