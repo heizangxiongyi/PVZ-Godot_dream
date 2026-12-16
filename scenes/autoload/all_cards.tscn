@@ -6693,7 +6693,7 @@ sun_cost = 400
 texture = ExtResource("3_m4n4y")
 
 [node name="Cost" parent="PlantCards/Card58/CardBg" index="0"]
-text = "400"
+text = "100"
 
 [node name="CoconutCannon" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic" index="0"]
 position = Vector2(0.545455, 14.8)
