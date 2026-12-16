@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/bullet/bullet_014_cattail_bullet.tscn" id="1_spike"]
+[ext_resource type="Script" path="res://scripts/bullet/bullet_000_linear_base.gd" id="2_linear"]
+
+[node name="LawnCattailSpike" instance=ExtResource("1_spike")]
+script = ExtResource("2_linear")
+default_is_activate_lane = false
+
+[node name="BulletShadow" parent="." index="0"]
+visible = false

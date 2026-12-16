@@ -4,7 +4,7 @@ const MENU_SCENE := "res://scenes/main/03MiniGameChooesLevel.tscn"
 const GRASS_A := preload("res://scenes/plant_walk/day_grass_light.png")
 const GRASS_B := preload("res://scenes/plant_walk/day_grass_dark.png")
 const PEA_PROJECTILE := preload("res://scenes/bullet/bullet_001_pea.tscn")
-const CATTAIL_PROJECTILE := preload("res://assets/image/projectile/ProjectileCactus.png")
+const CATTAIL_PROJECTILE := preload("res://scenes/plant_walk/lawn_cattail_spike.tscn")
 const MELON_PROJECTILE := preload("res://scenes/bullet/bullet_012_melon.tscn")
 const PROJECTILE_SPEED := 300.0
 const ATTACK_SPEED_MULTIPLIER := 2.0
@@ -430,19 +430,16 @@ func _launch_pea() -> void:
 
 func _launch_projectile(attack: AttackComponentBulletBase) -> void:
 	var side := signf(cattail.body.transform.determinant())
-	var projectile := Sprite2D.new()
-	projectile.texture = CATTAIL_PROJECTILE
-	projectile.z_index = PROJECTILE_Z_INDEX
-	projectile.position = to_local(attack.markers_2d_bullet[0].global_position)
-	var aim := projectile.position.direction_to(cattail_shot_target)
-	var direction := Vector2(side, 0) if aim.is_zero_approx() else aim
-	projectile.rotation = direction.angle()
+	var projectile := CATTAIL_PROJECTILE.instantiate() as BulletLinear000Base
+	var origin := to_local(attack.markers_2d_bullet[0].global_position)
+	var aim := origin.direction_to(cattail_shot_target)
+	projectile.init_bullet({
+		Bullet000Base.E_InitParasAttr.Position: origin,
+		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0) if aim.is_zero_approx() else aim,
+	})
+	projectile.speed = PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
+	projectile.max_distance = PROJECTILE_RANGE
 	add_child(projectile)
-	var speed := PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
-	var travel := projectile.create_tween()
-	travel.tween_property(projectile, "position", direction * PROJECTILE_RANGE,
-		PROJECTILE_RANGE / speed).as_relative()
-	travel.tween_callback(projectile.queue_free)
 	attack.play_throw_sfx()
 
 
