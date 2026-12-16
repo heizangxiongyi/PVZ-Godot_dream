@@ -1,7 +1,7 @@
 extends BulletLinear000Base
 
 @export var outer_damage := 600
-@export var show_damage_bounds := true
+@export var show_damage_bounds := false
 
 func attack_once(enemy: Character000Base):
 	if is_queued_for_deletion():
