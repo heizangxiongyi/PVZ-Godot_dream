@@ -67,6 +67,7 @@ const MAP_ROWS := [
 @onready var cattail: Plant044Cattail = $WaterBasin/Cattail
 @onready var melon_pult: Plant040MelonPult = $MelonPot/MelonPult
 @onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot]
+@onready var pots_front_first: Array[Node2D] = pots.duplicate()
 @onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
@@ -119,6 +120,7 @@ func _ready() -> void:
 				_plant_grass(cell)
 	for pot in pots:
 		pot.position = _cell_foot_position(pot_cells[pot], pot)
+	_update_plant_order()
 	_spawn_bucket_target()
 	camera.position = _camera_cell_offset(player)
 	grid_guides.draw.connect(_draw_grid_guides)
@@ -305,25 +307,53 @@ func _draw_selection_badge_label(text: String, fill: Color) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, BADGE_LABEL_SIZE, fill)
 
 
+func _plant_row(actor: Node2D) -> int:
+	# Use the cell center during a step, ignoring the pot and basin artwork offsets.
+	var center_y := actor.position.y - _cell_foot_position(Vector2i.ZERO, actor).y + TILE_SIZE.y * 0.5
+	return floori(center_y / TILE_SIZE.y)
+
+
+func _plant_in_front(a: Node2D, b: Node2D) -> bool:
+	var row_a := _plant_row(a)
+	var row_b := _plant_row(b)
+	if row_a != row_b:
+		return row_a > row_b
+	if a == selected_actor or b == selected_actor:
+		return a == selected_actor and a != b
+	if a.position.x != b.position.x:
+		return a.position.x < b.position.x
+	return pots.find(a) > pots.find(b)
+
+
+func _update_plant_order() -> void:
+	# Only reorder the four sibling nodes. The pots array defines permanent player IDs.
+	pots_front_first.sort_custom(_plant_in_front)
+	var front_index := 0
+	for actor in pots:
+		front_index = maxi(front_index, actor.get_index())
+	for actor in pots_front_first:
+		if actor.get_index() != front_index:
+			move_child(actor, front_index)
+		front_index -= 1
+
+
 func _select_plant_at(viewport_point: Vector2) -> void:
-	var target: Node2D
-	# Hit-test from front to back, including the melon's overhanging basket.
-	var melon_pot_point := melon_pot.get_global_transform_with_canvas().affine_inverse() * viewport_point
-	var basin_point := water_basin.get_global_transform_with_canvas().affine_inverse() * viewport_point
-	var hits_cattail := cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(basin_point)
-	var torch_point := torch_pot.get_global_transform_with_canvas().affine_inverse() * viewport_point
-	if TORCH_SELECTION_BOUNDS.has_point(torch_point):
-		target = torch_pot
-	elif BASIN_SELECTION_BOUNDS.has_point(melon_pot_point) or _hits_melon_plant(viewport_point):
-		target = melon_pot
-	elif BASIN_SELECTION_BOUNDS.has_point(basin_point) or hits_cattail:
-		target = water_basin
-	elif PEA_SELECTION_BOUNDS.has_point(player.get_global_transform_with_canvas().affine_inverse() * viewport_point):
-		target = player
-	if target == null:
-		_try_manual_attack(viewport_point)
-		return
-	_set_selected_actor(target)
+	for actor in pots_front_first:
+		if _hits_actor(actor, viewport_point):
+			_set_selected_actor(actor)
+			return
+	_try_manual_attack(viewport_point)
+
+
+func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
+	var point := actor.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if actor == torch_pot:
+		return TORCH_SELECTION_BOUNDS.has_point(point)
+	if actor == melon_pot:
+		return BASIN_SELECTION_BOUNDS.has_point(point) or _hits_melon_plant(viewport_point)
+	if actor == water_basin:
+		return BASIN_SELECTION_BOUNDS.has_point(point) or (cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(point))
+	return PEA_SELECTION_BOUNDS.has_point(point)
 
 
 func _hits_melon_plant(viewport_point: Vector2) -> bool:
@@ -338,6 +368,7 @@ func _hits_melon_plant(viewport_point: Vector2) -> bool:
 func _set_selected_actor(target: Node2D) -> void:
 	if selected_actor != target:
 		selected_actor = target
+		_update_plant_order()
 		badge_bob_elapsed = 0.0
 		_update_selection_breathing()
 		selection_badge.queue_redraw()
@@ -364,9 +395,7 @@ func _try_manual_attack(viewport_point: Vector2) -> void:
 
 func _melon_target(viewport_point: Vector2) -> Vector2:
 	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
-	# During a step, use the row containing the selection center.
-	var center_y := selection_frame.position.y + TILE_SIZE.y * 0.5
-	var row := floori((center_y - terrain.position.y) / TILE_SIZE.y)
+	var row := _plant_row(melon_pot)
 	return Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
 
 
@@ -695,6 +724,7 @@ func _step_to(actor: Node2D, cell: Vector2i, direction: Vector2i) -> Tween:
 
 func _move_actor(new_position: Vector2, actor: Node2D) -> void:
 	actor.position = new_position
+	_update_plant_order()
 	if actor == selected_actor:
 		_update_selection_frame()
 
