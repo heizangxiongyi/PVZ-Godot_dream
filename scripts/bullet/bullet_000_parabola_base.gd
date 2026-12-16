@@ -37,6 +37,8 @@ var _umbrella_peak_time: float
 var _umbrella_vertex: Vector2
 var _pult_source_x := INF
 var _relay_umbrella: Plant038UmbrellaLeaf
+var _ground_relay_targets: Callable
+var _relay_time_scale := 1.0
 var _flying_to_umbrella := false
 @onready var _projectile_shape: CollisionShape2D = $Area2DAttack/CollisionShape2D
 var _relay_aim: Vector2
@@ -74,17 +76,15 @@ var start_control_point_on_bounce:Vector2
 
 func _ready() -> void:
 	super()
-	_start_normal_throw()
-
-	## 是否有斜坡
 	if targets_ground:
 		global_pos_y_shadow = enemy_last_global_pos.y
+		_flying_to_umbrella = is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella)
 	else:
+		_start_normal_throw()
 		is_have_slope = is_instance_valid(Global.main_game.main_game_slope)
 		global_pos_y_shadow = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
-
+		_prepare_umbrella_relay()
 	update_shadow_global_pos()
-	_prepare_umbrella_relay()
 
 
 ## 抛物线初始化子弹属性
@@ -128,13 +128,21 @@ func _set_normal_arc(destination: Vector2) -> void:
 func _can_relay_in_lane(umbrella: Plant038UmbrellaLeaf) -> bool:
 	return umbrella.is_inside_tree() \
 		and not umbrella.is_death and not umbrella.is_queued_for_deletion() \
-		and umbrella.lane == lane and is_instance_valid(umbrella.plant_cell) \
-		and umbrella.plant_cell.row_col.x == lane
+		and umbrella.lane == lane \
+		and (targets_ground or (is_instance_valid(umbrella.plant_cell) and umbrella.plant_cell.row_col.x == lane))
 
 
-func _prepare_umbrella_relay() -> void:
-	if not is_finite(_pult_source_x) or bullet_camp != Global.CharacterType.Plant or targets_ground:
-		return
+## 独立场景没有主关卡的格子和僵尸管理器。接球时再读取当前的活目标。
+func configure_ground_throw(umbrella: Plant038UmbrellaLeaf, source_x: float, targets: Callable, time_scale: float) -> void:
+	targets_ground = true
+	_relay_umbrella = umbrella
+	_pult_source_x = source_x
+	_ground_relay_targets = targets
+	# 整体加速时间，避免加倍初速让反弹高度变成四倍。
+	_relay_time_scale = time_scale
+
+
+func _find_level_umbrella() -> void:
 	# 出手前目标可能已死亡或被释放，已起手的一发仍按记录的落点选伞。
 	if is_instance_valid(target_enemy) and target_enemy.lane != lane:
 		return
@@ -156,7 +164,14 @@ func _prepare_umbrella_relay() -> void:
 		if x > minf(_pult_source_x, target_x) and x < maxf(_pult_source_x, target_x) and distance < nearest_distance:
 			_relay_umbrella = umbrella
 			nearest_distance = distance
-	if is_instance_valid(_relay_umbrella):
+
+
+func _prepare_umbrella_relay() -> void:
+	if not is_finite(_pult_source_x) or bullet_camp != Global.CharacterType.Plant:
+		return
+	_find_level_umbrella()
+	if is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella):
+		var live_target := is_instance_valid(target_enemy) and not target_enemy.is_death
 		_flying_to_umbrella = true
 		var contact := _relay_umbrella.projectile_head_position()
 		_last_umbrella_head = contact
@@ -196,6 +211,12 @@ func _can_hit_before_umbrella() -> bool:
 	return self is Bullet012Melon or self is Bullet015WinterMelon or self is Bullet017FireMelon
 
 
+func _umbrella_contact(head: Vector2) -> Vector2:
+	var bottom := _projectile_shape.shape.get_rect().end.y
+	var offset := _projectile_shape.to_global(Vector2(0, bottom)).y - global_position.y
+	return head + Vector2.DOWN * (UMBRELLA_CONTACT_OFFSET_Y - offset)
+
+
 func _fly_to_umbrella(delta: float) -> void:
 	var has_umbrella := is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella)
 	if has_umbrella:
@@ -206,10 +227,7 @@ func _fly_to_umbrella(delta: float) -> void:
 	else:
 		# 换行后解除锁定，即使伞回到原行也不再接这一发。
 		_relay_umbrella = null
-	var contact := _last_umbrella_head
-	var bottom := _projectile_shape.shape.get_rect().end.y
-	contact.y -= _projectile_shape.to_global(Vector2(0, bottom)).y - global_position.y
-	contact.y += UMBRELLA_CONTACT_OFFSET_Y
+	var contact := _umbrella_contact(_last_umbrella_head)
 	current_time += delta
 	var t := minf(eased_time(minf(current_time / all_time, 1.0)), 1.0)
 	_relay_aim.x = contact.x
@@ -247,7 +265,7 @@ func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void
 	var elapsed: float = current_time - _fall_start_time
 	var progress := clampf(inverse_lerp(_fall_start_pos.y, _relay_aim.y, trajectory_y), 0.0, 1.0)
 	var x := _fall_start_pos.x + _relay_velocity_x * elapsed * (1.0 - 0.25 * elapsed / (all_time - _fall_start_time))
-	var ground_y: float = Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	var ground_y := Global.main_game.zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
 	if is_have_slope:
 		ground_y += Global.main_game.main_game_slope.get_all_slope_y(x)
 	global_position = Vector2(x, trajectory_y + (ground_y - _relay_aim.y) * progress * progress)
@@ -265,7 +283,8 @@ func _retarget_on_umbrella_bounce() -> void:
 	var nearest := INF
 	var fallback: Zombie000Base
 	var fallback_distance := INF
-	for zombie in Global.main_game.zombie_manager.all_zombies_2d[lane]:
+	var candidates: Array = _ground_relay_targets.call() if targets_ground else Global.main_game.zombie_manager.all_zombies_2d[lane]
+	for zombie in candidates:
 		if not is_instance_valid(zombie) or zombie.is_death or zombie.is_queued_for_deletion():
 			continue
 		if zombie.lane != lane or zombie.is_hypno or not (zombie.curr_be_attack_status & can_attack_zombie_status):
@@ -404,12 +423,12 @@ func reset_aim_tracking() -> void:
 func _physics_process(delta: float) -> void:
 	if _umbrella_arc_active:
 		if not is_queued_for_deletion():
-			_fly_umbrella_parabola(delta)
+			_fly_umbrella_parabola(delta * _relay_time_scale)
 		return
 	if _flying_to_umbrella:
 		if is_queued_for_deletion():
 			return
-		_fly_to_umbrella(delta)
+		_fly_to_umbrella(delta * _relay_time_scale)
 		return
 	## 若敌人存在且敌人还未死亡,更新其位置
 	if is_instance_valid(target_enemy) and not target_enemy.is_death:
@@ -433,11 +452,6 @@ func _physics_process(delta: float) -> void:
 	var eased_t := eased_time(t)
 	## 如果到达最终落点时未命中敌人,攻击空气销毁子弹
 	if eased_t >= 1:
-		if targets_ground:
-			global_position = enemy_last_global_pos
-			update_shadow_global_pos()
-			attack_once(null)
-			return
 		attack_once(null)
 	## 是否更新弹开曲线
 	if not is_bounce_update:

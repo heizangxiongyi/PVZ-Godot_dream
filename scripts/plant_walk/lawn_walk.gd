@@ -24,10 +24,13 @@ const MAX_ZOOM_FACTOR := 3.0
 const MIN_GRID_SPACING_PX := 12.0
 const GRID_LOD_FACTOR := 5
 const BUCKET_ZOMBIE := preload("res://scenes/character/zombie/zombie_005_bucket.tscn")
+const FOOTBALL_ZOMBIE := preload("res://scenes/character/zombie/zombie_008_football.tscn")
+const CONE_ZOMBIE := preload("res://scenes/character/zombie/zombie_003_cone.tscn")
 const START_CELL := Vector2i(1, 1)
 const CATTAIL_START_CELL := Vector2i(2, 1)
 const MELON_START_CELL := Vector2i(4, 1)
 const TORCH_START_CELL := Vector2i(5, 1)
+const UMBRELLA_START_CELL := Vector2i(7, 1)
 const SELECTION_BADGE_RISE := 36.0
 const BADGE_BOB_DISTANCE := 10.0
 const BADGE_BOB_PERIOD := 0.95
@@ -42,10 +45,10 @@ const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
 const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
 const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
 const TORCH_SELECTION_BOUNDS := Rect2(-34, -98, 68, 112)
-# P1 (pea), P2 (cattail), P3 (melon), P4 (torch).
-const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23)]
-const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51)]
-const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86)]
+# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65)]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86)]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86)]
 const MAP_ROWS := [
 	".........",
 	".#####...",
@@ -61,17 +64,19 @@ const MAP_ROWS := [
 @onready var player: Node2D = $FlowerPot
 @onready var water_basin: Node2D = $WaterBasin
 @onready var melon_pot: Node2D = $MelonPot
+@onready var umbrella_pot: Node2D = $UmbrellaPot
+@onready var umbrella_leaf: Plant038UmbrellaLeaf = $UmbrellaPot/UmbrellaLeaf
 @onready var torch_pot: Node2D = $TorchPot
 @onready var torch_wood: Plant023TorchWood = $TorchPot/TorchWood
 @onready var pea_shooter: Plant001PeaShooterSingle = $FlowerPot/PeaShooter
 @onready var cattail: Plant044Cattail = $WaterBasin/Cattail
 @onready var melon_pult: Plant040MelonPult = $MelonPot/MelonPult
-@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot]
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot]
 @onready var pots_front_first: Array[Node2D] = pots.duplicate()
-@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
-	torch_pot: TORCH_START_CELL,
+	torch_pot: TORCH_START_CELL, umbrella_pot: UMBRELLA_START_CELL,
 }
 @onready var selection_frame: Node2D = $SelectionFrame
 @onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
@@ -96,8 +101,8 @@ var is_camera_dragging := false
 var selected_actor: Node2D
 var cattail_shot_target := Vector2.ZERO
 var melon_landing_point := Vector2.ZERO
+var melon_enemy: Zombie000Base
 var aim_preview := Node2D.new()
-var melon_arc_height: float
 var badge_bob_elapsed := 0.0
 var selection_breath_amount := 0.0
 
@@ -106,9 +111,6 @@ func _ready() -> void:
 	SoundManager.stop_bgm()
 	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
-	var sample := MELON_PROJECTILE.instantiate() as Bullet012Melon
-	melon_arc_height = sample.parabola_height
-	sample.free()
 	aim_preview.z_index = PROJECTILE_Z_INDEX - 1
 	aim_preview.hide()
 	add_child(aim_preview)
@@ -120,8 +122,12 @@ func _ready() -> void:
 				_plant_grass(cell)
 	for pot in pots:
 		pot.position = _cell_foot_position(pot_cells[pot], pot)
+	umbrella_leaf.lane = _plant_row(umbrella_pot)
 	_update_plant_order()
-	_spawn_bucket_target()
+	_spawn_target(BUCKET_ZOMBIE, 10)
+	_spawn_target(BUCKET_ZOMBIE, 9)
+	_spawn_target(FOOTBALL_ZOMBIE, 11)
+	_spawn_target(CONE_ZOMBIE, 12)
 	camera.position = _camera_cell_offset(player)
 	grid_guides.draw.connect(_draw_grid_guides)
 	selection_frame.draw.connect(_draw_selection_corners.bind(selection_frame, 1.0))
@@ -137,30 +143,79 @@ func _ready() -> void:
 	_refresh_camera_view()
 
 
-func _spawn_bucket_target() -> void:
-	var zombie := BUCKET_ZOMBIE.instantiate() as Zombie001Norm
+func _spawn_target(scene: PackedScene, columns_from_start: int) -> void:
+	var zombie := scene.instantiate() as Zombie000Base
+	var death_state := &"Zombie_football_death" if scene == FOOTBALL_ZOMBIE else &"Death"
 	zombie.lane = START_CELL.y
-	zombie.position = player.position + Vector2.RIGHT * TILE_SIZE.x * 10
+	zombie.position = player.position + Vector2.RIGHT * TILE_SIZE.x * columns_from_start
 	# Keep the idle pose and movement disabled, but allow projectile hits.
 	zombie.character_init_type = Character000Base.E_CharacterInitType.IsShow
 	add_child(zombie)
 	zombie.hurt_box_component.enable_component(ComponentNormBase.E_IsEnableFactor.InitType)
+	if scene == BUCKET_ZOMBIE:
+		var bucket := zombie.get_node("Body/BodyCorrect/Anim_bucket/Anim_bucket") as Sprite2D
+		_attach_armor_hitbox(zombie, bucket, PackedVector2Array([
+			Vector2(10, 32), Vector2(24, 3), Vector2(34, 1), Vector2(54, 5),
+			Vector2(60, 11), Vector2(57, 43), Vector2(46, 50), Vector2(20, 45)
+		]))
+	elif scene == CONE_ZOMBIE:
+		var cone := zombie.get_node("Body/BodyCorrect/Anim_cone/Anim_cone") as Sprite2D
+		var shape := _attach_armor_hitbox(zombie, cone, _cone_outline(cone.texture))
+		cone.texture_changed.connect(func():
+			shape.set_deferred("polygon", _cone_outline(cone.texture))
+		)
 	var hp := zombie.hp_component as HpComponentZombie
 	hp.is_can_look_hp = true  # Allow battle damage numbers while keeping the idle HP bar hidden.
 	var stages := zombie.hp_stage_change_component
 	hp.signal_hp_loss.connect(stages.judge_body_change)
 	hp.signal_hp_armor1_loss.connect(stages.judge_body_change_armor.bind(true))
 	hp.signal_hp_armor2_loss.connect(stages.judge_body_change_armor.bind(false))
-	hp.signal_zombie_hp_loss.connect(_flash_bucket.bind(zombie))
+	hp.signal_zombie_hp_loss.connect(_flash_target.bind(zombie))
 	hp.signal_hp_component_death.connect(func():
 		zombie.character_death()
 		# The idle state has no transition to Death.
 		zombie.is_idle = false
-		zombie.anim_component.animation_tree.get("parameters/StateMachine/playback").start("Death")
+		zombie.anim_component.animation_tree.get("parameters/StateMachine/playback").start(death_state)
 	)
 
 
-func _flash_bucket(damage: int, zombie: Zombie001Norm) -> void:
+# 在路障贴图的局部坐标里描边，受损后跟随弯折的锥尖。
+func _cone_outline(texture: Texture2D) -> PackedVector2Array:
+	if texture == preload("res://assets/reanim/Zombie_cone2.png"):
+		return PackedVector2Array([
+			Vector2(2, 40), Vector2(13, 34), Vector2(24, 17), Vector2(33, 10),
+			Vector2(54, 7), Vector2(57, 13), Vector2(44, 27), Vector2(44, 39),
+			Vector2(52, 45), Vector2(32, 55)
+		])
+	if texture == preload("res://assets/reanim/Zombie_cone3.png"):
+		return PackedVector2Array([
+			Vector2(2, 40), Vector2(13, 34), Vector2(23, 18), Vector2(32, 18),
+			Vector2(33, 9), Vector2(55, 14), Vector2(58, 20), Vector2(44, 19),
+			Vector2(42, 35), Vector2(51, 46), Vector2(32, 55)
+		])
+	return PackedVector2Array([
+		Vector2(2, 40), Vector2(13, 34), Vector2(36, 2), Vector2(45, 3),
+		Vector2(44, 39), Vector2(52, 45), Vector2(32, 55)
+	])
+
+
+func _attach_armor_hitbox(zombie: Zombie000Base, armor: Sprite2D, outline: PackedVector2Array) -> CollisionPolygon2D:
+	# 与身体共用受击区，避免同一发对头部防具和身体分别结算。
+	var shape := CollisionPolygon2D.new()
+	shape.polygon = outline
+	zombie.hurt_box_component.hurt_box_real.add_child(shape)
+	var follow := RemoteTransform2D.new()
+	armor.add_child(follow)
+	follow.remote_path = follow.get_path_to(shape)
+	shape.global_transform = armor.global_transform
+	shape.disabled = not armor.is_visible_in_tree()
+	armor.visibility_changed.connect(func():
+		shape.set_deferred("disabled", not armor.is_visible_in_tree())
+	)
+	return shape
+
+
+func _flash_target(damage: int, zombie: Zombie000Base) -> void:
 	if damage <= 0:
 		return
 	zombie.body.modulate = Color(1.8, 1.8, 1.8)
@@ -326,7 +381,7 @@ func _plant_in_front(a: Node2D, b: Node2D) -> bool:
 
 
 func _update_plant_order() -> void:
-	# Only reorder the four sibling nodes. The pots array defines permanent player IDs.
+	# Only reorder the sibling nodes. The pots array defines permanent player IDs.
 	pots_front_first.sort_custom(_plant_in_front)
 	var front_index := 0
 	for actor in pots:
@@ -349,15 +404,15 @@ func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
 	var point := actor.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	if actor == torch_pot:
 		return TORCH_SELECTION_BOUNDS.has_point(point)
-	if actor == melon_pot:
-		return BASIN_SELECTION_BOUNDS.has_point(point) or _hits_melon_plant(viewport_point)
+	if actor == melon_pot or actor == umbrella_pot:
+		return BASIN_SELECTION_BOUNDS.has_point(point) or _hits_plant_sprite(plants[pots.find(actor)], viewport_point)
 	if actor == water_basin:
 		return BASIN_SELECTION_BOUNDS.has_point(point) or (cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(point))
 	return PEA_SELECTION_BOUNDS.has_point(point)
 
 
-func _hits_melon_plant(viewport_point: Vector2) -> bool:
-	for part in melon_pult.get_node("Body/BodyCorrect").get_children():
+func _hits_plant_sprite(plant: Plant000Base, viewport_point: Vector2) -> bool:
+	for part in plant.get_node("Body/BodyCorrect").get_children():
 		if part is Sprite2D and part.is_visible_in_tree():
 			var point: Vector2 = part.get_global_transform_with_canvas().affine_inverse() * viewport_point
 			if part.get_rect().has_point(point) and part.is_pixel_opaque(point):
@@ -378,7 +433,7 @@ func _set_selected_actor(target: Node2D) -> void:
 
 
 func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
-	if selected_actor == null or selected_actor == torch_pot:
+	if selected_actor == null or selected_actor == torch_pot or selected_actor == umbrella_pot:
 		return
 	var plant := plants[pots.find(selected_actor)]
 	var attack := plant.get_node("AttackComponent") as AttackComponentBulletBase
@@ -389,29 +444,32 @@ func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
 	if selected_actor == water_basin:
 		cattail_shot_target = get_global_transform_with_canvas().affine_inverse() * viewport_point
 	elif selected_actor == melon_pot:
-		melon_landing_point = _melon_target(viewport_point, free_aim)
+		var row := _plant_row(melon_pot)
+		melon_enemy = null if free_aim else _nearest_melon_enemy(row)
+		melon_landing_point = _melon_target(viewport_point)
+		if is_instance_valid(melon_enemy):
+			melon_landing_point.x = to_local(melon_enemy.hurt_box_component.global_position).x
 	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-func _melon_target(viewport_point: Vector2, free_aim: bool) -> Vector2:
+func _melon_target(viewport_point: Vector2) -> Vector2:
 	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
-	var row := _plant_row(melon_pot)
-	var row_y := terrain.position.y + (row + 0.5) * TILE_SIZE.y
-	if free_aim:
-		return Vector2(click.x, row_y)
+	return Vector2(click.x, terrain.position.y + (_plant_row(melon_pot) + 0.5) * TILE_SIZE.y)
+
+
+func _nearest_melon_enemy(row: int) -> Zombie000Base:
 	var facing := signf(melon_pult.body.transform.determinant())
 	var nearest := INF
-	var target_x := click.x
+	var target: Zombie000Base
 	# 普通点击只锁定本行前方最近的活僵尸。
-	for child in get_children():
-		var zombie := child as Zombie000Base
-		if not zombie or zombie.lane != row or zombie.is_death or zombie.is_queued_for_deletion():
+	for zombie in _lawn_zombies():
+		if zombie.lane != row or zombie.is_death or zombie.is_hypno or zombie.is_queued_for_deletion():
 			continue
 		var distance := (zombie.position.x - melon_pot.position.x) * facing
 		if distance > 0.0 and distance < nearest:
 			nearest = distance
-			target_x = to_local(zombie.hurt_box_component.global_position).x
-	return Vector2(target_x, row_y)
+			target = zombie
+	return target
 
 
 func _update_aim_preview() -> void:
@@ -460,20 +518,22 @@ func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> v
 
 func _draw_melon_preview(unit: float) -> void:
 	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
-	var target := to_global(_melon_target(get_viewport().get_mouse_position(), true))
-	var control := Bullet000ParabolaBase.throw_control_point(origin, target, melon_arc_height)
-	# Bake the cubic in world space so dots stay evenly spaced through the apex.
-	var curve := Curve2D.new()
-	curve.add_point(origin, Vector2.ZERO, control - origin)
-	curve.add_point(target, Bullet000ParabolaBase.NORMAL_END_OFFSET)
-	var length := curve.get_baked_length()
-	var spacing := maxf(16.0 * unit, length / 160.0)
-	# Add one dot at release and one a step back along the launch tangent.
-	var distance := -spacing
-	while distance < length - 13.0 * unit:
-		var point := to_local(origin + origin.direction_to(control) * distance) if distance < 0.0 else to_local(curve.sample_baked(distance))
-		_draw_aim_dot(point, unit)
-		distance += spacing
+	var target := to_global(_melon_target(get_viewport().get_mouse_position()))
+	var arc := Bullet012Melon.LawnArc.new(origin, target)
+	# 按屏幕间距绘制实际弹道，避免瞄准点在顶端堆叠。
+	var spacing := maxf(16.0 * unit, origin.distance_to(target) / 160.0)
+	var previous := origin
+	var gap := 0.0
+	for i in range(1, 65):
+		var point := arc.sample(arc.duration * i / 64.0)
+		var length := previous.distance_to(point)
+		while gap < length:
+			var dot := previous.lerp(point, gap / length)
+			if dot.distance_to(target) > 13.0 * unit:
+				_draw_aim_dot(to_local(dot), unit)
+			gap += spacing
+		gap -= length
+		previous = point
 	_draw_aim_ring(to_local(target), unit)
 
 
@@ -498,16 +558,36 @@ func _set_bullet_layer(node: Node) -> void:
 func _launch_melon() -> void:
 	var attack := melon_pult.attack_component
 	var melon := MELON_PROJECTILE.instantiate() as Bullet012Melon
-	melon.targets_ground = true
 	melon.max_distance = INF
-	melon.speed *= ATTACK_SPEED_MULTIPLIER
 	melon.init_bullet({
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
 		Bullet000Base.E_InitParasAttr.BulletLane: floori((melon_landing_point.y - terrain.position.y) / TILE_SIZE.y),
 		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
 	})
+	# 只给普通模式锁定的活目标接力，手动落点和空投不经过伞。
+	var relay := umbrella_leaf if _can_relay_melon(melon.lane) else null
+	melon.configure_ground_throw(relay, melon_pot.global_position.x, _lawn_zombies, ATTACK_SPEED_MULTIPLIER)
 	add_child(melon)
 	attack.play_throw_sfx()
+
+
+func _can_relay_melon(row: int) -> bool:
+	if not is_instance_valid(melon_enemy) or melon_enemy.is_death or melon_enemy.is_queued_for_deletion():
+		return false
+	if melon_enemy.lane != row or umbrella_leaf.lane != row or _plant_row(melon_pot) != row:
+		return false
+	var source_x := melon_pot.global_position.x
+	var target_x := melon_enemy.global_position.x
+	var umbrella_x := umbrella_leaf.global_position.x
+	return umbrella_x > minf(source_x, target_x) and umbrella_x < maxf(source_x, target_x)
+
+
+func _lawn_zombies() -> Array[Zombie000Base]:
+	var zombies: Array[Zombie000Base] = []
+	for child in get_children():
+		if child is Zombie000Base:
+			zombies.append(child)
+	return zombies
 
 
 func _launch_pea() -> void:
@@ -703,7 +783,7 @@ func _update_selected_facing() -> void:
 
 
 func _face_selection_towards(viewport_point: Vector2) -> void:
-	if selected_actor == torch_pot:
+	if selected_actor == torch_pot or selected_actor == umbrella_pot:
 		return
 	var local_point := selection_frame.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var side := signf(local_point.x - TILE_SIZE.x * 0.5)
@@ -742,6 +822,8 @@ func _step_to(actor: Node2D, cell: Vector2i, direction: Vector2i) -> Tween:
 
 func _move_actor(new_position: Vector2, actor: Node2D) -> void:
 	actor.position = new_position
+	if actor == umbrella_pot:
+		umbrella_leaf.lane = _plant_row(actor)
 	_update_plant_order()
 	if actor == selected_actor:
 		_update_selection_frame()

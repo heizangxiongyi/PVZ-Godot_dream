@@ -1,6 +1,7 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/plant_walk/lawn_walk.gd" id="1_walk"]
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_038_umbrella_leaf.tscn" id="14_umbrella"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_023_torch_wood.tscn" id="13_torch"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_001_pea_shooter_single.tscn" id="3_pea"]
 [ext_resource type="Theme" path="res://data/PVZ_theme.tres" id="4_theme"]
@@ -88,6 +89,12 @@ character_init_type = 1
 [node name="TorchPot" parent="." instance=ExtResource("5_pot")]
 
 [node name="TorchWood" parent="TorchPot" instance=ExtResource("13_torch")]
+position = Vector2(0, -29)
+character_init_type = 1
+
+[node name="UmbrellaPot" parent="." instance=ExtResource("5_pot")]
+
+[node name="UmbrellaLeaf" parent="UmbrellaPot" instance=ExtResource("14_umbrella")]
 position = Vector2(0, -29)
 character_init_type = 1
 
