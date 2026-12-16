@@ -6,15 +6,21 @@ var rate := 1.0
 var firing := false
 # 从炮弹离膛开始计时。
 const REST_SECONDS := 20.0
+const WAKE_START := 149.0
+const WAKE_END := 192.0
 var rest_left := 0.0
 
 func _ready():
 	animation_origin_speed = 1.0
 
+func can_fire() -> bool:
+	return rate > 0.0 and is_processing() and (not firing or art.f >= WAKE_START)
+
 func fire():
-	if firing or rate <= 0.0 or not is_processing():
+	if not can_fire():
 		return
 	firing = true
+	rest_left = 0.0
 	art.f = 42.0
 
 func _process(delta):
@@ -29,14 +35,14 @@ func _process(delta):
 		elif prev >= 56:
 			rest_left = maxf(0.0, rest_left - delta)
 		if art.f >= 56:
-			# 保持低头休息，最后 43 帧抬头，充能结束即可再次点击。
+			# 最后 43 帧抬头，点击可直接打断抬头动作。
 			if rest_left <= 0.0:
 				firing = false
 				art.f = 0.0
-			elif rest_left <= 43.0 / 24.0:
-				art.f = 192.0 - rest_left * 24.0
+			elif rest_left <= (WAKE_END - WAKE_START) / 24.0:
+				art.f = WAKE_END - rest_left * 24.0
 			else:
-				art.f = minf(art.f, 148.0)
+				art.f = minf(art.f, WAKE_START - 1.0)
 	if not firing:
 		# 待机时避免进入蓄力段，呼吸和眨眼由 motion_frame 驱动。
 		art.f = fmod(art.f, 42.0)

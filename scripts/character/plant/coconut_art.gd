@@ -51,18 +51,26 @@ func _draw():
 	var opening := 1.0 if f < 56 else smoothstep(149,165,f)
 	if opening > 0:
 		var fuse := barrel * Transform2D(0.17+sin(phase+0.45)*0.07+kick*0.28,Vector2.ONE*opening,0,Vector2(9,-63))
-		if f <= 42 or f >= 56:
+		var burning := f >= 42 and f < 56
+		var index := int(f) - 42 if burning else 0
+		var tip := Vector2(FUSE[index]) - Vector2(45,60.5)
+		if index == 0:
 			part(fuse,"fuse",-20,-29)
 		else:
+			# 沿引线的两道弯裁切原图，燃烧时保持待机配色。
+			var tex := PARTS.get_frame_texture(&"fuse", 0)
+			var origin := Vector2(-20,-29) - tex.get_size() / 2
+			var region := Rect2(Vector2.ZERO, tex.get_size())
+			if index >= 4 and index <= 9:
+				region.position.x = tip.x - origin.x
+			else:
+				region.position.y = tip.y - origin.y
+			region.size -= region.position
 			draw_set_transform_matrix(fuse)
-			for i in range(int(f)-42,FUSE.size()-1):
-				var a: Vector2 = FUSE[i]-Vector2(45,60.5)
-				var b: Vector2 = FUSE[i+1]-Vector2(45,60.5)
-				draw_line(a,b,Color("422a1b"),5,true)
-				draw_line(a,b,Color("ba8853"),2,true)
-		var tip: Vector2 = FUSE[int(f)-42 if f >= 42 and f < 56 else 0]-Vector2(45,60.5)
-		part(fuse,"spark",tip.x,tip.y,int(motion_frame*0.8),1+0.16*charge)
-		part(fuse,"shine",tip.x,tip.y,0,0.8+0.12*sin(motion_frame),fmod(motion_frame*0.07, TAU))
+			draw_texture_rect_region(tex, Rect2(origin + region.position, region.size), region)
+		part(fuse,"spark",tip.x,tip.y,int(motion_frame*0.8))
+		if not burning:
+			part(fuse,"shine",tip.x,tip.y,0,0.8+0.12*sin(motion_frame),fmod(motion_frame*0.07, TAU))
 	draw_set_transform_matrix(barrel)
 	draw_texture_rect_region(PARTS.get_frame_texture(&"body", 0), BODY_RECT, BODY_REGION)
 	var eye := idle_eye_frame()

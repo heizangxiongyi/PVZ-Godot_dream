@@ -18,7 +18,7 @@ func _can_fire() -> bool:
 	var hand: HandManager = Global.main_game.hand_manager
 	if is_instance_valid(hand) and hand.curr_hm_status != HandManager.E_HandManagerStatus.Null:
 		return false
-	return not $AnimComponent.firing and $AnimComponent.rate > 0.0 and $AnimComponent.is_processing()
+	return $AnimComponent.can_fire()
 
 func _launch():
 	if is_death or not is_instance_valid(Global.main_game):
