@@ -370,6 +370,16 @@ func _melon_target(viewport_point: Vector2) -> Vector2:
 	return Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
 
 
+func _update_melon_preview() -> void:
+	melon_preview.visible = (
+		selected_actor == melon_pot
+		and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		and get_viewport_rect().has_point(get_viewport().get_mouse_position())
+	)
+	if melon_preview.visible:
+		melon_preview.queue_redraw()
+
+
 func _draw_melon_preview() -> void:
 	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
 	var target := to_global(_melon_target(get_viewport().get_mouse_position()))
@@ -382,9 +392,10 @@ func _draw_melon_preview() -> void:
 	var length := curve.get_baked_length()
 	var spacing := maxf(16.0 * unit, length / 160.0)
 	var outline := Color(0.06, 0.16, 0.08, 0.65)
-	var distance := spacing
+	# Add one dot at release and one a step back along the launch tangent.
+	var distance := -spacing
 	while distance < length - 13.0 * unit:
-		var point := to_local(curve.sample_baked(distance))
+		var point := to_local(origin + origin.direction_to(control) * distance) if distance < 0.0 else to_local(curve.sample_baked(distance))
 		melon_preview.draw_circle(point, 4.0 * unit, outline, true, -1, true)
 		melon_preview.draw_circle(point, 2.7 * unit, Color.WHITE, true, -1, true)
 		distance += spacing
@@ -538,8 +549,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.button_index:
 		MOUSE_BUTTON_LEFT:
 			_select_plant_at(event.position)
-		MOUSE_BUTTON_RIGHT:
-			_set_selected_actor(null)
 		MOUSE_BUTTON_MIDDLE:
 			is_camera_dragging = true
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
@@ -575,9 +584,7 @@ func _reset_camera() -> void:
 func _refresh_camera_view() -> void:
 	camera.force_update_scroll()
 	_update_grid_guides()
-	melon_preview.visible = selected_actor == melon_pot and get_viewport_rect().has_point(get_viewport().get_mouse_position())
-	if melon_preview.visible:
-		melon_preview.queue_redraw()
+	_update_melon_preview()
 
 
 func _camera_cell_offset(actor: Node2D) -> Vector2:
@@ -587,9 +594,7 @@ func _camera_cell_offset(actor: Node2D) -> Vector2:
 
 func _process(delta: float) -> void:
 	_update_grid_guides()
-	melon_preview.visible = selected_actor == melon_pot and get_viewport_rect().has_point(get_viewport().get_mouse_position())
-	if melon_preview.visible:
-		melon_preview.queue_redraw()
+	_update_melon_preview()
 	if selection_badge.visible:
 		badge_bob_elapsed = fposmod(badge_bob_elapsed + delta, BADGE_BOB_PERIOD)
 		_update_selection_breathing()
