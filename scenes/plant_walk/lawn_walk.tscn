@@ -1,6 +1,8 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/plant_walk/lawn_walk.gd" id="1_walk"]
+[ext_resource type="Script" path="res://scripts/plant_walk/cherry_pot.gd" id="15_cherry_pot"]
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_1000_sprout.tscn" id="16_sprout"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_038_umbrella_leaf.tscn" id="14_umbrella"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_023_torch_wood.tscn" id="13_torch"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_001_pea_shooter_single.tscn" id="3_pea"]
@@ -20,6 +22,31 @@ multichannel_signed_distance_field = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_corner_shadow"]
 shader = ExtResource("12_corner_shadow")
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_regrowth_bg"]
+bg_color = Color(0.035, 0.09, 0.15, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+expand_margin_left = 1.5
+expand_margin_top = 1.5
+expand_margin_right = 1.5
+expand_margin_bottom = 1.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_regrowth_fill"]
+bg_color = Color(0.12, 0.62, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_cherry_health"]
+bg_color = Color(0.34, 0.9, 0.24, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="LawnWalk" type="Node2D"]
 script = ExtResource("1_walk")
@@ -97,6 +124,40 @@ character_init_type = 1
 [node name="UmbrellaLeaf" parent="UmbrellaPot" instance=ExtResource("14_umbrella")]
 position = Vector2(0, -29)
 character_init_type = 1
+
+[node name="CherryPot" parent="." instance=ExtResource("5_pot")]
+script = ExtResource("15_cherry_pot")
+
+[node name="Sprout" parent="CherryPot" instance=ExtResource("16_sprout")]
+visible = false
+position = Vector2(0, -29)
+character_init_type = 1
+
+[node name="Health" type="ProgressBar" parent="CherryPot"]
+visible = false
+z_index = 12
+offset_left = -29.0
+offset_top = -99.0
+offset_right = 29.0
+offset_bottom = -92.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_regrowth_bg")
+theme_override_styles/fill = SubResource("StyleBox_cherry_health")
+step = 1.0
+show_percentage = false
+
+[node name="Regrowth" type="ProgressBar" parent="CherryPot"]
+visible = false
+z_index = 12
+offset_left = -29.0
+offset_top = -89.0
+offset_right = 29.0
+offset_bottom = -82.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_regrowth_bg")
+theme_override_styles/fill = SubResource("StyleBox_regrowth_fill")
+step = 0.0
+show_percentage = false
 
 [node name="SelectionBadge" type="Node2D" parent="."]
 visible = false

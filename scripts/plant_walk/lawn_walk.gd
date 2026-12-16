@@ -31,6 +31,8 @@ const CATTAIL_START_CELL := Vector2i(2, 1)
 const MELON_START_CELL := Vector2i(4, 1)
 const TORCH_START_CELL := Vector2i(5, 1)
 const UMBRELLA_START_CELL := Vector2i(7, 1)
+const CHERRY_START_CELL := Vector2i(3, 1)
+const CherryPot := preload("res://scripts/plant_walk/cherry_pot.gd")
 const SELECTION_BADGE_RISE := 36.0
 const BADGE_BOB_DISTANCE := 10.0
 const BADGE_BOB_PERIOD := 0.95
@@ -45,10 +47,10 @@ const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
 const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
 const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
 const TORCH_SELECTION_BOUNDS := Rect2(-34, -98, 68, 112)
-# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella).
-const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65)]
-const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86)]
-const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86)]
+# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36)]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73)]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86)]
 const MAP_ROWS := [
 	".........",
 	".#####...",
@@ -65,18 +67,19 @@ const MAP_ROWS := [
 @onready var water_basin: Node2D = $WaterBasin
 @onready var melon_pot: Node2D = $MelonPot
 @onready var umbrella_pot: Node2D = $UmbrellaPot
+@onready var cherry_pot: CherryPot = $CherryPot
 @onready var umbrella_leaf: Plant038UmbrellaLeaf = $UmbrellaPot/UmbrellaLeaf
 @onready var torch_pot: Node2D = $TorchPot
 @onready var torch_wood: Plant023TorchWood = $TorchPot/TorchWood
 @onready var pea_shooter: Plant001PeaShooterSingle = $FlowerPot/PeaShooter
 @onready var cattail: Plant044Cattail = $WaterBasin/Cattail
 @onready var melon_pult: Plant040MelonPult = $MelonPot/MelonPult
-@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot]
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot]
 @onready var pots_front_first: Array[Node2D] = pots.duplicate()
-@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
-	torch_pot: TORCH_START_CELL, umbrella_pot: UMBRELLA_START_CELL,
+	torch_pot: TORCH_START_CELL, umbrella_pot: UMBRELLA_START_CELL, cherry_pot: CHERRY_START_CELL,
 }
 @onready var selection_frame: Node2D = $SelectionFrame
 @onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
@@ -134,6 +137,10 @@ func _ready() -> void:
 	for pot in pots:
 		pot.position = _cell_foot_position(pot_cells[pot], pot)
 	umbrella_leaf.lane = _plant_row(umbrella_pot)
+	cherry_pot.row = _plant_row(cherry_pot)
+	cherry_pot.plant_changed.connect(func(plant: Plant000Base):
+		plants[pots.find(cherry_pot)] = plant
+	)
 	_update_plant_order()
 	_spawn_target(BUCKET_ZOMBIE, 10)
 	_spawn_target(BUCKET_ZOMBIE, 9)
@@ -163,6 +170,10 @@ func _spawn_target(scene: PackedScene, columns_from_start: int) -> void:
 	zombie.character_init_type = Character000Base.E_CharacterInitType.IsShow
 	add_child(zombie)
 	zombie.hurt_box_component.enable_component(ComponentNormBase.E_IsEnableFactor.InitType)
+	# 探路没有种植格，啃咬目标由移动花盆的实际位置决定。
+	zombie.attack_component.detect_component.set_process(false)
+	zombie.hp_component.signal_hp_component_death.connect(
+		zombie.attack_component.disable_component.bind(ComponentNormBase.E_IsEnableFactor.Death))
 	if scene == BUCKET_ZOMBIE:
 		var bucket := zombie.get_node("Body/BodyCorrect/Anim_bucket/Anim_bucket") as Sprite2D
 		_attach_armor_hitbox(zombie, bucket, PackedVector2Array([
@@ -415,7 +426,7 @@ func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
 	var point := actor.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	if actor == torch_pot:
 		return TORCH_SELECTION_BOUNDS.has_point(point)
-	if actor == melon_pot or actor == umbrella_pot:
+	if actor == melon_pot or actor == umbrella_pot or actor == cherry_pot:
 		return BASIN_SELECTION_BOUNDS.has_point(point) or _hits_plant_sprite(plants[pots.find(actor)], viewport_point)
 	if actor == water_basin:
 		return BASIN_SELECTION_BOUNDS.has_point(point) or (cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(point))
@@ -444,7 +455,7 @@ func _set_selected_actor(target: Node2D) -> void:
 
 
 func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
-	if selected_actor == null or selected_actor == torch_pot or selected_actor == umbrella_pot:
+	if selected_actor == null or selected_actor == torch_pot or selected_actor == umbrella_pot or selected_actor == cherry_pot:
 		return
 	var plant := plants[pots.find(selected_actor)]
 	var attack := plant.get_node("AttackComponent") as AttackComponentBulletBase
@@ -498,6 +509,7 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	cherry_pot.update_bites(_lawn_zombies())
 	# 只在物理帧计算溅射覆盖。攻击动画期间保留这一发的指向。
 	_preview_relay_enemy = null
 	if selected_actor != melon_pot or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
@@ -788,6 +800,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
 		return
 	match event.button_index:
+		MOUSE_BUTTON_RIGHT:
+			if selected_actor != cherry_pot:
+				return
+			cherry_pot.detonate()
 		MOUSE_BUTTON_LEFT:
 			if selected_actor == melon_pot and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
 				_try_manual_attack(event.position, true)
@@ -862,7 +878,7 @@ func _update_selected_facing() -> void:
 
 
 func _face_selection_towards(viewport_point: Vector2) -> void:
-	if selected_actor == torch_pot or selected_actor == umbrella_pot:
+	if selected_actor == torch_pot or selected_actor == umbrella_pot or selected_actor == cherry_pot:
 		return
 	var local_point := selection_frame.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var side := signf(local_point.x - TILE_SIZE.x * 0.5)
@@ -903,6 +919,8 @@ func _move_actor(new_position: Vector2, actor: Node2D) -> void:
 	actor.position = new_position
 	if actor == umbrella_pot:
 		umbrella_leaf.lane = _plant_row(actor)
+	elif actor == cherry_pot:
+		cherry_pot.row = _plant_row(actor)
 	_update_plant_order()
 	if actor == selected_actor:
 		_update_selection_frame()
