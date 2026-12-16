@@ -46,7 +46,8 @@ func _draw():
 	var base := Transform2D(0, Vector2(-24*roll,0))
 	var barrel := base * Transform2D(angle, Vector2(1-0.09*kick+0.035*charge,1+0.06*kick-0.05*charge),0,
 		Vector2(-8*kick-4*charge,-2+breath*2.2*(1-rest)-rest*9))
-	var wheel := clampi(int(f)-56,0,23)
+	# 轮子前 10 帧是静止姿势，出膛时直接从叶片上翘的第 10 帧开始。
+	var wheel := mini(int(f) - 56 + 10, 23) if f >= 56 else 0
 	part(base,"wheel",61,-19,wheel,0.91 * WHEEL_SCALE,0,Color(0.69,0.69,0.69))
 	var opening := 1.0 if f < 56 else smoothstep(149,165,f)
 	if opening > 0:
