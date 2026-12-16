@@ -23,6 +23,7 @@ const MIN_ZOOM_FACTOR := 0.40
 const MAX_ZOOM_FACTOR := 3.0
 const MIN_GRID_SPACING_PX := 12.0
 const GRID_LOD_FACTOR := 5
+const BUCKET_ZOMBIE := preload("res://scenes/character/zombie/zombie_005_bucket.tscn")
 const START_CELL := Vector2i(1, 1)
 const CATTAIL_START_CELL := Vector2i(2, 1)
 const MELON_START_CELL := Vector2i(4, 1)
@@ -94,6 +95,8 @@ var is_camera_dragging := false
 var selected_actor: Node2D
 var cattail_shot_target := Vector2.ZERO
 var melon_landing_point := Vector2.ZERO
+var melon_preview := Node2D.new()
+var melon_arc_height: float
 var badge_bob_elapsed := 0.0
 var selection_breath_amount := 0.0
 
@@ -102,6 +105,13 @@ func _ready() -> void:
 	SoundManager.stop_bgm()
 	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
+	var sample := MELON_PROJECTILE.instantiate() as Bullet012Melon
+	melon_arc_height = sample.parabola_height
+	sample.free()
+	melon_preview.z_index = PROJECTILE_Z_INDEX - 1
+	melon_preview.hide()
+	add_child(melon_preview)
+	melon_preview.draw.connect(_draw_melon_preview)
 	for y in range(MAP_ROWS.size()):
 		for x in range(MAP_ROWS[y].length()):
 			var cell := Vector2i(x, y)
@@ -109,6 +119,7 @@ func _ready() -> void:
 				_plant_grass(cell)
 	for pot in pots:
 		pot.position = _cell_foot_position(pot_cells[pot], pot)
+	_spawn_bucket_target()
 	camera.position = _camera_cell_offset(player)
 	grid_guides.draw.connect(_draw_grid_guides)
 	selection_frame.draw.connect(_draw_selection_corners.bind(selection_frame, 1.0))
@@ -122,6 +133,36 @@ func _ready() -> void:
 	lower_selection_shadow.draw.connect(_draw_selection_corner_shadow.bind(lower_selection_shadow, true))
 	selection_badge.draw.connect(_draw_selection_badge)
 	_refresh_camera_view()
+
+
+func _spawn_bucket_target() -> void:
+	var zombie := BUCKET_ZOMBIE.instantiate() as Zombie001Norm
+	zombie.lane = START_CELL.y
+	zombie.position = player.position + Vector2.RIGHT * TILE_SIZE.x * 10
+	# Keep the idle pose and movement disabled, but allow projectile hits.
+	zombie.character_init_type = Character000Base.E_CharacterInitType.IsShow
+	add_child(zombie)
+	zombie.hurt_box_component.enable_component(ComponentNormBase.E_IsEnableFactor.InitType)
+	var hp := zombie.hp_component as HpComponentZombie
+	hp.is_can_look_hp = true  # Allow battle damage numbers while keeping the idle HP bar hidden.
+	var stages := zombie.hp_stage_change_component
+	hp.signal_hp_loss.connect(stages.judge_body_change)
+	hp.signal_hp_armor1_loss.connect(stages.judge_body_change_armor.bind(true))
+	hp.signal_hp_armor2_loss.connect(stages.judge_body_change_armor.bind(false))
+	hp.signal_zombie_hp_loss.connect(_flash_bucket.bind(zombie))
+	hp.signal_hp_component_death.connect(func():
+		zombie.character_death()
+		# The idle state has no transition to Death.
+		zombie.is_idle = false
+		zombie.anim_component.animation_tree.get("parameters/StateMachine/playback").start("Death")
+	)
+
+
+func _flash_bucket(damage: int, zombie: Zombie001Norm) -> void:
+	if damage <= 0:
+		return
+	zombie.body.modulate = Color(1.8, 1.8, 1.8)
+	zombie.create_tween().tween_property(zombie.body, "modulate", Color.WHITE, 0.12)
 
 
 func _prepare_manual_attacks() -> void:
@@ -317,12 +358,40 @@ func _try_manual_attack(viewport_point: Vector2) -> void:
 	if selected_actor == water_basin:
 		cattail_shot_target = get_global_transform_with_canvas().affine_inverse() * viewport_point
 	elif selected_actor == melon_pot:
-		var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
-		# Use the row under the selection frame's center, including during a step.
-		var center_y := selection_frame.position.y + TILE_SIZE.y * 0.5
-		var row := floori((center_y - terrain.position.y) / TILE_SIZE.y)
-		melon_landing_point = Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
+		melon_landing_point = _melon_target(viewport_point)
 	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func _melon_target(viewport_point: Vector2) -> Vector2:
+	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
+	# During a step, use the row containing the selection center.
+	var center_y := selection_frame.position.y + TILE_SIZE.y * 0.5
+	var row := floori((center_y - terrain.position.y) / TILE_SIZE.y)
+	return Vector2(click.x, terrain.position.y + (row + 0.5) * TILE_SIZE.y)
+
+
+func _draw_melon_preview() -> void:
+	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
+	var target := to_global(_melon_target(get_viewport().get_mouse_position()))
+	var control := Bullet000ParabolaBase.throw_control_point(origin, target, melon_arc_height)
+	# Bake the cubic in world space so dots stay evenly spaced through the apex.
+	var curve := Curve2D.new()
+	curve.add_point(origin, Vector2.ZERO, control - origin)
+	curve.add_point(target, Bullet000ParabolaBase.NORMAL_END_OFFSET)
+	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
+	var length := curve.get_baked_length()
+	var spacing := maxf(16.0 * unit, length / 160.0)
+	var outline := Color(0.06, 0.16, 0.08, 0.65)
+	var distance := spacing
+	while distance < length - 13.0 * unit:
+		var point := to_local(curve.sample_baked(distance))
+		melon_preview.draw_circle(point, 4.0 * unit, outline, true, -1, true)
+		melon_preview.draw_circle(point, 2.7 * unit, Color.WHITE, true, -1, true)
+		distance += spacing
+	var landing := to_local(target)
+	melon_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, outline, 5 * unit, true)
+	melon_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, Color.WHITE, 2 * unit, true)
+	melon_preview.draw_circle(landing, 3 * unit, Color.WHITE, true, -1, true)
 
 
 func _set_bullet_layer(node: Node) -> void:
@@ -338,6 +407,7 @@ func _launch_melon() -> void:
 	melon.speed *= ATTACK_SPEED_MULTIPLIER
 	melon.init_bullet({
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
+		Bullet000Base.E_InitParasAttr.BulletLane: floori((melon_landing_point.y - terrain.position.y) / TILE_SIZE.y),
 		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
 	})
 	add_child(melon)
@@ -349,6 +419,7 @@ func _launch_pea() -> void:
 	var pea := PEA_PROJECTILE.instantiate() as BulletLinear000Base
 	var side := signf(pea_shooter.body.transform.determinant())
 	pea.init_bullet({
+		Bullet000Base.E_InitParasAttr.BulletLane: floori((player.position.y - terrain.position.y) / TILE_SIZE.y),
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
 		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0),
 	})
@@ -507,6 +578,9 @@ func _reset_camera() -> void:
 func _refresh_camera_view() -> void:
 	camera.force_update_scroll()
 	_update_grid_guides()
+	melon_preview.visible = selected_actor == melon_pot and get_viewport_rect().has_point(get_viewport().get_mouse_position())
+	if melon_preview.visible:
+		melon_preview.queue_redraw()
 
 
 func _camera_cell_offset(actor: Node2D) -> Vector2:
@@ -516,6 +590,9 @@ func _camera_cell_offset(actor: Node2D) -> Vector2:
 
 func _process(delta: float) -> void:
 	_update_grid_guides()
+	melon_preview.visible = selected_actor == melon_pot and get_viewport_rect().has_point(get_viewport().get_mouse_position())
+	if melon_preview.visible:
+		melon_preview.queue_redraw()
 	if selection_badge.visible:
 		badge_bob_elapsed = fposmod(badge_bob_elapsed + delta, BADGE_BOB_PERIOD)
 		_update_selection_breathing()

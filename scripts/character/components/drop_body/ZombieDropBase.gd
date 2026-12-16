@@ -73,6 +73,10 @@ func acitvate_it(control_x:float = 0):
 		is_swimming = true
 
 
+	# Standalone scenes have no lane manager. Preserve the drop's world transform.
+	if not is_instance_valid(Global.main_game):
+		reparent(zombie.get_parent())
+		return
 	var zombie_lane := Global.main_game.zombie_manager.all_zombie_rows[zombie.lane]
 	reparent(zombie_lane)
 

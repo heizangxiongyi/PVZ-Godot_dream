@@ -116,13 +116,12 @@ func _start_normal_throw() -> void:
 	_set_normal_arc(enemy_last_global_pos)
 
 
+static func throw_control_point(origin: Vector2, destination: Vector2, height: float) -> Vector2:
+	return Vector2((origin.x + destination.x) * 0.5, minf(origin.y, destination.y) + height)
+
+
 func _set_normal_arc(destination: Vector2) -> void:
-	# 计算贝塞尔曲线的控制点，确保曲线的最高点位于中间
-	start_control_point = Vector2(
-		(global_position.x + destination.x) / 2,
-		# 确保最高点在路径的中间，调节 y 坐标来控制弯曲程度
-		min(global_position.y, destination.y) + parabola_height
-	)
+	start_control_point = throw_control_point(global_position, destination, parabola_height)
 	all_time = (start_control_point.distance_to(global_position) + start_control_point.distance_to(destination)) / speed
 
 
@@ -371,7 +370,7 @@ func _fly_umbrella_parabola(delta: float) -> void:
 
 
 func _on_area_2d_attack_area_entered(area: Area2D) -> void:
-	if is_queued_for_deletion():
+	if targets_ground or is_queued_for_deletion():
 		return
 	# 接触伞前（包括失去伞后下落时）按普通投掷判定直击。
 	if _flying_to_umbrella and not _can_hit_before_umbrella():

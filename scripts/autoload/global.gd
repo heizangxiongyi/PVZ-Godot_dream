@@ -471,7 +471,7 @@ func spawn_damage_number(world_pos: Vector2, value: int, element: int = E_Damage
 	var effect_layer := _damage_number_layer()
 	if effect_layer == null:
 		return
-	var screen_pos := _damage_number_screen_pos(world_pos)
+	var screen_pos := _damage_number_screen_pos(world_pos, effect_layer)
 	## 同一个受击点短时间内连出多个数字（例如电豌豆 30 + 电火引爆 100），往下错开避免重叠
 	var base_pos := screen_pos
 	screen_pos.y += float(_damage_number_stack_level(base_pos)) * DAMAGE_NUMBER_STACK_GAP
@@ -482,9 +482,11 @@ func spawn_damage_number(world_pos: Vector2, value: int, element: int = E_Damage
 
 ## 飘字挂载层（CanvasLayerEffect 不跟随视口）；拿不到返回 null
 func _damage_number_layer() -> Node:
-	if not is_instance_valid(main_game):
+	# 独立小游戏也可以在场景根节点下提供同名特效层。
+	var scene: Node = main_game if is_instance_valid(main_game) else get_tree().current_scene
+	if not is_instance_valid(scene):
 		return null
-	var effect_layer := main_game.get_node_or_null(^"CanvasLayerEffect")
+	var effect_layer := scene.get_node_or_null(^"CanvasLayerEffect")
 	if effect_layer == null:
 		return null
 	if _damage_number_scene == null:
@@ -495,8 +497,8 @@ func _damage_number_layer() -> Node:
 
 
 ## 世界坐标 → 飘字的屏幕坐标（CanvasLayerEffect 用屏幕坐标绘制）
-func _damage_number_screen_pos(world_pos: Vector2) -> Vector2:
-	return main_game.get_viewport().get_canvas_transform() * (world_pos + Vector2(0.0, DAMAGE_NUMBER_Y_OFFSET))
+func _damage_number_screen_pos(world_pos: Vector2, effect_layer: Node) -> Vector2:
+	return effect_layer.get_viewport().get_canvas_transform() * (world_pos + Vector2(0.0, DAMAGE_NUMBER_Y_OFFSET))
 
 
 ## 实例化并摆好一个飘字节点

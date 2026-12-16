@@ -22,7 +22,10 @@ class_name SpatterComponent
 
 ## 溅射伤害
 func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1, damage_multiplier: int = 1):
-	var areas = area_2d_spatter.get_overlapping_areas()
+	spatter_areas(area_2d_spatter.get_overlapping_areas(), direct_hit_enemy, lane, damage_multiplier)
+
+
+func spatter_areas(areas: Array[Area2D], direct_hit_enemy: Character000Base, lane: int, damage_multiplier: int):
 	var all_splatter_enemy:Array[Character000Base] = []
 	for area in areas:
 		var enemy:Character000Base = area.owner

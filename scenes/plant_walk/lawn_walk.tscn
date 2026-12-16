@@ -95,6 +95,8 @@ character_init_type = 1
 visible = false
 z_index = 10
 
+[node name="CanvasLayerEffect" type="CanvasLayer" parent="."]
+
 [node name="Interface" type="CanvasLayer" parent="."]
 
 [node name="Back" type="Button" parent="Interface"]
