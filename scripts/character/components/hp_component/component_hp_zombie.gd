@@ -98,9 +98,13 @@ func _physics_process(delta: float) -> void:
 var reserved_umbrella_damage := 0
 
 
+func remaining_pult_hp() -> int:
+	# 投掷直击和穿透溅射越过二类手持防具，一类护甲仍须打掉。
+	return curr_hp + curr_hp_armor1 - death_hp
+
+
 func needs_umbrella_hit() -> bool:
-	# 投掷直击会越过二类手持防具，一类护甲仍须打掉。
-	return curr_hp + curr_hp_armor1 - death_hp > reserved_umbrella_damage
+	return remaining_pult_hp() > reserved_umbrella_damage
 
 
 func get_all_hp():

@@ -102,6 +102,12 @@ var selected_actor: Node2D
 var cattail_shot_target := Vector2.ZERO
 var melon_landing_point := Vector2.ZERO
 var melon_enemy: Zombie000Base
+const RELAY_AIM_COLOR := Color("#ffcf51")
+var melon_contact_offset: float
+var _preview_melon: Bullet012Melon
+var _preview_relay_enemy: Zombie000Base
+var _shown_relay_enemy: Zombie000Base
+var _manual_relay := false
 var aim_preview := Node2D.new()
 var badge_bob_elapsed := 0.0
 var selection_breath_amount := 0.0
@@ -111,6 +117,11 @@ func _ready() -> void:
 	SoundManager.stop_bgm()
 	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
+	# 读取一次西瓜配置，预览不生成在场的西瓜，也不占用僵尸血量。
+	_preview_melon = MELON_PROJECTILE.instantiate() as Bullet012Melon
+	_preview_melon.configure_ground_throw(null, 0.0, Callable(), ATTACK_SPEED_MULTIPLIER)
+	var collider := _preview_melon.get_node("Area2DAttack/CollisionShape2D") as CollisionShape2D
+	melon_contact_offset = Bullet000ParabolaBase.UMBRELLA_CONTACT_OFFSET_Y - collider.shape.get_rect().end.y
 	aim_preview.z_index = PROJECTILE_Z_INDEX - 1
 	aim_preview.hide()
 	add_child(aim_preview)
@@ -445,8 +456,19 @@ func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
 		cattail_shot_target = get_global_transform_with_canvas().affine_inverse() * viewport_point
 	elif selected_actor == melon_pot:
 		var row := _plant_row(melon_pot)
-		melon_enemy = null if free_aim else _nearest_melon_enemy(row)
 		melon_landing_point = _melon_target(viewport_point)
+		_manual_relay = false
+		if free_aim:
+			# 取上一帧实际画出的黄线，避免输入事件和物理帧之间再次改变选择。
+			melon_enemy = null
+			if _aims_at_umbrella(melon_landing_point):
+				if _valid_relay_hint(_shown_relay_enemy):
+					melon_enemy = _shown_relay_enemy
+				elif _valid_relay_hint(_preview_relay_enemy):
+					melon_enemy = _preview_relay_enemy
+				_manual_relay = is_instance_valid(melon_enemy)
+		else:
+			melon_enemy = _nearest_melon_enemy(row)
 		if is_instance_valid(melon_enemy):
 			melon_landing_point.x = to_local(melon_enemy.hurt_box_component.global_position).x
 	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
@@ -455,6 +477,42 @@ func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
 func _melon_target(viewport_point: Vector2) -> Vector2:
 	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	return Vector2(click.x, terrain.position.y + (_plant_row(melon_pot) + 0.5) * TILE_SIZE.y)
+
+
+# 右键瞄准投影到本行，瞄准圈落在保护伞所在格时才尝试接力。
+func _aims_at_umbrella(landing: Vector2) -> bool:
+	if umbrella_leaf.lane != _plant_row(melon_pot) or umbrella_leaf.is_death or umbrella_leaf.is_queued_for_deletion():
+		return false
+	return absf(landing.x - umbrella_pot.position.x) <= TILE_SIZE.x * 0.5 \
+		and not is_equal_approx(umbrella_pot.position.x, melon_pot.position.x)
+
+
+func _valid_relay_hint(enemy: Variant) -> bool:
+	return is_instance_valid(enemy) and _preview_melon.can_relay_to(enemy, _plant_row(melon_pot),
+		umbrella_leaf.projectile_head_position().x, melon_pot.global_position.x)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_preview_melon):
+		_preview_melon.free()
+
+
+func _physics_process(_delta: float) -> void:
+	# 只在物理帧计算溅射覆盖。攻击动画期间保留这一发的指向。
+	_preview_relay_enemy = null
+	if selected_actor != melon_pot or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_shown_relay_enemy = null
+		return
+	var landing := _melon_target(get_viewport().get_mouse_position())
+	if not _aims_at_umbrella(landing):
+		_shown_relay_enemy = null
+		return
+	if _manual_relay and melon_pult.attack_component.animation_tree.get(ATTACK_ACTIVE) and _valid_relay_hint(melon_enemy):
+		_preview_relay_enemy = melon_enemy
+		return
+	var contact := umbrella_leaf.projectile_head_position() + Vector2.DOWN * melon_contact_offset
+	_preview_relay_enemy = _preview_melon.choose_umbrella_target(_lawn_zombies(), _plant_row(melon_pot),
+		contact, melon_pot.global_position.x)
 
 
 func _nearest_melon_enemy(row: int) -> Zombie000Base:
@@ -518,36 +576,51 @@ func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> v
 
 func _draw_melon_preview(unit: float) -> void:
 	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
-	var target := to_global(_melon_target(get_viewport().get_mouse_position()))
-	var arc := Bullet012Melon.LawnArc.new(origin, target)
+	var landing := _melon_target(get_viewport().get_mouse_position())
+	_shown_relay_enemy = null
+	if not _aims_at_umbrella(landing) or not _valid_relay_hint(_preview_relay_enemy):
+		_draw_melon_arc(origin, to_global(landing), unit)
+		return
+	_shown_relay_enemy = _preview_relay_enemy
+	var contact := umbrella_leaf.projectile_head_position() + Vector2.DOWN * melon_contact_offset
+	var target := Bullet000ParabolaBase.default_aim_global_pos(_shown_relay_enemy)
+	var launch := Bullet000ParabolaBase.umbrella_launch_speed(contact, target, _preview_melon.parabola_height, _preview_melon.speed)
+	var rise := launch * launch / (2.0 * Bullet000ParabolaBase.UMBRELLA_GRAVITY)
+	_draw_melon_arc(origin, contact, unit)
+	_draw_melon_arc(contact, target, unit, rise, RELAY_AIM_COLOR)
+
+
+func _draw_melon_arc(origin: Vector2, target: Vector2, unit: float,
+		rise := Bullet012Melon.LawnArc.RISE, tint := Color.WHITE) -> void:
+	var arc := Bullet012Melon.LawnArc.new(origin, target, rise)
 	# 按屏幕间距绘制实际弹道，避免瞄准点在顶端堆叠。
 	var spacing := maxf(16.0 * unit, origin.distance_to(target) / 160.0)
 	var previous := origin
-	var gap := 0.0
+	var gap := 0.0 if tint == Color.WHITE else spacing
 	for i in range(1, 65):
 		var point := arc.sample(arc.duration * i / 64.0)
 		var length := previous.distance_to(point)
 		while gap < length:
 			var dot := previous.lerp(point, gap / length)
 			if dot.distance_to(target) > 13.0 * unit:
-				_draw_aim_dot(to_local(dot), unit)
+				_draw_aim_dot(to_local(dot), unit, 1.0, tint)
 			gap += spacing
 		gap -= length
 		previous = point
-	_draw_aim_ring(to_local(target), unit)
+	_draw_aim_ring(to_local(target), unit, tint)
 
 
-func _draw_aim_dot(point: Vector2, unit: float, opacity := 1.0) -> void:
+func _draw_aim_dot(point: Vector2, unit: float, opacity := 1.0, tint := Color.WHITE) -> void:
 	var outline := Color(0.06, 0.16, 0.08, 0.65 * opacity)
 	aim_preview.draw_circle(point, 4.0 * unit, outline, true, -1, true)
-	aim_preview.draw_circle(point, 2.7 * unit, Color(Color.WHITE, opacity), true, -1, true)
+	aim_preview.draw_circle(point, 2.7 * unit, Color(tint, opacity), true, -1, true)
 
 
-func _draw_aim_ring(landing: Vector2, unit: float) -> void:
+func _draw_aim_ring(landing: Vector2, unit: float, tint := Color.WHITE) -> void:
 	var outline := Color(0.06, 0.16, 0.08, 0.65)
 	aim_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, outline, 5 * unit, true)
-	aim_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, Color.WHITE, 2 * unit, true)
-	aim_preview.draw_circle(landing, 3 * unit, Color.WHITE, true, -1, true)
+	aim_preview.draw_arc(landing, 9 * unit, 0, TAU, 32, tint, 2 * unit, true)
+	aim_preview.draw_circle(landing, 3 * unit, tint, true, -1, true)
 
 
 func _set_bullet_layer(node: Node) -> void:
@@ -564,14 +637,20 @@ func _launch_melon() -> void:
 		Bullet000Base.E_InitParasAttr.BulletLane: floori((melon_landing_point.y - terrain.position.y) / TILE_SIZE.y),
 		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
 	})
-	# 只给普通模式锁定的活目标接力，手动落点和空投不经过伞。
+	# 普通锁敌和手动瞄准伞都在出手时复核位置，其他手动落点不经过伞。
 	var relay := umbrella_leaf if _can_relay_melon(melon.lane) else null
-	melon.configure_ground_throw(relay, melon_pot.global_position.x, _lawn_zombies, ATTACK_SPEED_MULTIPLIER)
+	var aimed_target: Zombie000Base
+	if _manual_relay and relay != null and is_instance_valid(melon_enemy):
+		aimed_target = melon_enemy
+	melon.configure_ground_throw(relay, melon_pot.global_position.x, _lawn_zombies, ATTACK_SPEED_MULTIPLIER, aimed_target)
 	add_child(melon)
 	attack.play_throw_sfx()
 
 
 func _can_relay_melon(row: int) -> bool:
+	if _manual_relay:
+		# 即使蓄力时原目标阵亡，也先送到伞上，由伞重新选敌。
+		return umbrella_leaf.lane == row and _plant_row(melon_pot) == row and not umbrella_leaf.is_death
 	if not is_instance_valid(melon_enemy) or melon_enemy.is_death or melon_enemy.is_queued_for_deletion():
 		return false
 	if melon_enemy.lane != row or umbrella_leaf.lane != row or _plant_row(melon_pot) != row:

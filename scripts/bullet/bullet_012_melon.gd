@@ -7,16 +7,19 @@ class LawnArc:
 	const RISE := 218.2
 	const GRAVITY := Bullet000ParabolaBase.UMBRELLA_GRAVITY
 	var origin: Vector2
-	var peak_time := sqrt(2.0 * RISE / GRAVITY)
+	var rise: float
+	var peak_time: float
 	var duration: float
 	var velocity_x: float
 
-	func _init(start: Vector2, target: Vector2) -> void:
+	func _init(start: Vector2, target: Vector2, height := RISE) -> void:
 		origin = start
+		rise = height
+		peak_time = sqrt(2.0 * rise / GRAVITY)
 		aim_at(target)
 
 	func time_at_height(y: float) -> float:
-		return peak_time + sqrt(maxf(0.0, 2.0 * (y - origin.y + RISE) / GRAVITY))
+		return peak_time + sqrt(maxf(0.0, 2.0 * (y - origin.y + rise) / GRAVITY))
 
 	func aim_at(target: Vector2) -> void:
 		duration = time_at_height(target.y)
@@ -24,13 +27,12 @@ class LawnArc:
 
 	func sample(time: float) -> Vector2:
 		var dt := time - peak_time
-		return origin + Vector2(velocity_x * time, 0.5 * GRAVITY * dt * dt - RISE)
+		return origin + Vector2(velocity_x * time, 0.5 * GRAVITY * dt * dt - rise)
 
 
 @onready var spatter_component: SpatterComponent = $SpatterComponent
 
 var _step_start: Vector2
-var _sweep: CapsuleShape2D
 var _lawn_arc: LawnArc
 
 
@@ -81,39 +83,13 @@ func _physics_process(delta: float) -> void:
 			attack_once(target)
 
 
-# 圆形西瓜从上一帧到当前帧扫过一个胶囊，连高速下落时跨过的区域也检测。
 func _first_contact() -> Zombie000Base:
-	var motion := global_position - _step_start
-	if _sweep == null:
-		_sweep = CapsuleShape2D.new()
-		_sweep.radius = (_projectile_shape.shape as CircleShape2D).radius
-	var query := _area_query(area_2d_attack)
-	query.shape = _sweep
-	var axis := motion.angle() - PI * 0.5
-	var low := 0.0
-	var high := 1.0
-	var first: Zombie000Base
-	# 先查整段，仅在命中时二分定位最早的接触点。
-	for i in 7:
-		var fraction := 1.0 if i == 0 else (low + high) * 0.5
-		_sweep.height = 2.0 * _sweep.radius + motion.length() * fraction
-		query.transform = Transform2D(axis, _step_start + motion * (fraction * 0.5))
-		var hit: Zombie000Base
-		for area in _hit_areas(query, 0):
-			var zombie := area.owner as Zombie000Base
-			if zombie.curr_be_attack_status & can_attack_zombie_status:
-				hit = zombie
-				break
-		if hit:
-			first = hit
-			high = fraction
-		elif i == 0:
-			return null
-		else:
-			low = fraction
-	global_position = _step_start + motion * high
+	var hit := _melon_contact(get_world_2d().direct_space_state, _melon_query(), _step_start, global_position, lane)
+	if hit == null:
+		return null
+	global_position = hit.point
 	update_shadow_global_pos()
-	return first
+	return hit.target
 
 
 func attack_once(enemy:Character000Base):

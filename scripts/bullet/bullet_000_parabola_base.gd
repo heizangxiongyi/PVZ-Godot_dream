@@ -24,6 +24,7 @@ var start_control_point: Vector2
 var start_global_pos:Vector2
 ## 子弹移动的总时间(控制点到起点和终点距离和/速度)
 var all_time:float
+const UMBRELLA_DAMAGE_MULTIPLIER := 2
 var umbrella_damage_multiplier := 1
 var _reserved_hp: HpComponentZombie
 var _reserved_damage := 0
@@ -38,6 +39,7 @@ var _umbrella_vertex: Vector2
 var _pult_source_x := INF
 var _relay_umbrella: Plant038UmbrellaLeaf
 var _ground_relay_targets: Callable
+var _aimed_relay_target: Zombie000Base
 var _relay_time_scale := 1.0
 var _flying_to_umbrella := false
 @onready var _projectile_shape: CollisionShape2D = $Area2DAttack/CollisionShape2D
@@ -133,8 +135,10 @@ func _can_relay_in_lane(umbrella: Plant038UmbrellaLeaf) -> bool:
 
 
 ## 独立场景没有主关卡的格子和僵尸管理器。接球时再读取当前的活目标。
-func configure_ground_throw(umbrella: Plant038UmbrellaLeaf, source_x: float, targets: Callable, time_scale: float) -> void:
+func configure_ground_throw(umbrella: Plant038UmbrellaLeaf, source_x: float, targets: Callable,
+		time_scale: float, aimed_target: Zombie000Base = null) -> void:
 	targets_ground = true
+	_aimed_relay_target = aimed_target
 	_relay_umbrella = umbrella
 	_pult_source_x = source_x
 	_ground_relay_targets = targets
@@ -198,13 +202,25 @@ func _prepare_umbrella_relay() -> void:
 
 
 
+static func _relay_control(origin: Vector2, destination: Vector2, height: float) -> Vector2:
+	return Vector2(lerpf(origin.x, destination.x, 0.33), minf(origin.y, destination.y) - height)
+
+
+static func _relay_duration(origin: Vector2, control: Vector2, destination: Vector2, flight_speed: float) -> float:
+	return maxf((control.distance_to(origin) + control.distance_to(destination)) / flight_speed, 0.05)
+
+
+static func umbrella_launch_speed(origin: Vector2, destination: Vector2, height: float, flight_speed: float) -> float:
+	var control := _relay_control(origin, destination, maxf(absf(height) * 1.25, 300.0))
+	var duration := _relay_duration(origin, control, destination, flight_speed)
+	return 3.0 * (origin.y - control.y) / duration * UMBRELLA_LAUNCH_MULTIPLIER
+
+
 func _start_relay_arc(destination: Vector2, height: float) -> void:
 	start_global_pos = global_position
-	start_control_point = Vector2(lerpf(start_global_pos.x, destination.x, 0.33),
-		minf(start_global_pos.y, destination.y) - height)
+	start_control_point = _relay_control(start_global_pos, destination, height)
 	current_time = 0.0
-	all_time = maxf((start_control_point.distance_to(start_global_pos)
-		+ start_control_point.distance_to(destination)) / speed, 0.05)
+	all_time = _relay_duration(start_global_pos, start_control_point, destination, speed)
 
 
 func _can_hit_before_umbrella() -> bool:
@@ -274,27 +290,32 @@ func _fall_without_umbrella(delta: float, trajectory_y: float, t: float) -> void
 		attack_once(null)
 
 
-## 接伞时优先选最近且在途伤害还不足以击杀的目标。
-func _retarget_on_umbrella_bounce() -> void:
-	# 僵王不在普通僵尸行列表中，本行无可攻击僵尸时保留已锁定的僵王。
-	if not (is_instance_valid(target_enemy) and target_enemy is ZB000Base and target_enemy._can_receive_damage()):
-		target_enemy = null
-	var forward := signf(global_position.x - _pult_source_x)
+func can_relay_to(zombie: Zombie000Base, row: int, contact_x: float, source_x: float) -> bool:
+	if not is_instance_valid(zombie) or zombie.is_death or zombie.is_queued_for_deletion():
+		return false
+	if zombie.lane != row or zombie.is_hypno or not (zombie.curr_be_attack_status & can_attack_zombie_status):
+		return false
+	if not is_instance_valid(zombie.hp_component) or zombie.hp_component.is_death:
+		return false
+	if not is_instance_valid(zombie.hurt_box_component) or not zombie.hurt_box_component.is_enabling:
+		return false
+	return (zombie.global_position.x - contact_x) * signf(contact_x - source_x) >= 0.0
+
+
+## 预览与实际反弹共用选敌逻辑。只有实际接球时才登记在途伤害。
+func choose_umbrella_target(candidates: Array, row: int, contact: Vector2, source_x: float) -> Zombie000Base:
+	var forward := signf(contact.x - source_x)
+	var chosen: Zombie000Base
+	var next: Zombie000Base
 	var nearest := INF
+	var next_distance := INF
 	var fallback: Zombie000Base
 	var fallback_distance := INF
-	var candidates: Array = _ground_relay_targets.call() if targets_ground else Global.main_game.zombie_manager.all_zombies_2d[lane]
 	for zombie in candidates:
-		if not is_instance_valid(zombie) or zombie.is_death or zombie.is_queued_for_deletion():
+		if not is_instance_valid(zombie) or not can_relay_to(zombie, row, contact.x, source_x):
 			continue
-		if zombie.lane != lane or zombie.is_hypno or not (zombie.curr_be_attack_status & can_attack_zombie_status):
-			continue
-		if not is_instance_valid(zombie.hp_component) or zombie.hp_component.is_death:
-			continue
-		if not is_instance_valid(zombie.hurt_box_component) or not zombie.hurt_box_component.is_enabling:
-			continue
-		var distance: float = (zombie.global_position.x - global_position.x) * forward
-		if distance < 0.0 or distance >= nearest:
+		var distance: float = (zombie.global_position.x - contact.x) * forward
+		if distance >= next_distance:
 			continue
 		if distance < fallback_distance:
 			fallback = zombie
@@ -302,11 +323,133 @@ func _retarget_on_umbrella_bounce() -> void:
 		var hp := zombie.hp_component as HpComponentZombie
 		if hp != null and not hp.needs_umbrella_hit():
 			continue
-		nearest = distance
-		target_enemy = zombie
-	# 全部已有足量在途伤害时，仍朝最前方活目标投掷，保留补刀和溅射机会。
-	if nearest == INF and fallback != null:
-		target_enemy = fallback
+		if distance < nearest:
+			next = chosen
+			next_distance = nearest
+			chosen = zombie
+			nearest = distance
+		elif distance > nearest:
+			next = zombie
+			next_distance = distance
+	# 全部已有足量在途伤害时，仍朝最前方活目标投掷。
+	if chosen == null:
+		return fallback
+	if next != null and _can_finish_with_splash(contact, chosen, next):
+		return next
+	return chosen
+
+
+func _can_finish_with_splash(contact: Vector2, front: Zombie000Base, rear: Zombie000Base) -> bool:
+	var splash := get_node_or_null("SpatterComponent") as SpatterComponent
+	var hp := front.hp_component as HpComponentZombie
+	if not splash or not hp or not (front.curr_be_attack_status & splash.can_attack_zombie_status):
+		return false
+	# 只算这一发的溅射，不借用尚未落地的直击，也不预支灼烧伤害。
+	var needed := hp.remaining_pult_hp()
+	if needed > splash.range_attack_value.y * UMBRELLA_DAMAGE_MULTIPLIER:
+		return false
+	var space := front.get_world_2d().direct_space_state
+	var impact := _predict_umbrella_impact(space, contact, rear)
+	if not impact.is_finite():
+		return false
+	return splash.predicted_splash_damage(space, impact, rear, front, UMBRELLA_DAMAGE_MULTIPLIER, targets_ground) >= needed
+
+
+# 以当前受击框预测反弹途中第一次接触，不能只按两只僵尸的脚底间距判定。
+func _predict_umbrella_impact(space: PhysicsDirectSpaceState2D, contact: Vector2, rear: Zombie000Base) -> Vector2:
+	var aim := get_aim_global_pos(rear)
+	var launch := umbrella_launch_speed(contact, aim, parabola_height, speed)
+	var peak_time := launch / UMBRELLA_GRAVITY
+	var top := contact.y - launch * peak_time * 0.5
+	var duration := peak_time + sqrt(maxf(0.0, 2.0 * (aim.y - top) / UMBRELLA_GRAVITY))
+	var query := _melon_query()
+	var tick := _relay_time_scale / float(Engine.physics_ticks_per_second)
+	var previous := contact
+	for i in range(1, ceili(duration / tick) + 1):
+		var t := minf(i * tick, duration)
+		var dt := t - peak_time
+		var point := Vector2(lerpf(contact.x, aim.x, t / duration), top + 0.5 * UMBRELLA_GRAVITY * dt * dt)
+		var impact := _melon_contact(space, query, previous, point, rear.lane)
+		if impact != null:
+			return impact.point if impact.target == rear else Vector2.INF
+		previous = point
+	return Vector2.INF
+
+
+class MelonContact:
+	var target: Zombie000Base
+	var point: Vector2
+
+
+var _melon_sweep: CapsuleShape2D
+
+
+func _melon_query() -> PhysicsShapeQueryParameters2D:
+	var area := $Area2DAttack as Area2D
+	var collider := $Area2DAttack/CollisionShape2D as CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collider.shape
+	if targets_ground:
+		if _melon_sweep == null:
+			_melon_sweep = CapsuleShape2D.new()
+			_melon_sweep.radius = (collider.shape as CircleShape2D).radius
+		query.shape = _melon_sweep
+	query.collision_mask = area.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	return query
+
+
+# 草坪探路的实际直击与预判共用帧间扫掠，普通关卡按物理帧检查圆形碰撞。
+func _melon_contact(space: PhysicsDirectSpaceState2D, query: PhysicsShapeQueryParameters2D,
+		start: Vector2, end: Vector2, row: int) -> MelonContact:
+	var motion := end - start
+	var axis := motion.angle() - PI * 0.5
+	var low := 0.0
+	var high := 1.0
+	var first: Zombie000Base
+	for i in range(7 if targets_ground else 1):
+		var fraction := 1.0 if i == 0 else (low + high) * 0.5
+		if targets_ground:
+			_melon_sweep.height = 2.0 * _melon_sweep.radius + motion.length() * fraction
+			query.transform = Transform2D(axis, start + motion * (fraction * 0.5))
+		else:
+			query.transform = Transform2D(0.0, end)
+		var hit: Zombie000Base
+		for result in space.intersect_shape(query):
+			var area := result.collider as Area2D
+			var zombie := area.owner as Zombie000Base
+			if not zombie or zombie.is_death or zombie.is_hypno or zombie.is_queued_for_deletion():
+				continue
+			if area.name == &"DebugArea" or area.is_in_group("debug_blue_rect"):
+				continue
+			if zombie.lane == row and (zombie.curr_be_attack_status & can_attack_zombie_status):
+				hit = zombie
+				break
+		if hit:
+			first = hit
+			high = fraction
+		elif i == 0:
+			return null
+		else:
+			low = fraction
+	var contact := MelonContact.new()
+	contact.target = first
+	contact.point = start + motion * high
+	return contact
+
+
+func _retarget_on_umbrella_bounce() -> void:
+	# 手动接力沿用点击时显示的目标，避免蓄力和飞行期间在途伤害变化导致改投。
+	var chosen: Zombie000Base
+	if is_instance_valid(_aimed_relay_target) and can_relay_to(_aimed_relay_target, lane, global_position.x, _pult_source_x):
+		chosen = _aimed_relay_target
+	else:
+		var candidates: Array = _ground_relay_targets.call() if targets_ground else Global.main_game.zombie_manager.all_zombies_2d[lane]
+		chosen = choose_umbrella_target(candidates, lane, global_position, _pult_source_x)
+	# 僵王不在普通僵尸行列表中，本行无可攻击僵尸时保留已锁定的僵王。
+	if chosen != null or not (is_instance_valid(target_enemy) and target_enemy is ZB000Base and target_enemy._can_receive_damage()):
+		target_enemy = chosen
 	if target_enemy is Zombie000Base:
 		_reserved_hp = target_enemy.hp_component as HpComponentZombie
 		if _reserved_hp != null:
@@ -329,7 +472,7 @@ func _leave_umbrella(boosted: bool) -> void:
 	_relay_umbrella = null
 	_flying_to_umbrella = false
 	if bounced:
-		umbrella_damage_multiplier = 2
+		umbrella_damage_multiplier = UMBRELLA_DAMAGE_MULTIPLIER
 		attack_value *= umbrella_damage_multiplier
 		_retarget_on_umbrella_bounce()
 		_start_umbrella_parabola()
@@ -351,8 +494,9 @@ func _start_umbrella_parabola() -> void:
 	if is_instance_valid(target_enemy):
 		enemy_last_global_pos = get_aim_global_pos(target_enemy)
 	# 仍以原反弹曲线的起始切线为速度基准，飞行时不再采样贝塞尔曲线。
-	_start_relay_arc(enemy_last_global_pos, maxf(absf(parabola_height) * 1.25, 300.0))
-	var launch := 3.0 * (start_global_pos.y - start_control_point.y) / all_time * UMBRELLA_LAUNCH_MULTIPLIER
+	start_global_pos = global_position
+	current_time = 0.0
+	var launch := umbrella_launch_speed(start_global_pos, enemy_last_global_pos, parabola_height, speed)
 	_umbrella_peak_time = launch / UMBRELLA_GRAVITY
 	_umbrella_vertex.y = start_global_pos.y - launch * _umbrella_peak_time * 0.5
 	_update_umbrella_axis(enemy_last_global_pos)
@@ -406,6 +550,10 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 ## `area_entered` 截停了，所以一直没暴露出来。
 ## 需要真正瞄头的子弹（水球）覆写本函数。
 func get_aim_global_pos(enemy: Character000Base) -> Vector2:
+	return default_aim_global_pos(enemy)
+
+
+static func default_aim_global_pos(enemy: Character000Base) -> Vector2:
 	if is_instance_valid(enemy) and is_instance_valid(enemy.hurt_box_component):
 		return enemy.hurt_box_component.global_position + Vector2(0, -20)
 	if is_instance_valid(enemy):

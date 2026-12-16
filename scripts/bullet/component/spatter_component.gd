@@ -25,7 +25,7 @@ func spatter_all_area_zombie(direct_hit_enemy:Character000Base, lane:int=-1, dam
 	spatter_areas(area_2d_spatter.get_overlapping_areas(), direct_hit_enemy, lane, damage_multiplier)
 
 
-func spatter_areas(areas: Array[Area2D], direct_hit_enemy: Character000Base, lane: int, damage_multiplier: int):
+func _splash_targets(areas: Array[Area2D], direct_hit_enemy: Character000Base) -> Array[Character000Base]:
 	var all_splatter_enemy:Array[Character000Base] = []
 	for area in areas:
 		var enemy:Character000Base = area.owner
@@ -44,14 +44,49 @@ func spatter_areas(areas: Array[Area2D], direct_hit_enemy: Character000Base, lan
 		## 同一个僵尸可能有多个 Area2D（身体+手持防具），去重防止溅射两次
 		if not all_splatter_enemy.has(enemy):
 			all_splatter_enemy.append(enemy)
-	if all_splatter_enemy.is_empty():
-		return
-	else:
-		var damage_per_enemy: int = clampi(int(float(sum_attack_value) / all_splatter_enemy.size()), range_attack_value.x, range_attack_value.y)
-		for enemy:Character000Base in all_splatter_enemy:
+	return all_splatter_enemy
 
-			if enemy is ZB000Base or spatter_lane_up_down==-1 or lane==-1 or (lane+spatter_lane_up_down>=enemy.lane and lane-spatter_lane_up_down <=enemy.lane):
-				attack_enemy(enemy, damage_per_enemy * damage_multiplier)
+
+func _damage_share(count: int, multiplier: int) -> int:
+	return clampi(int(float(sum_attack_value) / count), range_attack_value.x, range_attack_value.y) * multiplier
+
+
+func spatter_areas(areas: Array[Area2D], direct_hit_enemy: Character000Base, lane: int, damage_multiplier: int):
+	var targets := _splash_targets(areas, direct_hit_enemy)
+	if targets.is_empty():
+		return
+	var damage := _damage_share(targets.size(), damage_multiplier)
+	for enemy in targets:
+		if enemy is ZB000Base or spatter_lane_up_down == -1 or lane == -1 or absi(enemy.lane - lane) <= spatter_lane_up_down:
+			attack_enemy(enemy, damage)
+
+
+# 只读取预计碰撞点的溅射覆盖和分摊，不触发实际扣血、减速或灼烧。
+func predicted_splash_damage(space: PhysicsDirectSpaceState2D, impact: Vector2, direct: Zombie000Base,
+		front: Zombie000Base, multiplier: int, ground: bool) -> int:
+	var area := $Area2DSpatter as Area2D
+	var collider := $Area2DSpatter/CollisionShape2D as CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collider.shape
+	query.transform = Transform2D(0.0, impact) * transform * area.transform * collider.transform
+	query.collision_mask = area.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var areas: Array[Area2D] = []
+	# 草坪探路在分摊前按行筛选，普通关卡在分摊后筛选。
+	for result in space.intersect_shape(query, 256):
+		var hit := result.collider as Area2D
+		var enemy := hit.owner as Character000Base
+		if not enemy or hit.name == &"DebugArea" or hit.is_in_group("debug_blue_rect"):
+			continue
+		if ground:
+			if not enemy is Zombie000Base or enemy.is_hypno or enemy.is_queued_for_deletion():
+				continue
+			if spatter_lane_up_down >= 0 and absi(enemy.lane - direct.lane) > spatter_lane_up_down:
+				continue
+		areas.append(hit)
+	var targets := _splash_targets(areas, direct)
+	return _damage_share(targets.size(), multiplier) if targets.has(front) else 0
 
 func attack_enemy(enemy:Character000Base, damage_per_enemy:int):
 	enemy.be_attacked_bullet(damage_per_enemy, attack_mode, true, false, damage_element)
