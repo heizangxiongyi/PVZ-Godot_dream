@@ -1,170 +1,402 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bey02oydd0g0y"]
 
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/body_classic.png" id="body0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/ball_classic.png" id="ball0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/fuse0.png" id="fuse0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/brow0.png" id="brow0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/shine0.png" id="shine0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel0.png" id="wheel0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel1.png" id="wheel1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel2.png" id="wheel2"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel3.png" id="wheel3"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel4.png" id="wheel4"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel5.png" id="wheel5"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel6.png" id="wheel6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel7.png" id="wheel7"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel8.png" id="wheel8"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel9.png" id="wheel9"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel10.png" id="wheel10"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel11.png" id="wheel11"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel12.png" id="wheel12"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel13.png" id="wheel13"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel14.png" id="wheel14"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel15.png" id="wheel15"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel16.png" id="wheel16"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel17.png" id="wheel17"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel18.png" id="wheel18"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel19.png" id="wheel19"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel20.png" id="wheel20"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel21.png" id="wheel21"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel22.png" id="wheel22"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wheel23.png" id="wheel23"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye0.png" id="eye0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye1.png" id="eye1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye2.png" id="eye2"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye3.png" id="eye3"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye4.png" id="eye4"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye5.png" id="eye5"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye6.png" id="eye6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye7.png" id="eye7"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye8.png" id="eye8"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye9.png" id="eye9"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye10.png" id="eye10"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye11.png" id="eye11"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye12.png" id="eye12"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye13.png" id="eye13"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/eye14.png" id="eye14"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark0.png" id="spark0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark1.png" id="spark1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark2.png" id="spark2"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark3.png" id="spark3"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark4.png" id="spark4"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark5.png" id="spark5"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark6.png" id="spark6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark7.png" id="spark7"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark8.png" id="spark8"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/spark9.png" id="spark9"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom0.png" id="boom0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom1.png" id="boom1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom2.png" id="boom2"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom3.png" id="boom3"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom4.png" id="boom4"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom5.png" id="boom5"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom6.png" id="boom6"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom7.png" id="boom7"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom8.png" id="boom8"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom9.png" id="boom9"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom10.png" id="boom10"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom11.png" id="boom11"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom12.png" id="boom12"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom13.png" id="boom13"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom14.png" id="boom14"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom15.png" id="boom15"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom16.png" id="boom16"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom17.png" id="boom17"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom18.png" id="boom18"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom19.png" id="boom19"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom20.png" id="boom20"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom21.png" id="boom21"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom22.png" id="boom22"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/boom23.png" id="boom23"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/flash0.png" id="flash0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wave0.png" id="wave0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/wave1.png" id="wave1"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/fog0.png" id="fog0"]
-[ext_resource type="Texture2D" path="res://assets/reanim/椰子加农炮/dust0.png" id="dust0"]
+[ext_resource type="Texture2D" uid="uid://dew1egns0e621" path="res://assets/reanim/椰子加农炮/ball_classic.png" id="ball0"]
+[ext_resource type="Texture2D" uid="uid://b4qhv48ss3q58" path="res://assets/reanim/椰子加农炮/body_classic.png" id="body0"]
+[ext_resource type="Texture2D" uid="uid://cxkceon5u1mox" path="res://assets/reanim/椰子加农炮/boom0.png" id="boom0"]
+[ext_resource type="Texture2D" uid="uid://dp448ff6y26l7" path="res://assets/reanim/椰子加农炮/boom1.png" id="boom1"]
+[ext_resource type="Texture2D" uid="uid://bdlwlrydjhpr1" path="res://assets/reanim/椰子加农炮/boom2.png" id="boom2"]
+[ext_resource type="Texture2D" uid="uid://masfxdwkbrbm" path="res://assets/reanim/椰子加农炮/boom3.png" id="boom3"]
+[ext_resource type="Texture2D" uid="uid://t1s1s862w7ct" path="res://assets/reanim/椰子加农炮/boom4.png" id="boom4"]
+[ext_resource type="Texture2D" uid="uid://bc08odsttdj2y" path="res://assets/reanim/椰子加农炮/boom5.png" id="boom5"]
+[ext_resource type="Texture2D" uid="uid://baif2miai5flm" path="res://assets/reanim/椰子加农炮/boom6.png" id="boom6"]
+[ext_resource type="Texture2D" uid="uid://c62b6fqv8g3fd" path="res://assets/reanim/椰子加农炮/boom7.png" id="boom7"]
+[ext_resource type="Texture2D" uid="uid://bljaas5e3moby" path="res://assets/reanim/椰子加农炮/boom8.png" id="boom8"]
+[ext_resource type="Texture2D" uid="uid://c3a63ph5hrm5h" path="res://assets/reanim/椰子加农炮/boom9.png" id="boom9"]
+[ext_resource type="Texture2D" uid="uid://cpvoe15p4qgow" path="res://assets/reanim/椰子加农炮/boom10.png" id="boom10"]
+[ext_resource type="Texture2D" uid="uid://b4nwgcg8po32f" path="res://assets/reanim/椰子加农炮/boom11.png" id="boom11"]
+[ext_resource type="Texture2D" uid="uid://dhj033tly3rrv" path="res://assets/reanim/椰子加农炮/boom12.png" id="boom12"]
+[ext_resource type="Texture2D" uid="uid://m65dikahjivb" path="res://assets/reanim/椰子加农炮/boom13.png" id="boom13"]
+[ext_resource type="Texture2D" uid="uid://c04jl0b6aygaq" path="res://assets/reanim/椰子加农炮/boom14.png" id="boom14"]
+[ext_resource type="Texture2D" uid="uid://diyy4wf7o7xt8" path="res://assets/reanim/椰子加农炮/boom15.png" id="boom15"]
+[ext_resource type="Texture2D" uid="uid://bp7n80d22rblx" path="res://assets/reanim/椰子加农炮/boom16.png" id="boom16"]
+[ext_resource type="Texture2D" uid="uid://bvxnem1rgq7uc" path="res://assets/reanim/椰子加农炮/boom17.png" id="boom17"]
+[ext_resource type="Texture2D" uid="uid://bn1hm2urx8bws" path="res://assets/reanim/椰子加农炮/boom18.png" id="boom18"]
+[ext_resource type="Texture2D" uid="uid://c3bjj8xq0s3px" path="res://assets/reanim/椰子加农炮/boom19.png" id="boom19"]
+[ext_resource type="Texture2D" uid="uid://vp2spx6wap8e" path="res://assets/reanim/椰子加农炮/boom20.png" id="boom20"]
+[ext_resource type="Texture2D" uid="uid://c1ep3b0er6rj3" path="res://assets/reanim/椰子加农炮/boom21.png" id="boom21"]
+[ext_resource type="Texture2D" uid="uid://dpf2xy1vouf2o" path="res://assets/reanim/椰子加农炮/boom22.png" id="boom22"]
+[ext_resource type="Texture2D" uid="uid://dh3abvjgbaatn" path="res://assets/reanim/椰子加农炮/boom23.png" id="boom23"]
+[ext_resource type="Texture2D" uid="uid://c7be02ienqspy" path="res://assets/reanim/椰子加农炮/brow0.png" id="brow0"]
+[ext_resource type="Texture2D" uid="uid://ciii8mim0l8fp" path="res://assets/reanim/椰子加农炮/dust0.png" id="dust0"]
+[ext_resource type="Texture2D" uid="uid://dli0gickhelvm" path="res://assets/reanim/椰子加农炮/eye0.png" id="eye0"]
+[ext_resource type="Texture2D" uid="uid://c0quktgphv6v2" path="res://assets/reanim/椰子加农炮/eye1.png" id="eye1"]
+[ext_resource type="Texture2D" uid="uid://cp1fr3324m05a" path="res://assets/reanim/椰子加农炮/eye2.png" id="eye2"]
+[ext_resource type="Texture2D" uid="uid://c07kdq06qxqn3" path="res://assets/reanim/椰子加农炮/eye3.png" id="eye3"]
+[ext_resource type="Texture2D" uid="uid://57hvp58laqcd" path="res://assets/reanim/椰子加农炮/eye4.png" id="eye4"]
+[ext_resource type="Texture2D" uid="uid://dtxhc6obpjg6" path="res://assets/reanim/椰子加农炮/eye5.png" id="eye5"]
+[ext_resource type="Texture2D" uid="uid://cr2f7fydg20o1" path="res://assets/reanim/椰子加农炮/eye6.png" id="eye6"]
+[ext_resource type="Texture2D" uid="uid://b1u6dj422vngm" path="res://assets/reanim/椰子加农炮/eye7.png" id="eye7"]
+[ext_resource type="Texture2D" uid="uid://mpgbho2qlm3e" path="res://assets/reanim/椰子加农炮/eye8.png" id="eye8"]
+[ext_resource type="Texture2D" uid="uid://cr7a5aqlotd2r" path="res://assets/reanim/椰子加农炮/eye9.png" id="eye9"]
+[ext_resource type="Texture2D" uid="uid://c8bbw16mrt0ye" path="res://assets/reanim/椰子加农炮/eye10.png" id="eye10"]
+[ext_resource type="Texture2D" uid="uid://jfk32bjwhdi1" path="res://assets/reanim/椰子加农炮/eye11.png" id="eye11"]
+[ext_resource type="Texture2D" uid="uid://bmtnp7f17mt2t" path="res://assets/reanim/椰子加农炮/eye12.png" id="eye12"]
+[ext_resource type="Texture2D" uid="uid://btw6j3g3p00nc" path="res://assets/reanim/椰子加农炮/eye13.png" id="eye13"]
+[ext_resource type="Texture2D" uid="uid://tn1hf323jdqw" path="res://assets/reanim/椰子加农炮/eye14.png" id="eye14"]
+[ext_resource type="Texture2D" uid="uid://ch44a8fyup84" path="res://assets/reanim/椰子加农炮/flash0.png" id="flash0"]
+[ext_resource type="Texture2D" uid="uid://diaxnwfhu8v4l" path="res://assets/reanim/椰子加农炮/fog0.png" id="fog0"]
+[ext_resource type="Texture2D" uid="uid://dvlchiefk7oc3" path="res://assets/reanim/椰子加农炮/fuse0.png" id="fuse0"]
+[ext_resource type="Texture2D" uid="uid://cw78qg8hbll03" path="res://assets/reanim/椰子加农炮/shine0.png" id="shine0"]
+[ext_resource type="Texture2D" uid="uid://cyfj1eq6mm4ab" path="res://assets/reanim/椰子加农炮/spark0.png" id="spark0"]
+[ext_resource type="Texture2D" uid="uid://dd56dw368grkk" path="res://assets/reanim/椰子加农炮/spark1.png" id="spark1"]
+[ext_resource type="Texture2D" uid="uid://lkveojpiyxuk" path="res://assets/reanim/椰子加农炮/spark2.png" id="spark2"]
+[ext_resource type="Texture2D" uid="uid://5xpykux58igr" path="res://assets/reanim/椰子加农炮/spark3.png" id="spark3"]
+[ext_resource type="Texture2D" uid="uid://b3ncee3mlarli" path="res://assets/reanim/椰子加农炮/spark4.png" id="spark4"]
+[ext_resource type="Texture2D" uid="uid://dap73mk1yws77" path="res://assets/reanim/椰子加农炮/spark5.png" id="spark5"]
+[ext_resource type="Texture2D" uid="uid://dmxxrobg4fjbq" path="res://assets/reanim/椰子加农炮/spark6.png" id="spark6"]
+[ext_resource type="Texture2D" uid="uid://dk34x8a83feun" path="res://assets/reanim/椰子加农炮/spark7.png" id="spark7"]
+[ext_resource type="Texture2D" uid="uid://dmxalaadg6nw7" path="res://assets/reanim/椰子加农炮/spark8.png" id="spark8"]
+[ext_resource type="Texture2D" uid="uid://dxepcq2o0hmbm" path="res://assets/reanim/椰子加农炮/spark9.png" id="spark9"]
+[ext_resource type="Texture2D" uid="uid://sa63qyeefnsk" path="res://assets/reanim/椰子加农炮/wave0.png" id="wave0"]
+[ext_resource type="Texture2D" uid="uid://36s7d7pribil" path="res://assets/reanim/椰子加农炮/wave1.png" id="wave1"]
+[ext_resource type="Texture2D" uid="uid://c5x8gugdbfjen" path="res://assets/reanim/椰子加农炮/wheel0.png" id="wheel0"]
+[ext_resource type="Texture2D" uid="uid://bgju7127ljin6" path="res://assets/reanim/椰子加农炮/wheel1.png" id="wheel1"]
+[ext_resource type="Texture2D" uid="uid://bnlfpcimefnkp" path="res://assets/reanim/椰子加农炮/wheel2.png" id="wheel2"]
+[ext_resource type="Texture2D" uid="uid://cotqikupe875x" path="res://assets/reanim/椰子加农炮/wheel3.png" id="wheel3"]
+[ext_resource type="Texture2D" uid="uid://cgv72860004ug" path="res://assets/reanim/椰子加农炮/wheel4.png" id="wheel4"]
+[ext_resource type="Texture2D" uid="uid://ih2faa82ytbr" path="res://assets/reanim/椰子加农炮/wheel5.png" id="wheel5"]
+[ext_resource type="Texture2D" uid="uid://b7uaxwexsri2r" path="res://assets/reanim/椰子加农炮/wheel6.png" id="wheel6"]
+[ext_resource type="Texture2D" uid="uid://wbt5q0dm24y4" path="res://assets/reanim/椰子加农炮/wheel7.png" id="wheel7"]
+[ext_resource type="Texture2D" uid="uid://dcjyd7bqu16rt" path="res://assets/reanim/椰子加农炮/wheel8.png" id="wheel8"]
+[ext_resource type="Texture2D" uid="uid://du34b4qp0pkbn" path="res://assets/reanim/椰子加农炮/wheel9.png" id="wheel9"]
+[ext_resource type="Texture2D" uid="uid://wynebtvrs31d" path="res://assets/reanim/椰子加农炮/wheel10.png" id="wheel10"]
+[ext_resource type="Texture2D" uid="uid://dvaurcpwxbb6o" path="res://assets/reanim/椰子加农炮/wheel11.png" id="wheel11"]
+[ext_resource type="Texture2D" uid="uid://dp8k7lvnnmcrd" path="res://assets/reanim/椰子加农炮/wheel12.png" id="wheel12"]
+[ext_resource type="Texture2D" uid="uid://c1xuaoorml2yk" path="res://assets/reanim/椰子加农炮/wheel13.png" id="wheel13"]
+[ext_resource type="Texture2D" uid="uid://y60ma56rn7q2" path="res://assets/reanim/椰子加农炮/wheel14.png" id="wheel14"]
+[ext_resource type="Texture2D" uid="uid://mf5dy3nqjiki" path="res://assets/reanim/椰子加农炮/wheel15.png" id="wheel15"]
+[ext_resource type="Texture2D" uid="uid://b5k4vd6xt5e1b" path="res://assets/reanim/椰子加农炮/wheel16.png" id="wheel16"]
+[ext_resource type="Texture2D" uid="uid://c3n8kvwjtdbkm" path="res://assets/reanim/椰子加农炮/wheel17.png" id="wheel17"]
+[ext_resource type="Texture2D" uid="uid://c241ldyoae2i6" path="res://assets/reanim/椰子加农炮/wheel18.png" id="wheel18"]
+[ext_resource type="Texture2D" uid="uid://c8ceb2oii6vc4" path="res://assets/reanim/椰子加农炮/wheel19.png" id="wheel19"]
+[ext_resource type="Texture2D" uid="uid://cxo65qjp1ju6k" path="res://assets/reanim/椰子加农炮/wheel20.png" id="wheel20"]
+[ext_resource type="Texture2D" uid="uid://l0e1eoubijj2" path="res://assets/reanim/椰子加农炮/wheel21.png" id="wheel21"]
+[ext_resource type="Texture2D" uid="uid://dbob5a34a4m23" path="res://assets/reanim/椰子加农炮/wheel22.png" id="wheel22"]
+[ext_resource type="Texture2D" uid="uid://c2yb7kvfx32tp" path="res://assets/reanim/椰子加农炮/wheel23.png" id="wheel23"]
 
 [resource]
-animations = [{"frames": [{"duration": 1.0, "texture": ExtResource("body0")}], "loop": false, "name": &"body", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("ball0")}], "loop": false, "name": &"ball", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("fuse0")}], "loop": false, "name": &"fuse", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("brow0")}], "loop": false, "name": &"brow", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("shine0")}], "loop": false, "name": &"shine", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("wheel0")},
-{"duration": 1.0, "texture": ExtResource("wheel1")},
-{"duration": 1.0, "texture": ExtResource("wheel2")},
-{"duration": 1.0, "texture": ExtResource("wheel3")},
-{"duration": 1.0, "texture": ExtResource("wheel4")},
-{"duration": 1.0, "texture": ExtResource("wheel5")},
-{"duration": 1.0, "texture": ExtResource("wheel6")},
-{"duration": 1.0, "texture": ExtResource("wheel7")},
-{"duration": 1.0, "texture": ExtResource("wheel8")},
-{"duration": 1.0, "texture": ExtResource("wheel9")},
-{"duration": 1.0, "texture": ExtResource("wheel10")},
-{"duration": 1.0, "texture": ExtResource("wheel11")},
-{"duration": 1.0, "texture": ExtResource("wheel12")},
-{"duration": 1.0, "texture": ExtResource("wheel13")},
-{"duration": 1.0, "texture": ExtResource("wheel14")},
-{"duration": 1.0, "texture": ExtResource("wheel15")},
-{"duration": 1.0, "texture": ExtResource("wheel16")},
-{"duration": 1.0, "texture": ExtResource("wheel17")},
-{"duration": 1.0, "texture": ExtResource("wheel18")},
-{"duration": 1.0, "texture": ExtResource("wheel19")},
-{"duration": 1.0, "texture": ExtResource("wheel20")},
-{"duration": 1.0, "texture": ExtResource("wheel21")},
-{"duration": 1.0, "texture": ExtResource("wheel22")},
-{"duration": 1.0, "texture": ExtResource("wheel23")}], "loop": false, "name": &"wheel", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("eye0")},
-{"duration": 1.0, "texture": ExtResource("eye1")},
-{"duration": 1.0, "texture": ExtResource("eye2")},
-{"duration": 1.0, "texture": ExtResource("eye3")},
-{"duration": 1.0, "texture": ExtResource("eye4")},
-{"duration": 1.0, "texture": ExtResource("eye5")},
-{"duration": 1.0, "texture": ExtResource("eye6")},
-{"duration": 1.0, "texture": ExtResource("eye7")},
-{"duration": 1.0, "texture": ExtResource("eye8")},
-{"duration": 1.0, "texture": ExtResource("eye9")},
-{"duration": 1.0, "texture": ExtResource("eye10")},
-{"duration": 1.0, "texture": ExtResource("eye11")},
-{"duration": 1.0, "texture": ExtResource("eye12")},
-{"duration": 1.0, "texture": ExtResource("eye13")},
-{"duration": 1.0, "texture": ExtResource("eye14")}], "loop": false, "name": &"eye", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("spark0")},
-{"duration": 1.0, "texture": ExtResource("spark1")},
-{"duration": 1.0, "texture": ExtResource("spark2")},
-{"duration": 1.0, "texture": ExtResource("spark3")},
-{"duration": 1.0, "texture": ExtResource("spark4")},
-{"duration": 1.0, "texture": ExtResource("spark5")},
-{"duration": 1.0, "texture": ExtResource("spark6")},
-{"duration": 1.0, "texture": ExtResource("spark7")},
-{"duration": 1.0, "texture": ExtResource("spark8")},
-{"duration": 1.0, "texture": ExtResource("spark9")}], "loop": false, "name": &"spark", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("boom0")},
-{"duration": 1.0, "texture": ExtResource("boom1")},
-{"duration": 1.0, "texture": ExtResource("boom2")},
-{"duration": 1.0, "texture": ExtResource("boom3")},
-{"duration": 1.0, "texture": ExtResource("boom4")},
-{"duration": 1.0, "texture": ExtResource("boom5")},
-{"duration": 1.0, "texture": ExtResource("boom6")},
-{"duration": 1.0, "texture": ExtResource("boom7")},
-{"duration": 1.0, "texture": ExtResource("boom8")},
-{"duration": 1.0, "texture": ExtResource("boom9")},
-{"duration": 1.0, "texture": ExtResource("boom10")},
-{"duration": 1.0, "texture": ExtResource("boom11")},
-{"duration": 1.0, "texture": ExtResource("boom12")},
-{"duration": 1.0, "texture": ExtResource("boom13")},
-{"duration": 1.0, "texture": ExtResource("boom14")},
-{"duration": 1.0, "texture": ExtResource("boom15")},
-{"duration": 1.0, "texture": ExtResource("boom16")},
-{"duration": 1.0, "texture": ExtResource("boom17")},
-{"duration": 1.0, "texture": ExtResource("boom18")},
-{"duration": 1.0, "texture": ExtResource("boom19")},
-{"duration": 1.0, "texture": ExtResource("boom20")},
-{"duration": 1.0, "texture": ExtResource("boom21")},
-{"duration": 1.0, "texture": ExtResource("boom22")},
-{"duration": 1.0, "texture": ExtResource("boom23")}], "loop": false, "name": &"boom", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("flash0")}], "loop": false, "name": &"flash", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("wave0")},
-{"duration": 1.0, "texture": ExtResource("wave1")}], "loop": false, "name": &"wave", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("fog0")}], "loop": false, "name": &"fog", "speed": 24.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("dust0")}], "loop": false, "name": &"dust", "speed": 24.0}]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("ball0")
+}],
+"loop": 0,
+"name": &"ball",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("body0")
+}],
+"loop": 0,
+"name": &"body",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("boom0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom15")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom16")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom17")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom18")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom19")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom20")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom21")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom22")
+}, {
+"duration": 1.0,
+"texture": ExtResource("boom23")
+}],
+"loop": 0,
+"name": &"boom",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("brow0")
+}],
+"loop": 0,
+"name": &"brow",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("dust0")
+}],
+"loop": 0,
+"name": &"dust",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("eye0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eye14")
+}],
+"loop": 0,
+"name": &"eye",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("flash0")
+}],
+"loop": 0,
+"name": &"flash",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("fog0")
+}],
+"loop": 0,
+"name": &"fog",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("fuse0")
+}],
+"loop": 0,
+"name": &"fuse",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("shine0")
+}],
+"loop": 0,
+"name": &"shine",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("spark0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("spark9")
+}],
+"loop": 0,
+"name": &"spark",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("wave0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wave1")
+}],
+"loop": 0,
+"name": &"wave",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("wheel0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel15")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel16")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel17")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel18")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel19")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel20")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel21")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel22")
+}, {
+"duration": 1.0,
+"texture": ExtResource("wheel23")
+}],
+"loop": 0,
+"name": &"wheel",
+"speed": 24.0
+}]

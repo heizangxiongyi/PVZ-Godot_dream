@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://bb24ydyvk8c3u"]
 
-[ext_resource type="Script" path="res://scripts/character/plant/coconut_art.gd" id="coco_art"]
 [ext_resource type="Script" uid="uid://bh1ixrlfb6jr4" path="res://scripts/ui/card/all_cards.gd" id="1_qtbte"]
 [ext_resource type="PackedScene" uid="uid://cjuiaaq33o5aa" path="res://scenes/ui/all_cards/card.tscn" id="2_5pqky"]
 [ext_resource type="Texture2D" uid="uid://cdm356vgex30b" path="res://assets/image/ui/ui_card/SeedPacket_Larger.png" id="3_m4n4y"]
@@ -465,6 +464,7 @@
 [ext_resource type="Texture2D" uid="uid://dgk1i543jf8vx" path="res://assets/reanim/ShotgunShooter/PeaShooter_blink1.png" id="921_ss17"]
 [ext_resource type="Texture2D" uid="uid://b7b43cvbkw8cx" path="res://assets/reanim/ShotgunShooter/PeaShooter_eyebrow.png" id="921_ss18"]
 [ext_resource type="Texture2D" uid="uid://b28xs2ww7ven" path="res://assets/reanim/LotusFairy/card_icon.png" id="922_lotus_icon_hd"]
+[ext_resource type="Script" uid="uid://cdsx73sorc70r" path="res://scripts/character/plant/coconut_art.gd" id="coco_art"]
 [ext_resource type="PackedScene" path="res://scenes/autoload/zombie_card_templates.tscn" id="zombie_templates"]
 
 [sub_resource type="CurveTexture" id="CurveTexture_p2ylm"]
@@ -630,6 +630,7 @@ all_plant_card_prefabs = {
 66: NodePath("PlantCards/Card55"),
 67: NodePath("PlantCards/Card56"),
 68: NodePath("PlantCards/Card57"),
+69: NodePath("PlantCards/Card58"),
 1001: NodePath("PlantCards2/Card"),
 1002: NodePath("PlantCards2/Card2"),
 1003: NodePath("PlantCards2/Card3")
@@ -722,9 +723,10 @@ plant_card_ids = Dictionary[int, int]({
 66: 54,
 67: 55,
 68: 56,
-1001: 57,
-1002: 58,
-1003: 59
+69: 57,
+1001: 58,
+1002: 59,
+1003: 60
 })
 zombie_card_ids = Dictionary[int, int]({
 1: 0,
@@ -6683,7 +6685,7 @@ centered = false
 [node name="Marker2DBullet" type="Marker2D" parent="PlantCards/Card57/CardBg/CharacterStatic/ShotgunShooter/Body/BodyCorrect/Anim_stem/stem_correct" unique_id=1356597478]
 position = Vector2(60.9452, 30.6411)
 
-[node name="Card58" parent="PlantCards" instance=ExtResource("2_5pqky")]
+[node name="Card58" parent="PlantCards" unique_id=336756445 instance=ExtResource("2_5pqky")]
 layout_mode = 2
 card_id = 57
 card_plant_type = 69
@@ -6692,14 +6694,12 @@ sun_cost = 400
 [node name="CardBg" parent="PlantCards/Card58" index="0"]
 texture = ExtResource("3_m4n4y")
 
-[node name="Cost" parent="PlantCards/Card58/CardBg" index="0"]
-text = "100"
-
-[node name="CoconutCannon" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic" index="0"]
+[node name="CoconutCannon" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic" index="0" unique_id=1178158408]
 position = Vector2(0.545455, 14.8)
 scale = Vector2(0.436364, 0.436364)
 
-[node name="ArtRoot" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic/CoconutCannon"]
+[node name="ArtRoot" type="Node2D" parent="PlantCards/Card58/CardBg/CharacterStatic/CoconutCannon" unique_id=510334632]
+texture_filter = 4
 position = Vector2(-15, -11)
 scale = Vector2(0.55, 0.55)
 script = ExtResource("coco_art")
@@ -6715,7 +6715,7 @@ columns = 8
 
 [node name="Card" parent="PlantCards2" unique_id=242182644 instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 57
+card_id = 58
 card_plant_type = 1001
 sun_cost = 50
 
@@ -6774,7 +6774,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card2" parent="PlantCards2" unique_id=701805245 instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 58
+card_id = 59
 card_plant_type = 1002
 sun_cost = 50
 
@@ -6834,7 +6834,7 @@ parameters/TimeScale/scale = 1.0
 
 [node name="Card3" parent="PlantCards2" unique_id=547913266 instance=ExtResource("2_5pqky")]
 layout_mode = 2
-card_id = 59
+card_id = 60
 card_plant_type = 1003
 sun_cost = 50
 
