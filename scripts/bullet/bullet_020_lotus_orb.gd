@@ -227,11 +227,11 @@ func _enemy_head_pos(enemy: Character000Base) -> Vector2:
 			top = minf(top, cs.global_position.y - h * 0.5)
 		elif child is CollisionPolygon2D:
 			var cp: CollisionPolygon2D = child
-			if cp.polygon.is_empty():
+			if cp.disabled or cp.polygon.is_empty():
 				continue
 			var poly_top := INF
 			for p: Vector2 in cp.polygon:
-				poly_top = minf(poly_top, cp.global_position.y + p.y)
+				poly_top = minf(poly_top, cp.to_global(p).y)
 			top = minf(top, poly_top)
 	if top == INF:
 		return hb.global_position + Vector2(0.0, HEAD_FALLBACK_Y)
@@ -311,11 +311,32 @@ func attack_once(enemy: Character000Base) -> void:
 		return
 	_release_umbrella_damage()
 	_restore_umbrella_body_layer()
+	if targets_ground:
+		if enemy == null:
+			enemy = _first_contact()
+		# 首投和接力使用扫掠碰撞，命中后的连跳恢复水球自己的判定。
+		targets_ground = false
+		_umbrella_arc_active = false
+		if enemy == null:
+			_finish_hit(global_position)
+			return
 	# 首次命中或落地后，由水球自己的弹射逻辑接管，不能再飞回原来的伞。
 	if _flying_to_umbrella:
 		_flying_to_umbrella = false
 		_relay_umbrella = null
 		_falling_without_umbrella = false
+
+	# 探路连跳有时在保护间隔内入框，落到头顶时不会再次触发 area_entered。
+	# 用本跳的终点复核原目标，避免把头顶到脚底的垂直距离当成落点偏差。
+	if enemy == null and _aim_at_head and _ground_relay_targets.is_valid():
+		global_position = enemy_last_global_pos
+		update_shadow_global_pos()
+		var locked := target_enemy as Zombie000Base if is_instance_valid(target_enemy) else null
+		if is_instance_valid(locked) and not locked.is_queued_for_deletion() and not locked.is_death \
+				and not locked.is_hypno and locked.lane == lane and not locked.hp_component.is_death \
+				and locked.hurt_box_component.is_enabling and (locked.curr_be_attack_status & can_attack_zombie_status) \
+				and global_position.distance_to(get_aim_global_pos(locked)) <= LAND_HIT_RADIUS:
+			enemy = locked
 
 	## ① 砸空（落点没僵尸 / 目标半路被打死）：先看脚下，再试弹射，都不行才消散
 	##    这种情况没有「被打中的僵尸」可当圆心，才退回老办法：把球投影到本行地面
@@ -424,16 +445,32 @@ func _damage_of_hit(index: int) -> int:
 ## 西瓜靠 `Area2DSpatter`（胶囊 60×300）靠物理重叠，但水球每跳落点都是瞬移的，
 ## Area2D 的重叠列表要等下一个物理帧才刷新，落地那一帧会漏人，
 ## 所以这里直接遍历僵尸表按 |dx| 判定 —— 同一个公式、同一套钳制，只是换了个检索手段。
-func _spatter(direct_hit: Character000Base) -> void:
-	if not is_instance_valid(direct_hit):
-		return
+func _orb_targets() -> Array:
+	if _ground_relay_targets.is_valid():
+		return _ground_relay_targets.call()
 	var game: MainGameManager = Global.main_game
 	if not is_instance_valid(game) or game.zombie_manager == null:
-		return
+		return []
+	return game.zombie_manager.all_zombies_1d
+
+
+func _can_finish_with_splash(contact: Vector2, front: Zombie000Base, rear: Zombie000Base) -> bool:
+	if not targets_ground:
+		return super(contact, front, rear)
+	var hp := front.hp_component as HpComponentZombie
+	if not hp or hp.remaining_pult_hp() > spatter_damage_max * UMBRELLA_DAMAGE_MULTIPLIER:
+		return false
+	var victims := _splash_victims(rear)
+	if not victims.has(front) or _splash_damage(victims.size(), UMBRELLA_DAMAGE_MULTIPLIER) < hp.remaining_pult_hp():
+		return false
+	return _predict_umbrella_impact(front.get_world_2d().direct_space_state, contact, rear).is_finite()
+
+
+func _splash_victims(direct_hit: Character000Base) -> Array[Character000Base]:
 	## 圆心 = 落点僵尸那个节点（不是球砸在头顶的位置）
 	var center_x: float = direct_hit.global_position.x
 	var victims: Array[Character000Base] = []
-	for z: Zombie000Base in game.zombie_manager.all_zombies_1d:
+	for z: Zombie000Base in _orb_targets():
 		if not is_instance_valid(z):
 			continue
 		if z == direct_hit:
@@ -450,12 +487,20 @@ func _spatter(direct_hit: Character000Base) -> void:
 		if (z.curr_be_attack_status & can_attack_zombie_status) == 0:
 			continue
 		victims.append(z)
+	return victims
+
+
+func _splash_damage(count: int, multiplier: int) -> int:
+	return clampi(int(float(spatter_sum_attack_value) / count), spatter_damage_min, spatter_damage_max) * multiplier
+
+
+func _spatter(direct_hit: Character000Base) -> void:
+	if not is_instance_valid(direct_hit):
+		return
+	var victims := _splash_victims(direct_hit)
 	if victims.is_empty():
 		return
-	var dmg: int = clampi(
-		int(float(spatter_sum_attack_value) / victims.size()),
-		spatter_damage_min, spatter_damage_max
-	) * umbrella_damage_multiplier
+	var dmg := _splash_damage(victims.size(), umbrella_damage_multiplier)
 	for z: Character000Base in victims:
 		var prev_source: StringName = Global.push_damage_source(damage_source)
 		## 攻击模式跟直击保持一致（= bullet_mode，西瓜同款 Penetration 穿门打本体）。
@@ -495,6 +540,9 @@ func _bounce_to(next: Zombie000Base) -> void:
 	## 跨行：球自己的行属性、渲染层级、影子地面高度都要跟着搬过去，
 	## 否则基类的「只能打本行」判定会把新行的目标全部挡掉
 	_switch_lane(next.lane)
+	if _ground_relay_targets.is_valid():
+		global_pos_y_shadow = next.global_position.y
+		update_shadow_global_pos()
 
 	target_enemy = next
 	## 从这一跳起才瞄头顶（首发仍是基类默认瞄准点，跟西瓜第一发完全一致）
@@ -527,6 +575,8 @@ func _switch_lane(new_lane: int) -> void:
 	if new_lane < 0 or new_lane == lane:
 		return
 	lane = new_lane
+	if _ground_relay_targets.is_valid():
+		return
 	z_index = lane * 50 + 45
 	var game: MainGameManager = Global.main_game
 	if not is_instance_valid(game) or game.zombie_manager == null:
@@ -552,12 +602,6 @@ func _switch_lane(new_lane: int) -> void:
 ## 「到下一行僵尸」近 70~90px，实战表现就是永远往上弹、只有上面没人了才肯往下。
 ## [param exclude_enemy]: 刚被打中的那一只，不能原地跳自己（距离 0 会必然命中、原地空转）
 func _find_target(center_pos: Vector2, radius: float, exclude_enemy: Character000Base = null) -> Zombie000Base:
-	var manager: ZombieManager = null
-	var game: MainGameManager = Global.main_game
-	if is_instance_valid(game):
-		manager = game.zombie_manager
-	if manager == null:
-		return null
 	## 跨行以球**当前所在行**为基准（_bounce_to 里会把球搬到命中的那一行），
 	## 也就是每一跳都是「当前行 + 上下相邻」，连跳几次就会一路挪过去
 	var anchor_lane: int = lane
@@ -575,7 +619,7 @@ func _find_target(center_pos: Vector2, radius: float, exclude_enemy: Character00
 	var fresh: Array[Zombie000Base] = []
 	var stale: Array[Zombie000Base] = []
 	var hot: Array[Zombie000Base] = []
-	for z: Zombie000Base in manager.all_zombies_1d:
+	for z: Zombie000Base in _orb_targets():
 		if not is_instance_valid(z):
 			continue
 		if z == exclude_enemy:
@@ -608,6 +652,8 @@ func _find_target(center_pos: Vector2, radius: float, exclude_enemy: Character00
 
 ## 球自己所在行的地面 y（只在「砸空、没有僵尸可当圆心」时用来兜底）
 func _lane_ground_y(target_lane: int, fallback_y: float) -> float:
+	if _ground_relay_targets.is_valid():
+		return global_pos_y_shadow
 	var game: MainGameManager = Global.main_game
 	if not is_instance_valid(game) or game.zombie_manager == null:
 		return fallback_y

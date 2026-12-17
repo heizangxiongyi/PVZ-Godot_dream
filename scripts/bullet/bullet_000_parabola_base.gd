@@ -10,6 +10,36 @@ var target_enemy: Character000Base
 ## 敌人最终位置，敌人死亡时位置不变
 var enemy_last_global_pos: Vector2
 ## 手动瞄准地面时，落点同时决定碎片和地面阴影的位置。
+# 草坪探路的首投和瞄准预览共用这条抛物线。升高量取自原版同一行直投的实测顶点。
+class LawnArc:
+	const RISE := 218.2
+	const GRAVITY := Bullet000ParabolaBase.UMBRELLA_GRAVITY
+	var origin: Vector2
+	var rise: float
+	var peak_time: float
+	var duration: float
+	var velocity_x: float
+
+	func _init(start: Vector2, target: Vector2, height := RISE) -> void:
+		origin = start
+		rise = height
+		peak_time = sqrt(2.0 * rise / GRAVITY)
+		aim_at(target)
+
+	func time_at_height(y: float) -> float:
+		return peak_time + sqrt(maxf(0.0, 2.0 * (y - origin.y + rise) / GRAVITY))
+
+	func aim_at(target: Vector2) -> void:
+		duration = time_at_height(target.y)
+		velocity_x = (target.x - origin.x) / duration
+
+	func sample(time: float) -> Vector2:
+		var dt := time - peak_time
+		return origin + Vector2(velocity_x * time, 0.5 * GRAVITY * dt * dt - rise)
+
+
+var _step_start: Vector2
+var _lawn_arc: LawnArc
 var targets_ground := false
 ## 敌人移动距离(大于最大距离后,子弹不进行修正)
 var curr_diff_x: float
@@ -81,6 +111,9 @@ func _ready() -> void:
 	if targets_ground:
 		global_pos_y_shadow = enemy_last_global_pos.y
 		_flying_to_umbrella = is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella)
+		start_global_pos = global_position
+		var aim := _umbrella_contact(_relay_umbrella.projectile_head_position()) if _flying_to_umbrella else enemy_last_global_pos
+		_lawn_arc = LawnArc.new(start_global_pos, aim)
 	else:
 		_start_normal_throw()
 		is_have_slope = is_instance_valid(Global.main_game.main_game_slope)
@@ -568,7 +601,55 @@ func reset_aim_tracking() -> void:
 	_last_enemy_box_x = INF
 
 
+func _fly_lawn_arc(delta: float) -> void:
+	if _flying_to_umbrella:
+		if is_instance_valid(_relay_umbrella) and _can_relay_in_lane(_relay_umbrella):
+			_lawn_arc.aim_at(_umbrella_contact(_relay_umbrella.projectile_head_position()))
+		else:
+			# 伞换行后保持横向速度，沿原轨迹落回本行。
+			_flying_to_umbrella = false
+			_relay_umbrella = null
+			_lawn_arc.duration = _lawn_arc.time_at_height(global_pos_y_shadow)
+	all_time = _lawn_arc.duration
+	current_time = minf(current_time + delta * _relay_time_scale, all_time)
+	global_position = _lawn_arc.sample(current_time)
+	update_shadow_global_pos()
+	if current_time >= all_time:
+		if _flying_to_umbrella:
+			_relay_umbrella.activete_umbrella(true)
+			_leave_umbrella(true)
+		else:
+			attack_once(null)
+
+
+func _tick_lawn_throw(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
+	_step_start = global_position
+	if _umbrella_arc_active:
+		_fly_umbrella_parabola(delta * _relay_time_scale)
+	else:
+		_fly_lawn_arc(delta)
+	# 最后一帧已经调用 attack_once，不能在这里重复结算。
+	if targets_ground and not is_queued_for_deletion():
+		var target := _first_contact()
+		if target:
+			attack_once(target)
+
+
+func _first_contact() -> Zombie000Base:
+	var hit := _melon_contact(get_world_2d().direct_space_state, _melon_query(), _step_start, global_position, lane)
+	if hit == null:
+		return null
+	global_position = hit.point
+	update_shadow_global_pos()
+	return hit.target
+
+
 func _physics_process(delta: float) -> void:
+	if targets_ground:
+		_tick_lawn_throw(delta)
+		return
 	if _umbrella_arc_active:
 		if not is_queued_for_deletion():
 			_fly_umbrella_parabola(delta * _relay_time_scale)
@@ -601,6 +682,9 @@ func _physics_process(delta: float) -> void:
 	## 如果到达最终落点时未命中敌人,攻击空气销毁子弹
 	if eased_t >= 1:
 		attack_once(null)
+		# 落点补判可能已开始下一跳，不能再用旧段的进度推进新曲线。
+		if current_time == 0.0:
+			return
 	## 是否更新弹开曲线
 	if not is_bounce_update:
 		## 子弹根据贝塞尔曲线的路径更新位置

@@ -1,5 +1,7 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_069_coconut_cannon.tscn" id="18_coconut"]
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_067_lotus_fairy.tscn" id="17_lotus"]
 [ext_resource type="Script" path="res://scripts/plant_walk/lawn_walk.gd" id="1_walk"]
 [ext_resource type="Script" path="res://scripts/plant_walk/cherry_pot.gd" id="15_cherry_pot"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_1000_sprout.tscn" id="16_sprout"]
@@ -113,6 +115,12 @@ character_init_type = 1
 position = Vector2(0, -29)
 character_init_type = 1
 
+[node name="LotusPot" parent="." instance=ExtResource("5_pot")]
+
+[node name="LotusFairy" parent="LotusPot" instance=ExtResource("17_lotus")]
+position = Vector2(0, -29)
+character_init_type = 1
+
 [node name="TorchPot" parent="." instance=ExtResource("5_pot")]
 
 [node name="TorchWood" parent="TorchPot" instance=ExtResource("13_torch")]
@@ -156,6 +164,23 @@ offset_bottom = -82.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBox_regrowth_bg")
 theme_override_styles/fill = SubResource("StyleBox_regrowth_fill")
+step = 0.0
+show_percentage = false
+
+[node name="Cannon" parent="." instance=ExtResource("18_coconut")]
+character_init_type = 1
+
+[node name="Cooldown" type="ProgressBar" parent="Cannon"]
+visible = false
+z_index = 12
+offset_left = -29.0
+offset_top = -85.0
+offset_right = 29.0
+offset_bottom = -78.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_regrowth_bg")
+theme_override_styles/fill = SubResource("StyleBox_regrowth_fill")
+max_value = 10.0
 step = 0.0
 show_percentage = false
 

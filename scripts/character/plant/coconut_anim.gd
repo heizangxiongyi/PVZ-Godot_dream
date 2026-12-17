@@ -5,7 +5,8 @@ signal launch
 var rate := 1.0
 var firing := false
 # 从炮弹离膛开始计时。
-const REST_SECONDS := 20.0
+@export var rest_seconds := 20.0
+@export var allow_fire_on_wake := true
 const WAKE_START := 149.0
 const WAKE_END := 192.0
 var rest_left := 0.0
@@ -14,7 +15,7 @@ func _ready():
 	animation_origin_speed = 1.0
 
 func can_fire() -> bool:
-	return rate > 0.0 and is_processing() and (not firing or art.f >= WAKE_START)
+	return rate > 0.0 and is_processing() and (not firing or (allow_fire_on_wake and art.f >= WAKE_START))
 
 func fire():
 	if not can_fire():
@@ -30,7 +31,7 @@ func _process(delta):
 	art.f += frames
 	if firing:
 		if prev < 56 and art.f >= 56:
-			rest_left = REST_SECONDS
+			rest_left = rest_seconds
 			launch.emit()
 		elif prev >= 56:
 			rest_left = maxf(0.0, rest_left - delta)

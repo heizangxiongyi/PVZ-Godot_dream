@@ -47,10 +47,10 @@ const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
 const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
 const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
 const TORCH_SELECTION_BOUNDS := Rect2(-34, -98, 68, 112)
-# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry).
-const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36)]
-const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73)]
-const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86)]
+# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry), P7 (lotus), P8 (coconut).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36), Color("#bc87ff"), Color("#efa766")]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73), Color("#ecd9ff"), Color("#ffe6bd")]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86), Color("#7341a8db"), Color("#934717db")]
 const MAP_ROWS := [
 	".........",
 	".#####...",
@@ -74,12 +74,28 @@ const MAP_ROWS := [
 @onready var pea_shooter: Plant001PeaShooterSingle = $FlowerPot/PeaShooter
 @onready var cattail: Plant044Cattail = $WaterBasin/Cattail
 @onready var melon_pult: Plant040MelonPult = $MelonPot/MelonPult
-@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot]
+@onready var lotus_pot: Node2D = $LotusPot
+@onready var lotus: Plant067LotusFairy = $LotusPot/LotusFairy
+const CoconutBall := preload("res://scripts/bullet/bullet_021_coconut.gd")
+const CoconutAnim := preload("res://scripts/character/plant/coconut_anim.gd")
+# 前院相邻格中心间距约为 80 × 100，探路按实际格距换算爆炸范围。
+const COCONUT_ZONE_SCALE := Vector2(TILE_SIZE) / Vector2(80.0, 100.0)
+const COCONUT_SCENE := preload("res://scenes/bullet/bullet_021_coconut.tscn")
+@onready var cannon: Plant000Base = $Cannon
+@onready var cannon_anim: CoconutAnim = $Cannon/AnimComponent
+@onready var cannon_muzzle: Marker2D = $Cannon/Body/BodyCorrect/Marker2DBullet
+@onready var cannon_bar: ProgressBar = $Cannon/Cooldown
+var _coconut_preview: CoconutBall
+var _coconut_end_x: float
+var _coconut_impact := Vector2.INF
+
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot, lotus_pot, cannon]
 @onready var pots_front_first: Array[Node2D] = pots.duplicate()
-@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant, lotus, cannon]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
 	torch_pot: TORCH_START_CELL, umbrella_pot: UMBRELLA_START_CELL, cherry_pot: CHERRY_START_CELL,
+	lotus_pot: Vector2i(6, 1), cannon: Vector2i(8, 1),
 }
 @onready var selection_frame: Node2D = $SelectionFrame
 @onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
@@ -103,14 +119,25 @@ var tile_draw_order: Array[Vector2i] = []
 var is_camera_dragging := false
 var selected_actor: Node2D
 var cattail_shot_target := Vector2.ZERO
-var melon_landing_point := Vector2.ZERO
-var melon_enemy: Zombie000Base
+class PultAim:
+	var landing := Vector2.ZERO
+	var enemy: Zombie000Base
+	var manual := false
+	var preview: Bullet000ParabolaBase
+	var contact_offset: float
+
+	func _init(scene: PackedScene) -> void:
+		preview = scene.instantiate() as Bullet000ParabolaBase
+		preview.configure_ground_throw(null, 0.0, Callable(), ATTACK_SPEED_MULTIPLIER)
+		var collider := preview.get_node("Area2DAttack/CollisionShape2D") as CollisionShape2D
+		contact_offset = Bullet000ParabolaBase.UMBRELLA_CONTACT_OFFSET_Y - collider.shape.get_rect().end.y
+
+
 const RELAY_AIM_COLOR := Color("#ffcf51")
-var melon_contact_offset: float
-var _preview_melon: Bullet012Melon
+var _melon_aim: PultAim
+var _lotus_aim: PultAim
 var _preview_relay_enemy: Zombie000Base
 var _shown_relay_enemy: Zombie000Base
-var _manual_relay := false
 var aim_preview := Node2D.new()
 var badge_bob_elapsed := 0.0
 var selection_breath_amount := 0.0
@@ -120,11 +147,9 @@ func _ready() -> void:
 	SoundManager.stop_bgm()
 	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
-	# 读取一次西瓜配置，预览不生成在场的西瓜，也不占用僵尸血量。
-	_preview_melon = MELON_PROJECTILE.instantiate() as Bullet012Melon
-	_preview_melon.configure_ground_throw(null, 0.0, Callable(), ATTACK_SPEED_MULTIPLIER)
-	var collider := _preview_melon.get_node("Area2DAttack/CollisionShape2D") as CollisionShape2D
-	melon_contact_offset = Bullet000ParabolaBase.UMBRELLA_CONTACT_OFFSET_Y - collider.shape.get_rect().end.y
+	_melon_aim = PultAim.new(MELON_PROJECTILE)
+	_lotus_aim = PultAim.new(preload("res://scenes/bullet/bullet_020_lotus_orb.tscn"))
+	_lotus_aim.preview.configure_ground_throw(null, 0.0, _lawn_zombies, ATTACK_SPEED_MULTIPLIER)
 	aim_preview.z_index = PROJECTILE_Z_INDEX - 1
 	aim_preview.hide()
 	add_child(aim_preview)
@@ -245,6 +270,17 @@ func _flash_target(damage: int, zombie: Zombie000Base) -> void:
 
 
 func _prepare_manual_attacks() -> void:
+	_coconut_preview = _make_lawn_coconut()
+	cannon_anim.rest_seconds = cannon_bar.max_value
+	cannon_anim.allow_fire_on_wake = false
+	cannon_anim.resume_anim()
+	cannon_anim.launch.connect(_launch_coconut)
+	# 探路只允许左键起手。关闭索敌触发的延迟首发和后续冷却循环。
+	var lotus_attack := lotus.attack_component
+	lotus_attack.update_is_attack_factors(false, AttackComponentBase.E_IsAttackFactors.Character)
+	lotus_attack.detect_component.set_process(false)
+	lotus_attack.bullets = self
+	lotus.anim_attack.speed_scale = ATTACK_SPEED_MULTIPLIER
 	torch_wood.bullets = self
 	torch_wood.upgrade_speed_multiplier = ATTACK_SPEED_MULTIPLIER
 	melon_pult.attack_component.manual_shot_handler = _launch_melon
@@ -424,6 +460,10 @@ func _select_plant_at(viewport_point: Vector2) -> void:
 
 func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
 	var point := actor.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if actor == cannon:
+		return Rect2(-39, -76, 80, 81).has_point(point)
+	if actor == lotus_pot:
+		return BASIN_SELECTION_BOUNDS.has_point(point) or Rect2(-35, -103, 70, 72).has_point(point)
 	if actor == torch_pot:
 		return TORCH_SELECTION_BOUNDS.has_point(point)
 	if actor == melon_pot or actor == umbrella_pot or actor == cherry_pot:
@@ -445,6 +485,8 @@ func _hits_plant_sprite(plant: Plant000Base, viewport_point: Vector2) -> bool:
 func _set_selected_actor(target: Node2D) -> void:
 	if selected_actor != target:
 		selected_actor = target
+		_preview_relay_enemy = null
+		_shown_relay_enemy = null
 		_update_plant_order()
 		badge_bob_elapsed = 0.0
 		_update_selection_breathing()
@@ -457,6 +499,24 @@ func _set_selected_actor(target: Node2D) -> void:
 func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
 	if selected_actor == null or selected_actor == torch_pot or selected_actor == umbrella_pot or selected_actor == cherry_pot:
 		return
+	if selected_actor == cannon:
+		if cannon_anim.can_fire():
+			_face_selection_towards(viewport_point)
+			var mouse := get_viewport().get_canvas_transform().affine_inverse() * viewport_point
+			_coconut_end_x = _cannon_endpoint(mouse.x) if free_aim else cannon_muzzle.global_position.x + _cannon_side() * PROJECTILE_RANGE
+			cannon_anim.fire()
+		return
+	if selected_actor == lotus_pot:
+		if lotus.anim_attack.visible:
+			return
+		_face_selection_towards(viewport_point)
+		_prepare_pult_aim(_lotus_aim, viewport_point, free_aim)
+		lotus.lane = _plant_row(lotus_pot)
+		var shot := lotus.attack_component
+		shot.last_target_enemy = null
+		shot.last_target_enemy_global_pos = to_global(_lotus_aim.landing)
+		shot.signal_attack_anim.emit()
+		return
 	var plant := plants[pots.find(selected_actor)]
 	var attack := plant.get_node("AttackComponent") as AttackComponentBulletBase
 	var tree := attack.animation_tree
@@ -466,76 +526,92 @@ func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
 	if selected_actor == water_basin:
 		cattail_shot_target = get_global_transform_with_canvas().affine_inverse() * viewport_point
 	elif selected_actor == melon_pot:
-		var row := _plant_row(melon_pot)
-		melon_landing_point = _melon_target(viewport_point)
-		_manual_relay = false
-		if free_aim:
-			# 取上一帧实际画出的黄线，避免输入事件和物理帧之间再次改变选择。
-			melon_enemy = null
-			if _aims_at_umbrella(melon_landing_point):
-				if _valid_relay_hint(_shown_relay_enemy):
-					melon_enemy = _shown_relay_enemy
-				elif _valid_relay_hint(_preview_relay_enemy):
-					melon_enemy = _preview_relay_enemy
-				_manual_relay = is_instance_valid(melon_enemy)
-		else:
-			melon_enemy = _nearest_melon_enemy(row)
-		if is_instance_valid(melon_enemy):
-			melon_landing_point.x = to_local(melon_enemy.hurt_box_component.global_position).x
+		_prepare_pult_aim(_melon_aim, viewport_point, free_aim)
 	tree.set(attack.attack_para, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-func _melon_target(viewport_point: Vector2) -> Vector2:
+func _prepare_pult_aim(aim: PultAim, viewport_point: Vector2, free_aim: bool) -> void:
+	aim.landing = _pult_target(viewport_point)
+	aim.enemy = null
+	aim.manual = false
+	if not free_aim:
+		aim.enemy = _nearest_forward_enemy(_plant_row(selected_actor), selected_actor, plants[pots.find(selected_actor)])
+	elif _aims_at_umbrella(aim.landing):
+		if _valid_relay_hint(_shown_relay_enemy):
+			aim.enemy = _shown_relay_enemy
+		elif _valid_relay_hint(_preview_relay_enemy):
+			aim.enemy = _preview_relay_enemy
+		aim.manual = is_instance_valid(aim.enemy)
+	if is_instance_valid(aim.enemy):
+		aim.landing.x = to_local(aim.enemy.hurt_box_component.global_position).x
+
+
+func _active_aim() -> PultAim:
+	return _lotus_aim if selected_actor == lotus_pot else _melon_aim
+
+
+func _pult_target(viewport_point: Vector2) -> Vector2:
 	var click := get_global_transform_with_canvas().affine_inverse() * viewport_point
-	return Vector2(click.x, terrain.position.y + (_plant_row(melon_pot) + 0.5) * TILE_SIZE.y)
+	return Vector2(click.x, terrain.position.y + (_plant_row(selected_actor) + 0.5) * TILE_SIZE.y)
 
 
 # 右键瞄准投影到本行，瞄准圈落在保护伞所在格时才尝试接力。
 func _aims_at_umbrella(landing: Vector2) -> bool:
-	if umbrella_leaf.lane != _plant_row(melon_pot) or umbrella_leaf.is_death or umbrella_leaf.is_queued_for_deletion():
+	if umbrella_leaf.lane != _plant_row(selected_actor) or umbrella_leaf.is_death or umbrella_leaf.is_queued_for_deletion():
 		return false
 	return absf(landing.x - umbrella_pot.position.x) <= TILE_SIZE.x * 0.5 \
-		and not is_equal_approx(umbrella_pot.position.x, melon_pot.position.x)
+		and not is_equal_approx(umbrella_pot.position.x, selected_actor.position.x)
 
 
 func _valid_relay_hint(enemy: Variant) -> bool:
-	return is_instance_valid(enemy) and _preview_melon.can_relay_to(enemy, _plant_row(melon_pot),
-		umbrella_leaf.projectile_head_position().x, melon_pot.global_position.x)
+	return is_instance_valid(enemy) and _active_aim().preview.can_relay_to(enemy, _plant_row(selected_actor),
+		umbrella_leaf.projectile_head_position().x, selected_actor.global_position.x)
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_preview_melon):
-		_preview_melon.free()
+	if is_instance_valid(_coconut_preview):
+		_coconut_preview.free()
+	for aim in [_melon_aim, _lotus_aim]:
+		if aim != null and is_instance_valid(aim.preview):
+			aim.preview.free()
 
 
 func _physics_process(_delta: float) -> void:
 	cherry_pot.update_bites(_lawn_zombies())
+	if selected_actor == cannon and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		var origin := cannon_muzzle.global_position
+		var end := Vector2(_cannon_endpoint(get_global_mouse_position().x), origin.y)
+		_coconut_impact = _coconut_preview.lawn_impact(get_world_2d().direct_space_state, origin, end, _plant_row(cannon)).point
+	else:
+		_coconut_impact = Vector2.INF
 	# 只在物理帧计算溅射覆盖。攻击动画期间保留这一发的指向。
 	_preview_relay_enemy = null
-	if selected_actor != melon_pot or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if selected_actor not in [melon_pot, lotus_pot] or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_shown_relay_enemy = null
 		return
-	var landing := _melon_target(get_viewport().get_mouse_position())
+	var landing := _pult_target(get_viewport().get_mouse_position())
 	if not _aims_at_umbrella(landing):
 		_shown_relay_enemy = null
 		return
-	if _manual_relay and melon_pult.attack_component.animation_tree.get(ATTACK_ACTIVE) and _valid_relay_hint(melon_enemy):
-		_preview_relay_enemy = melon_enemy
+	var aim := _active_aim()
+	var attacking := lotus.anim_attack.visible if selected_actor == lotus_pot else bool(melon_pult.attack_component.animation_tree.get(ATTACK_ACTIVE))
+	if aim.manual and attacking and _valid_relay_hint(aim.enemy):
+		_preview_relay_enemy = aim.enemy
 		return
-	var contact := umbrella_leaf.projectile_head_position() + Vector2.DOWN * melon_contact_offset
-	_preview_relay_enemy = _preview_melon.choose_umbrella_target(_lawn_zombies(), _plant_row(melon_pot),
-		contact, melon_pot.global_position.x)
+	var contact := umbrella_leaf.projectile_head_position() + Vector2.DOWN * aim.contact_offset
+	_preview_relay_enemy = _active_aim().preview.choose_umbrella_target(_lawn_zombies(), _plant_row(selected_actor),
+		contact, selected_actor.global_position.x)
 
 
-func _nearest_melon_enemy(row: int) -> Zombie000Base:
-	var facing := signf(melon_pult.body.transform.determinant())
+func _nearest_forward_enemy(row: int, pot: Node2D, shooter: Plant000Base) -> Zombie000Base:
+	var facing := signf(shooter.body.transform.determinant())
 	var nearest := INF
 	var target: Zombie000Base
 	# 普通点击只锁定本行前方最近的活僵尸。
 	for zombie in _lawn_zombies():
 		if zombie.lane != row or zombie.is_death or zombie.is_hypno or zombie.is_queued_for_deletion():
 			continue
-		var distance := (zombie.position.x - melon_pot.position.x) * facing
+		var distance := (zombie.position.x - pot.position.x) * facing
 		if distance > 0.0 and distance < nearest:
 			nearest = distance
 			target = zombie
@@ -544,7 +620,7 @@ func _nearest_melon_enemy(row: int) -> Zombie000Base:
 
 func _update_aim_preview() -> void:
 	aim_preview.visible = (
-		(selected_actor == player or selected_actor == melon_pot or selected_actor == water_basin)
+		(selected_actor == player or selected_actor in [melon_pot, lotus_pot, cannon] or selected_actor == water_basin)
 		and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 		and get_viewport_rect().has_point(get_viewport().get_mouse_position())
 	)
@@ -565,14 +641,89 @@ func _cattail_direction(origin: Vector2, target: Vector2) -> Vector2:
 
 func _draw_aim_preview() -> void:
 	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
-	if selected_actor == player:
+	if selected_actor == cannon:
+		_draw_coconut_preview(unit)
+	elif selected_actor == player:
 		var origin := to_local(pea_shooter.attack_component.markers_2d_bullet[0].global_position)
 		_draw_linear_preview(origin, _pea_direction(), unit)
 	elif selected_actor == water_basin:
 		var origin := to_local(cattail.attack_component.markers_2d_bullet[0].global_position)
 		_draw_linear_preview(origin, _cattail_direction(origin, get_local_mouse_position()), unit)
-	elif selected_actor == melon_pot:
-		_draw_melon_preview(unit)
+	elif selected_actor in [melon_pot, lotus_pot]:
+		_draw_pult_preview(unit)
+
+
+func _cannon_side() -> float:
+	return signf(cannon.body.transform.determinant())
+
+
+func _cannon_endpoint(mouse_x: float) -> float:
+	var x := cannon_muzzle.global_position.x
+	var side := _cannon_side()
+	return x + side * clampf((mouse_x - x) * side, 0.0, PROJECTILE_RANGE)
+
+
+func _make_lawn_coconut() -> CoconutBall:
+	var ball := COCONUT_SCENE.instantiate() as CoconutBall
+	# 预览和实弹使用同一套尺寸，复制形状，避免修改普通关卡的共享资源。
+	for path in ["inner/CollisionShape2D", "outer/CollisionShape2D"]:
+		var collider := ball.get_node(path) as CollisionShape2D
+		var box := collider.shape.duplicate() as RectangleShape2D
+		box.size *= COCONUT_ZONE_SCALE
+		collider.shape = box
+		collider.position *= COCONUT_ZONE_SCALE
+	return ball
+
+
+# 红蓝框共用本行中心，炮口和白色瞄准线仍按原高度平射。
+func _align_coconut_zones(ball: CoconutBall, row: int, shot_y: float) -> void:
+	var offset_y := terrain.position.y + (row + 0.5) * TILE_SIZE.y - shot_y
+	ball.get_node("inner/CollisionShape2D").position.y = offset_y
+	ball.get_node("outer/CollisionShape2D").position.y = offset_y
+
+
+func _launch_coconut() -> void:
+	var ball := _make_lawn_coconut()
+	var side := _cannon_side()
+	ball.init_bullet({
+		Bullet000Base.E_InitParasAttr.Position: to_local(cannon_muzzle.global_position),
+		Bullet000Base.E_InitParasAttr.BulletLane: _plant_row(cannon),
+		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0.0),
+	})
+	_align_coconut_zones(ball, ball.lane, ball.position.y)
+	ball.lawn_end_x = _cannon_endpoint(_coconut_end_x)
+	ball.get_node("inner").scale.x = side
+	ball.damage_source = Global.make_plant_damage_source(cannon.plant_type)
+	add_child(ball)
+	SoundManager.play_character_SFX(&"Throw")
+
+
+func _draw_coconut_preview(unit: float) -> void:
+	if not _coconut_impact.is_finite():
+		return
+	var origin := to_local(cannon_muzzle.global_position)
+	var impact := to_local(_coconut_impact)
+	var step := 16.0 * unit
+	var distance := step
+	while distance < origin.distance_to(impact) - 12.0 * unit:
+		_draw_aim_dot(origin.move_toward(impact, distance), unit)
+		distance += step
+	_draw_aim_ring(impact, unit)
+	_align_coconut_zones(_coconut_preview, _plant_row(cannon), impact.y)
+	_draw_blast_zone(impact, _coconut_preview.get_node("outer/CollisionShape2D"), Color("#65c7ff"), unit)
+	_draw_blast_zone(impact, _coconut_preview.get_node("inner/CollisionShape2D"), Color("#ff6555"), unit)
+
+
+func _draw_blast_zone(impact: Vector2, collider: CollisionShape2D, color: Color, unit: float) -> void:
+	var center := impact + collider.position * Vector2(_cannon_side(), 1.0)
+	var rect := collider.shape.get_rect()
+	rect.position += center
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in range(4):
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		aim_preview.draw_dashed_line(a, b, Color(0.06, 0.08, 0.1, 0.7), 4.0 * unit, 7.0 * unit)
+		aim_preview.draw_dashed_line(a, b, color, 2.0 * unit, 7.0 * unit)
 
 
 func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> void:
@@ -586,25 +737,27 @@ func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> v
 	_draw_aim_ring(origin + direction * aim_distance, unit)
 
 
-func _draw_melon_preview(unit: float) -> void:
-	var origin := melon_pult.attack_component.markers_2d_bullet[0].global_position
-	var landing := _melon_target(get_viewport().get_mouse_position())
+func _draw_pult_preview(unit: float) -> void:
+	var aim := _active_aim()
+	var marker: Marker2D = lotus.attack_component.markers_2d_bullet[0] if selected_actor == lotus_pot else melon_pult.attack_component.markers_2d_bullet[0]
+	var origin := marker.global_position
+	var landing := _pult_target(get_viewport().get_mouse_position())
 	_shown_relay_enemy = null
 	if not _aims_at_umbrella(landing) or not _valid_relay_hint(_preview_relay_enemy):
-		_draw_melon_arc(origin, to_global(landing), unit)
+		_draw_pult_arc(origin, to_global(landing), unit)
 		return
 	_shown_relay_enemy = _preview_relay_enemy
-	var contact := umbrella_leaf.projectile_head_position() + Vector2.DOWN * melon_contact_offset
+	var contact := umbrella_leaf.projectile_head_position() + Vector2.DOWN * aim.contact_offset
 	var target := Bullet000ParabolaBase.default_aim_global_pos(_shown_relay_enemy)
-	var launch := Bullet000ParabolaBase.umbrella_launch_speed(contact, target, _preview_melon.parabola_height, _preview_melon.speed)
+	var launch := Bullet000ParabolaBase.umbrella_launch_speed(contact, target, aim.preview.parabola_height, aim.preview.speed)
 	var rise := launch * launch / (2.0 * Bullet000ParabolaBase.UMBRELLA_GRAVITY)
-	_draw_melon_arc(origin, contact, unit)
-	_draw_melon_arc(contact, target, unit, rise, RELAY_AIM_COLOR)
+	_draw_pult_arc(origin, contact, unit)
+	_draw_pult_arc(contact, target, unit, rise, RELAY_AIM_COLOR)
 
 
-func _draw_melon_arc(origin: Vector2, target: Vector2, unit: float,
-		rise := Bullet012Melon.LawnArc.RISE, tint := Color.WHITE) -> void:
-	var arc := Bullet012Melon.LawnArc.new(origin, target, rise)
+func _draw_pult_arc(origin: Vector2, target: Vector2, unit: float,
+		rise := Bullet000ParabolaBase.LawnArc.RISE, tint := Color.WHITE) -> void:
+	var arc := Bullet000ParabolaBase.LawnArc.new(origin, target, rise)
 	# 按屏幕间距绘制实际弹道，避免瞄准点在顶端堆叠。
 	var spacing := maxf(16.0 * unit, origin.distance_to(target) / 160.0)
 	var previous := origin
@@ -638,6 +791,10 @@ func _draw_aim_ring(landing: Vector2, unit: float, tint := Color.WHITE) -> void:
 func _set_bullet_layer(node: Node) -> void:
 	if node is Bullet000Base:
 		node.z_index = PROJECTILE_Z_INDEX
+	if node is Bullet020LotusOrb:
+		# child_entered_tree 早于水球的 _ready，先提供本关的目标列表。
+		_configure_pult_throw(node, lotus_pot, _lotus_aim)
+		node.max_distance = INF
 
 
 func _launch_melon() -> void:
@@ -646,29 +803,32 @@ func _launch_melon() -> void:
 	melon.max_distance = INF
 	melon.init_bullet({
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
-		Bullet000Base.E_InitParasAttr.BulletLane: floori((melon_landing_point.y - terrain.position.y) / TILE_SIZE.y),
-		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(melon_landing_point),
+		Bullet000Base.E_InitParasAttr.BulletLane: floori((_melon_aim.landing.y - terrain.position.y) / TILE_SIZE.y),
+		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(_melon_aim.landing),
 	})
-	# 普通锁敌和手动瞄准伞都在出手时复核位置，其他手动落点不经过伞。
-	var relay := umbrella_leaf if _can_relay_melon(melon.lane) else null
-	var aimed_target: Zombie000Base
-	if _manual_relay and relay != null and is_instance_valid(melon_enemy):
-		aimed_target = melon_enemy
-	melon.configure_ground_throw(relay, melon_pot.global_position.x, _lawn_zombies, ATTACK_SPEED_MULTIPLIER, aimed_target)
+	_configure_pult_throw(melon, melon_pot, _melon_aim)
 	add_child(melon)
 	attack.play_throw_sfx()
 
 
-func _can_relay_melon(row: int) -> bool:
-	if _manual_relay:
+func _configure_pult_throw(projectile: Bullet000ParabolaBase, pot: Node2D, aim: PultAim) -> void:
+	var relay := umbrella_leaf if _can_relay(projectile.lane, pot, aim) else null
+	var locked: Zombie000Base
+	if aim.manual and relay != null and is_instance_valid(aim.enemy):
+		locked = aim.enemy
+	projectile.configure_ground_throw(relay, pot.global_position.x, _lawn_zombies, ATTACK_SPEED_MULTIPLIER, locked)
+
+
+func _can_relay(row: int, pot: Node2D, aim: PultAim) -> bool:
+	if aim.manual:
 		# 即使蓄力时原目标阵亡，也先送到伞上，由伞重新选敌。
-		return umbrella_leaf.lane == row and _plant_row(melon_pot) == row and not umbrella_leaf.is_death
-	if not is_instance_valid(melon_enemy) or melon_enemy.is_death or melon_enemy.is_queued_for_deletion():
+		return umbrella_leaf.lane == row and _plant_row(pot) == row and not umbrella_leaf.is_death
+	if not is_instance_valid(aim.enemy) or aim.enemy.is_death or aim.enemy.is_queued_for_deletion():
 		return false
-	if melon_enemy.lane != row or umbrella_leaf.lane != row or _plant_row(melon_pot) != row:
+	if aim.enemy.lane != row or umbrella_leaf.lane != row or _plant_row(pot) != row:
 		return false
-	var source_x := melon_pot.global_position.x
-	var target_x := melon_enemy.global_position.x
+	var source_x := pot.global_position.x
+	var target_x := aim.enemy.global_position.x
 	var umbrella_x := umbrella_leaf.global_position.x
 	return umbrella_x > minf(source_x, target_x) and umbrella_x < maxf(source_x, target_x)
 
@@ -805,7 +965,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			cherry_pot.detonate()
 		MOUSE_BUTTON_LEFT:
-			if selected_actor == melon_pot and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+			if selected_actor in [melon_pot, lotus_pot, cannon] and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
 				_try_manual_attack(event.position, true)
 			else:
 				_select_plant_at(event.position)
@@ -853,6 +1013,8 @@ func _camera_cell_offset(actor: Node2D) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	cannon_bar.visible = cannon_anim.rest_left > 0.0
+	cannon_bar.value = cannon_bar.max_value - cannon_anim.rest_left
 	_update_grid_guides()
 	_update_aim_preview()
 	if selection_badge.visible:
@@ -878,6 +1040,8 @@ func _update_selected_facing() -> void:
 
 
 func _face_selection_towards(viewport_point: Vector2) -> void:
+	if selected_actor == cannon and cannon_anim.firing and cannon_anim.rest_left == 0.0:
+		return
 	if selected_actor == torch_pot or selected_actor == umbrella_pot or selected_actor == cherry_pot:
 		return
 	var local_point := selection_frame.get_global_transform_with_canvas().affine_inverse() * viewport_point
@@ -903,7 +1067,7 @@ func _step_to(actor: Node2D, cell: Vector2i, direction: Vector2i) -> Tween:
 	var duration := STEP_TIME * direction.length()
 	var tween := create_tween()
 	tween.tween_method(_move_actor.bind(actor), actor.position, _cell_foot_position(cell, actor), duration)
-	if direction.x == 0:
+	if direction.x == 0 or actor == cannon:
 		return tween
 	if actor == water_basin:
 		var phase_delta := TAU * duration / BASIN_WHEEL_SWAY_PERIOD * direction.x

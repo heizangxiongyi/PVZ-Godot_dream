@@ -3,6 +3,90 @@ extends BulletLinear000Base
 @export var outer_damage := 600
 @export var show_damage_bounds := false
 
+# 草坪探路的指定引爆位置。普通关卡仍由直线子弹组件处理。
+var lawn_end_x := INF
+var _sweep: CapsuleShape2D
+
+class Impact:
+	var point: Vector2
+	var target: Zombie000Base
+
+
+func lawn_impact(space: PhysicsDirectSpaceState2D, origin: Vector2, end: Vector2, row: int) -> Impact:
+	var hit := Impact.new()
+	hit.point = end
+	if _sweep == null:
+		_sweep = CapsuleShape2D.new()
+		_sweep.radius = ($Area2DAttack/CollisionShape2D.shape as CircleShape2D).radius
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _sweep
+	query.collision_mask = $Area2DAttack.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	# 预览和实际飞行都沿整段路径寻找最早接触的受击框。
+	var left := 0.0
+	var right := 1.0
+	for i in range(14):
+		var t := right if i == 0 else (left + right) * 0.5
+		var tip := origin.lerp(end, t)
+		_sweep.height = _sweep.radius * 2.0 + origin.distance_to(tip)
+		query.transform = Transform2D(PI * 0.5, origin.lerp(tip, 0.5))
+		var found := false
+		for result in space.intersect_shape(query):
+			var area := result.collider as Area2D
+			var z := area.owner as Zombie000Base
+			if not z or z.lane != row or z.is_death or z.is_hypno or z.is_queued_for_deletion():
+				continue
+			if area.name == &"DebugArea" or area.is_in_group(&"debug_blue_rect") or not (z.curr_be_attack_status & can_attack_zombie_status):
+				continue
+			hit.target = z
+			hit.point = tip
+			found = true
+			break
+		if found:
+			right = t
+		elif i == 0:
+			break
+		else:
+			left = t
+	return hit
+
+
+func _physics_process(delta: float) -> void:
+	if not is_finite(lawn_end_x):
+		super(delta)
+		return
+	if is_queued_for_deletion():
+		return
+	var next := Vector2(move_toward(global_position.x, lawn_end_x, speed * delta), global_position.y)
+	var hit := lawn_impact(get_world_2d().direct_space_state, global_position, next, lane)
+	global_position = hit.point
+	if hit.target != null or next.x == lawn_end_x:
+		attack_once(hit.target)
+
+
+func _on_area_2d_attack_area_entered(area: Area2D) -> void:
+	if not is_finite(lawn_end_x):
+		super(area)
+
+
+func _zone_areas(zone: Area2D) -> Array[Area2D]:
+	if not is_finite(lawn_end_x):
+		return zone.get_overlapping_areas()
+	# 此帧才移到爆点，重叠列表还是上一帧的，直接查当前矩形。
+	var collider := zone.get_node("CollisionShape2D") as CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collider.shape
+	query.transform = collider.global_transform
+	query.collision_mask = zone.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var areas: Array[Area2D] = []
+	for result in get_world_2d().direct_space_state.intersect_shape(query):
+		areas.append(result.collider)
+	return areas
+
+
 func attack_once(enemy: Character000Base):
 	if is_queued_for_deletion():
 		return
@@ -34,7 +118,7 @@ func attack_once(enemy: Character000Base):
 
 
 func _collect_hits(zone: Area2D, direct: Character000Base, damage: int, rows: int, hits: Dictionary):
-	for area in zone.get_overlapping_areas():
+	for area in _zone_areas(zone):
 		if area.name == &"DebugArea" or area.is_in_group(&"debug_blue_rect"):
 			continue
 		var target := area.owner as Character000Base
