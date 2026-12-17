@@ -85,6 +85,7 @@ const COCONUT_SCENE := preload("res://scenes/bullet/bullet_021_coconut.tscn")
 @onready var cannon_anim: CoconutAnim = $Cannon/AnimComponent
 @onready var cannon_muzzle: Marker2D = $Cannon/Body/BodyCorrect/Marker2DBullet
 @onready var cannon_bar: ProgressBar = $Cannon/Cooldown
+var _preview_health: Dictionary[Plant000Base, ProgressBar] = {}
 var _coconut_preview: CoconutBall
 var _coconut_end_x: float
 var _coconut_impact := Vector2.INF
@@ -147,6 +148,7 @@ func _ready() -> void:
 	SoundManager.stop_bgm()
 	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
+	_setup_bar_preview()
 	_melon_aim = PultAim.new(MELON_PROJECTILE)
 	_lotus_aim = PultAim.new(preload("res://scenes/bullet/bullet_020_lotus_orb.tscn"))
 	_lotus_aim.preview.configure_ground_throw(null, 0.0, _lawn_zombies, ATTACK_SPEED_MULTIPLIER)
@@ -267,6 +269,31 @@ func _flash_target(damage: int, zombie: Zombie000Base) -> void:
 		return
 	zombie.body.modulate = Color(1.8, 1.8, 1.8)
 	zombie.create_tween().tween_property(zombie.body, "modulate", Color.WHITE, 0.12)
+
+
+# 调试时沿用樱桃的双条样式和相对格子的高度，不给其他植物增加冷却。
+func _setup_bar_preview() -> void:
+	if not cherry_pot.debug_show_both_bars:
+		return
+	for i in pots.size():
+		var actor := pots[i]
+		if actor == cherry_pot:
+			continue
+		var offset := _cell_foot_position(Vector2i.ZERO, cherry_pot) - _cell_foot_position(Vector2i.ZERO, actor)
+		offset += _overhead_offset(actor)
+		var health := cherry_pot.health_bar.duplicate() as ProgressBar
+		actor.add_child(health)
+		health.position = cherry_pot.health_bar.position + offset
+		health.max_value = plants[i].hp_component.max_hp
+		health.value = plants[i].hp_component.curr_hp
+		health.show()
+		_preview_health[plants[i]] = health
+		if actor != cannon:
+			var blue := cherry_pot.bar.duplicate() as ProgressBar
+			actor.add_child(blue)
+			blue.position = cherry_pot.bar.position + offset
+			blue.value = blue.max_value
+			blue.show()
 
 
 func _prepare_manual_attacks() -> void:
@@ -877,9 +904,16 @@ func _update_selection_frame() -> void:
 	_update_badge_position()
 
 
+func _overhead_offset(actor: Node2D) -> Vector2:
+	if actor != lotus_pot:
+		return Vector2.ZERO
+	# 让藕花仙子的蓝条与其他植物的绿条齐平。
+	return Vector2(0.0, cherry_pot.health_bar.position.y - cherry_pot.bar.position.y)
+
+
 func _update_badge_position() -> void:
 	var bob := BADGE_BOB_DISTANCE * selection_breath_amount
-	selection_badge.position = selection_frame.position + Vector2(TILE_SIZE.x * 0.5, bob - SELECTION_BADGE_RISE)
+	selection_badge.position = selection_frame.position + Vector2(TILE_SIZE.x * 0.5, bob - SELECTION_BADGE_RISE) + _overhead_offset(selected_actor)
 
 
 func _update_selection_breathing() -> void:
@@ -1013,7 +1047,10 @@ func _camera_cell_offset(actor: Node2D) -> Vector2:
 
 
 func _process(delta: float) -> void:
-	cannon_bar.visible = cannon_anim.rest_left > 0.0
+	for plant in _preview_health:
+		if is_instance_valid(plant) and is_instance_valid(_preview_health[plant]):
+			_preview_health[plant].value = plant.hp_component.curr_hp
+	cannon_bar.visible = cherry_pot.debug_show_both_bars or cannon_anim.rest_left > 0.0
 	cannon_bar.value = cannon_bar.max_value - cannon_anim.rest_left
 	_update_grid_guides()
 	_update_aim_preview()
