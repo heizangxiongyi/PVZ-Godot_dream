@@ -1125,10 +1125,10 @@ tracks/92/path = NodePath("Body/BodyCorrect/CobCannon_cob:position")
 tracks/92/interp = 1
 tracks/92/loop_wrap = true
 tracks/92/keys = {
-"times": PackedFloat32Array(0, 0.083333, 0.166667, 0.25, 0.916667, 1, 1.08333, 1.16667),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.416667, 0.5, 0.583333, 0.666667, 0.75, 0.833333, 0.916667, 1, 1.08333, 1.16667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector2(1, 0), Vector2(0, 1), Vector2(0, 0), Vector2(0, 0), Vector2(24.2, -6.1), Vector2(24.1, -6.1), Vector2(24.1, -6.1), Vector2(24.1, -6.1)]
+"values": [Vector2(85, 11), Vector2(85, 11), Vector2(85, 11), Vector2(79.4, 9.4), Vector2(65.3, 5.5), Vector2(48.5, 0.7), Vector2(32.6, -3.7), Vector2(24.2, -6.1), Vector2(24.1, -6.1), Vector2(24.1, -6.1), Vector2(24.1, -6.1)]
 }
 tracks/93/type = "value"
 tracks/93/imported = false
@@ -1149,10 +1149,10 @@ tracks/94/path = NodePath("Body/BodyCorrect/CobCannon_cob:scale")
 tracks/94/interp = 1
 tracks/94/loop_wrap = true
 tracks/94/keys = {
-"times": PackedFloat32Array(0, 0.083333, 0.166667, 0.25, 0.333333, 0.416667, 0.5, 0.583333, 0.666667, 0.75, 0.833333, 0.916667, 1, 1.08333, 1.16667),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.416667, 0.5, 0.583333, 0.666667, 0.75, 0.833333, 0.916667, 1, 1.08333, 1.16667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.147), Vector2(0.15, 0.149), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15)]
+"values": [Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.15, 0.15), Vector2(0.21, 0.21), Vector2(0.36, 0.36), Vector2(0.54, 0.54), Vector2(0.71, 0.71), Vector2(0.8, 0.8), Vector2(0.8, 0.8), Vector2(0.8, 0.8), Vector2(0.8, 0.8)]
 }
 tracks/95/type = "value"
 tracks/95/imported = false
