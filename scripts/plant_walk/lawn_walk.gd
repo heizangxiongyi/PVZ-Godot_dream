@@ -53,10 +53,10 @@ const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
 const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
 const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
 const TORCH_SELECTION_BOUNDS := Rect2(-34, -98, 68, 112)
-# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry), P7 (lotus), P8 (coconut), P9 (fume).
-const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36), Color("#bc87ff"), Color("#efa766"), Color("#dc85ee")]
-const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73), Color("#ecd9ff"), Color("#ffe6bd"), Color("#ffdafa")]
-const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86), Color("#7341a8db"), Color("#934717db"), Color("#853a9fdb")]
+# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry), P7 (lotus), P8 (coconut), P9 (fume), P10 (cob cannon).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36), Color("#bc87ff"), Color("#efa766"), Color("#dc85ee"), Color("#ffda43")]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73), Color("#ecd9ff"), Color("#ffe6bd"), Color("#ffdafa"), Color("#fff8ad")]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86), Color("#7341a8db"), Color("#934717db"), Color("#853a9fdb"), Color("#a76a0bdb")]
 const MAP_ROWS := [
 	".........",
 	".#####...",
@@ -90,6 +90,9 @@ const CoconutAnim := preload("res://scripts/character/plant/coconut_anim.gd")
 ## 红框先按一格缩放 100×100 的原始内圈，再向炮口方向延伸一格。
 const COCONUT_ZONE_SCALE := Vector2(TILE_SIZE) / Vector2(100.0, 100.0)
 const COCONUT_SCENE := preload("res://scenes/bullet/bullet_021_coconut.tscn")
+const LawnCob := preload("res://scripts/plant_walk/lawn_cob_cannon.gd")
+@onready var cob: LawnCob = $CobCannon
+var cob_bar: ProgressBar
 @onready var cannon: Plant000Base = $Cannon
 @onready var cannon_anim: CoconutAnim = $Cannon/AnimComponent
 @onready var cannon_muzzle: Marker2D = $Cannon/Body/BodyCorrect/Marker2DBullet
@@ -99,13 +102,13 @@ var _coconut_preview: CoconutBall
 var _coconut_end_x: float
 var _coconut_impact := Vector2.INF
 
-@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot, lotus_pot, cannon, fume_pot]
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot, lotus_pot, cannon, fume_pot, cob]
 @onready var pots_front_first: Array[Node2D] = pots.duplicate()
-@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant, lotus, cannon, fume]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant, lotus, cannon, fume, cob]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
 	torch_pot: TORCH_START_CELL, umbrella_pot: UMBRELLA_START_CELL, cherry_pot: CHERRY_START_CELL,
-	lotus_pot: Vector2i(6, 1), cannon: Vector2i(8, 1), fume_pot: FUME_START_CELL,
+	lotus_pot: Vector2i(6, 1), cannon: Vector2i(8, 1), fume_pot: FUME_START_CELL, cob: Vector2i(1, 2),
 }
 @onready var selection_frame: Node2D = $SelectionFrame
 @onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
@@ -120,6 +123,7 @@ var _coconut_impact := Vector2.INF
 @onready var default_camera_zoom: Vector2 = camera.zoom
 
 var step_tweens: Dictionary[Node2D, Tween] = {}
+var step_directions: Dictionary[Node2D, Vector2i] = {}
 var basin_wheel_phase := 0.0
 var visible_grid := Rect2i()
 var grid_spacing := TILE_SIZE
@@ -158,6 +162,11 @@ func _ready() -> void:
 	SoundManager.stop_bgm()
 	get_window().focus_exited.connect(_stop_attack_hold)
 	child_entered_tree.connect(_set_bullet_layer)
+	cob.configure_lawn(Vector2(TILE_SIZE) * 3.0, ATTACK_SPEED_MULTIPLIER)
+	cob_bar = cannon_bar.duplicate() as ProgressBar
+	cob.add_child(cob_bar)
+	cob_bar.position += _overhead_offset(cob)
+	cob_bar.max_value = 1.0
 	_prepare_manual_attacks()
 	_setup_bar_preview()
 	_melon_aim = PultAim.new(MELON_PROJECTILE)
@@ -316,7 +325,7 @@ func _setup_bar_preview() -> void:
 		health.value = plants[i].hp_component.curr_hp
 		health.show()
 		_preview_health[plants[i]] = health
-		if actor != cannon:
+		if actor != cannon and actor != cob:
 			var blue := cherry_pot.bar.duplicate() as ProgressBar
 			actor.add_child(blue)
 			blue.position = cherry_pot.bar.position + offset
@@ -326,6 +335,7 @@ func _setup_bar_preview() -> void:
 
 func _prepare_manual_attacks() -> void:
 	_coconut_preview = _make_lawn_coconut()
+	cannon_anim.update_anim_speed_scale(ATTACK_SPEED_MULTIPLIER)
 	cannon_anim.rest_seconds = cannon_bar.max_value
 	cannon_anim.wake_after_cooldown = true
 	# 先更新冷却再绘制读条，避免抬头时读条还差一帧。
@@ -411,6 +421,10 @@ func _draw_grid_guides() -> void:
 		grid_guides.draw_line(Vector2(first.x, y), Vector2(last.x, y), color, grid_pixel_size.y, true)
 
 
+func _selection_size() -> Vector2:
+	return Vector2(TILE_SIZE.x * 2 if selected_actor == cob else TILE_SIZE.x, TILE_SIZE.y)
+
+
 func _draw_selection_corners(canvas: Node2D, vertical_sign: float) -> void:
 	var slot := pots.find(selected_actor)
 	var fill: Color = SELECTION_COLORS[slot]
@@ -426,7 +440,7 @@ func _draw_selection_corners(canvas: Node2D, vertical_sign: float) -> void:
 	border.append(corner[0])
 	var inner_edge := PackedVector2Array([Vector2(25, 6), Vector2(6, 6), Vector2(6, 19)])
 	var outer_highlight := PackedVector2Array([Vector2(2, 17), Vector2(2, 2), Vector2(24, 2)])
-	var tile_size := Vector2(TILE_SIZE)
+	var tile_size := _selection_size()
 	var inset := Vector2.ONE * (SELECTION_CORNER_INSET - SELECTION_CORNER_SPREAD * selection_breath_amount)
 	for horizontal_sign: float in [1.0, -1.0]:
 		var signs := Vector2(horizontal_sign, vertical_sign)
@@ -441,7 +455,7 @@ func _draw_selection_corners(canvas: Node2D, vertical_sign: float) -> void:
 
 
 func _draw_selection_corner_shadow(canvas: Node2D, bottom: bool) -> void:
-	var bounds := Rect2(Vector2.ZERO, Vector2(TILE_SIZE)).grow(7.0 + SELECTION_CORNER_SPREAD)
+	var bounds := Rect2(Vector2.ZERO, _selection_size()).grow(7.0 + SELECTION_CORNER_SPREAD)
 	bounds.size.y *= 0.5
 	if bottom:
 		bounds.position.y += bounds.size.y
@@ -451,7 +465,7 @@ func _draw_selection_corner_shadow(canvas: Node2D, bottom: bool) -> void:
 func _draw_selection_center_guide() -> void:
 	if not show_selection_center_guide:
 		return
-	var center_x := TILE_SIZE.x * 0.5
+	var center_x := _selection_size().x * 0.5
 	selection_frame.draw_line(Vector2(center_x, 0), Vector2(center_x, TILE_SIZE.y),
 		Color(0.92, 0.97, 1.0, 0.75), 1.0, true)
 
@@ -529,6 +543,8 @@ func _select_plant_at(viewport_point: Vector2) -> void:
 
 func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
 	var point := actor.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if actor == cob:
+		return Rect2(-40, -80, 160, 87).has_point(point) or _hits_plant_sprite(cob, viewport_point)
 	if actor == cannon:
 		return Rect2(-39, -76, 80, 81).has_point(point)
 	if actor == lotus_pot:
@@ -555,6 +571,9 @@ func _set_selected_actor(target: Node2D) -> void:
 	if selected_actor != target:
 		_stop_attack_hold()
 		selected_actor = target
+		selection_shadow_material.set_shader_parameter("tile_size", _selection_size())
+		selection_shadow.queue_redraw()
+		lower_selection_shadow.queue_redraw()
 		_preview_relay_enemy = null
 		_shown_relay_enemy = null
 		_update_plant_order()
@@ -579,6 +598,10 @@ func _stop_attack_hold() -> void:
 
 
 func _try_manual_attack(viewport_point: Vector2, free_aim: bool) -> void:
+	if selected_actor == cob:
+		if cob.is_bullet:
+			cob.attack_start(get_viewport().get_canvas_transform().affine_inverse() * viewport_point)
+		return
 	if selected_actor == cannon:
 		if cannon_anim.can_fire():
 			_face_selection_towards(viewport_point)
@@ -700,7 +723,7 @@ func _nearest_forward_enemy(row: int, pot: Node2D, shooter: Plant000Base) -> Zom
 
 func _update_aim_preview() -> void:
 	aim_preview.visible = (
-		(selected_actor == fume_pot or selected_actor == player or selected_actor in [melon_pot, lotus_pot, cannon] or selected_actor == water_basin)
+		(selected_actor == fume_pot or selected_actor == player or selected_actor in [melon_pot, lotus_pot, cannon, cob] or selected_actor == water_basin)
 		and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 		and get_viewport_rect().has_point(get_viewport().get_mouse_position())
 	)
@@ -721,7 +744,11 @@ func _cattail_direction(origin: Vector2, target: Vector2) -> Vector2:
 
 func _draw_aim_preview() -> void:
 	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
-	if selected_actor == cannon:
+	if selected_actor == cob:
+		var point := get_local_mouse_position()
+		_draw_aim_ring(point, unit)
+		_draw_blast_rect(Rect2(point - cob.blast_size * 0.5, cob.blast_size), Color("#ffda43"), unit)
+	elif selected_actor == cannon:
 		_draw_coconut_preview(unit)
 	elif selected_actor == fume_pot:
 		var origin := to_local(fume.attack_component.markers_2d_bullet[0].global_position)
@@ -748,6 +775,8 @@ func _cannon_endpoint(mouse_x: float) -> float:
 
 func _make_lawn_coconut() -> CoconutBall:
 	var ball := COCONUT_SCENE.instantiate() as CoconutBall
+	ball.speed *= ATTACK_SPEED_MULTIPLIER
+	ball.rotation_period /= ATTACK_SPEED_MULTIPLIER
 	ball.configure_blast_zones(Vector2(TILE_SIZE), COCONUT_ZONE_SCALE)
 	return ball
 
@@ -795,6 +824,10 @@ func _draw_blast_zone(impact: Vector2, collider: CollisionShape2D, color: Color,
 	var center := impact + collider.position * Vector2(_cannon_side(), 1.0)
 	var rect := collider.shape.get_rect()
 	rect.position += center
+	_draw_blast_rect(rect, color, unit)
+
+
+func _draw_blast_rect(rect: Rect2, color: Color, unit: float) -> void:
 	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 	for i in range(4):
 		var a: Vector2 = corners[i]
@@ -976,6 +1009,8 @@ func _update_selection_frame() -> void:
 
 
 func _overhead_offset(actor: Node2D) -> Vector2:
+	if actor == cob:
+		return Vector2(TILE_SIZE.x * 0.5, 0)
 	if actor != lotus_pot:
 		return Vector2.ZERO
 	# 让藕花仙子的蓝条与其他植物的绿条齐平。
@@ -1073,7 +1108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			cherry_pot.detonate()
 		MOUSE_BUTTON_LEFT:
-			if selected_actor in [melon_pot, lotus_pot, cannon, fume_pot] and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+			if selected_actor in [melon_pot, lotus_pot, cannon, fume_pot, cob] and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
 				_begin_attack_hold(event.position, true)
 			else:
 				_select_plant_at(event.position)
@@ -1124,6 +1159,8 @@ func _process(delta: float) -> void:
 	for plant in _preview_health:
 		if is_instance_valid(plant) and is_instance_valid(_preview_health[plant]):
 			_preview_health[plant].value = plant.hp_component.curr_hp
+	cob_bar.visible = cherry_pot.debug_show_both_bars or not cob.is_bullet
+	cob_bar.value = cob.reload_fraction()
 	cannon_bar.visible = cherry_pot.debug_show_both_bars or cannon_anim.rest_left > 0.0
 	cannon_bar.value = cannon_bar.max_value - cannon_anim.rest_left
 	_update_grid_guides()
@@ -1144,9 +1181,17 @@ func _process(delta: float) -> void:
 	if direction == Vector2i.ZERO:
 		return
 	var step: Tween = step_tweens.get(selected_actor)
-	if step == null or not step.is_running():
-		pot_cells[selected_actor] += direction
-		step_tweens[selected_actor] = _step_to(selected_actor, pot_cells[selected_actor], direction)
+	var advance := direction
+	if step != null and step.is_running():
+		# 两键错开按下时，给正在进行的直行补上另一轴，不重复走原来那一格。
+		var current := step_directions[selected_actor]
+		advance = direction - current
+		if direction.x == 0 or direction.y == 0 or advance.length_squared() != 1:
+			return
+		step.kill()
+	pot_cells[selected_actor] += advance
+	step_directions[selected_actor] = direction
+	step_tweens[selected_actor] = _step_to(selected_actor, pot_cells[selected_actor])
 
 
 
@@ -1157,6 +1202,8 @@ func _update_selected_facing() -> void:
 
 
 func _face_selection_towards(viewport_point: Vector2) -> void:
+	if selected_actor == cob:
+		return
 	if selected_actor == cannon and cannon_anim.firing and cannon_anim.rest_left == 0.0:
 		return
 	if selected_actor == torch_pot or selected_actor == umbrella_pot or selected_actor == cherry_pot:
@@ -1180,17 +1227,20 @@ func _movement_direction() -> Vector2i:
 	return Vector2i(int(right) - int(left), int(down) - int(up))
 
 
-func _step_to(actor: Node2D, cell: Vector2i, direction: Vector2i) -> Tween:
-	var duration := STEP_TIME * direction.length()
+func _step_to(actor: Node2D, cell: Vector2i) -> Tween:
+	var target := _cell_foot_position(cell, actor)
+	# 转向时从当前实际位置续走，按剩余格距计算时长和轮子转角。
+	var remaining := (target - actor.position) / Vector2(TILE_SIZE)
+	var duration := STEP_TIME * remaining.length()
 	var tween := create_tween()
-	tween.tween_method(_move_actor.bind(actor), actor.position, _cell_foot_position(cell, actor), duration)
-	if direction.x == 0 or actor == cannon:
+	tween.tween_method(_move_actor.bind(actor), actor.position, target, duration)
+	if is_zero_approx(remaining.x) or actor == cannon or actor == cob:
 		return tween
 	if actor == water_basin:
-		var phase_delta := TAU * duration / BASIN_WHEEL_SWAY_PERIOD * direction.x
+		var phase_delta := TAU * duration / BASIN_WHEEL_SWAY_PERIOD * signf(remaining.x)
 		tween.parallel().tween_method(_update_basin_wheel_sway, basin_wheel_phase, basin_wheel_phase + phase_delta, duration)
 	else:
-		var turn := 90.0 * direction.x
+		var turn := 90.0 * remaining.x
 		for face_path: NodePath in [^"LeftWheel/Face", ^"RightWheel/Face"]:
 			tween.parallel().tween_property(actor.get_node(face_path), "rotation_degrees", turn, duration).as_relative()
 	return tween

@@ -1,4 +1,7 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_048_cob_cannon.tscn" id="20_cob"]
+[ext_resource type="Script" path="res://scripts/plant_walk/lawn_cob_cannon.gd" id="21_lawn_cob"]
 
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_011_fume_shroom.tscn" id="19_fume"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_069_coconut_cannon.tscn" id="18_coconut"]
@@ -173,6 +176,11 @@ theme_override_styles/background = SubResource("StyleBox_regrowth_bg")
 theme_override_styles/fill = SubResource("StyleBox_regrowth_fill")
 step = 0.0
 show_percentage = false
+
+[node name="CobCannon" parent="." instance=ExtResource("20_cob")]
+script = ExtResource("21_lawn_cob")
+charge_cd = 15.0
+character_init_type = 1
 
 [node name="Cannon" parent="." instance=ExtResource("18_coconut")]
 character_init_type = 1

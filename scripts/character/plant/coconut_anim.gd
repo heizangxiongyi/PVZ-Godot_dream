@@ -5,7 +5,7 @@ signal launch
 var rate := 1.0
 var firing := false
 # 从炮弹离膛开始计时。
-@export var rest_seconds := 20.0
+@export var rest_seconds := 23.0
 var wake_after_cooldown := false
 const WAKE_START := 149.0
 const WAKE_END := 192.0
