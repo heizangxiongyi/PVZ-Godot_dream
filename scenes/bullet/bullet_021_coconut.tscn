@@ -14,6 +14,7 @@ size = Vector2(260, 300)
 script = ExtResource("2_script")
 bullet_type = 21
 attack_value = 1800
+bullet_mode = 1
 speed = 660.0
 is_rotate = true
 rotation_period = 2.0
