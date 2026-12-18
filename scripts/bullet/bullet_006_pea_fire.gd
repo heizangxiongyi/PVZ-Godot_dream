@@ -32,6 +32,10 @@ func attack_once(enemy:Character000Base):
 		enemy.be_burn(burn_time, true)
 		enemy.cancel_wet()
 	## 溅射在 super() 之后才结算，那时基类 push/pop 已退出，不自己标来源会记成「其他」
-	var prev_source := Global.push_damage_source(damage_source)
+	# 普通豌豆没有溅射。只有火炬点燃的火球才把整段溅射记为增伤。
+	var splash_boost: DamageBoost
+	if damage_boost != null:
+		splash_boost = DamageBoost.new(damage_boost.source, 0.0)
+	var prev_source := Global.push_damage_source(damage_source, splash_boost)
 	spatter_component.spatter_all_area_zombie(enemy)
 	Global.pop_damage_source(prev_source)

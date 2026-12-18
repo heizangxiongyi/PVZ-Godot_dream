@@ -830,6 +830,7 @@ func _launch_melon() -> void:
 		Bullet000Base.E_InitParasAttr.BulletLane: floori((_melon_aim.landing.y - terrain.position.y) / TILE_SIZE.y),
 		Bullet000Base.E_InitParasAttr.EnemyGloPos: to_global(_melon_aim.landing),
 	})
+	melon.damage_source = Global.make_plant_damage_source(melon_pult.plant_type)
 	_configure_pult_throw(melon, melon_pot, _melon_aim)
 	add_child(melon)
 	attack.play_throw_sfx()
@@ -873,6 +874,7 @@ func _launch_pea() -> void:
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
 		Bullet000Base.E_InitParasAttr.Direction: _pea_direction(),
 	})
+	pea.damage_source = Global.make_plant_damage_source(pea_shooter.plant_type)
 	pea.speed = PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
 	add_child(pea)
 	attack.play_throw_sfx()

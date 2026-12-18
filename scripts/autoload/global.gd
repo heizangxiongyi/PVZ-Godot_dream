@@ -537,6 +537,13 @@ const DAMAGE_SOURCE_HAMMER := &"hammer"
 const DAMAGE_SOURCE_OTHER := &"other"
 ## 本次关卡各来源累计伤害 { StringName: int }
 var damage_stats: Dictionary = {}
+## 增伤是总伤害中的一部分，独立展示，不再加到总伤害。
+var bonus_damage_stats: Dictionary = {}
+
+const DamageBoost := preload("res://scripts/bullet/damage_boost.gd")
+
+## 与伤害来源同步入栈，嵌套的其他攻击不继承本发的增伤。
+var _boost_stack: Array[DamageBoost] = []
 ## 正在结算的伤害来源：由发起方 push，结算完 pop（子弹/炸弹/锤子等）
 var _damage_source: StringName = &""
 var _damage_stats_panel: CanvasLayer
@@ -548,13 +555,15 @@ func make_plant_damage_source(plant_type: int) -> StringName:
 	return StringName("plant_%d" % plant_type)
 
 ## 标记接下来这段结算的伤害来源，返回上一个来源（结算完要还原）
-func push_damage_source(source: StringName) -> StringName:
+func push_damage_source(source: StringName, boost: DamageBoost = null) -> StringName:
+	_boost_stack.append(boost)
 	var prev := _damage_source
 	_damage_source = source
 	return prev
 
 ## 还原伤害来源
 func pop_damage_source(prev: StringName) -> void:
+	_boost_stack.pop_back()
 	_damage_source = prev
 
 ## 读当前正在结算的来源。给"延迟/异步结算"用：函数入口把来源记在局部变量里，
@@ -571,9 +580,19 @@ func record_zombie_damage(amount: int) -> void:
 		source = DAMAGE_SOURCE_OTHER
 	damage_stats[source] = int(damage_stats.get(source, 0)) + amount
 
+	if _boost_stack.is_empty() or _boost_stack.back() == null:
+		return
+	var boost: DamageBoost = _boost_stack.back()
+	# 双倍强化记飘字的一半。保留小数，整局汇总后再取整。
+	var bonus := amount * (1.0 - boost.base_fraction)
+	if bonus > 0.0:
+		bonus_damage_stats[boost.source] = float(bonus_damage_stats.get(boost.source, 0.0)) + bonus
+
 ## 清空统计（每次进关卡时调用）
 func reset_damage_stats() -> void:
 	damage_stats.clear()
+	bonus_damage_stats.clear()
+	_boost_stack.clear()
 	_damage_source = &""
 	_is_leaving_level = false
 
@@ -610,10 +629,11 @@ func get_damage_source_plant_type(source: StringName) -> int:
 	return int(text.trim_prefix("plant_"))
 
 ## 按伤害从高到低排好序的统计：[{source, name, value, plant_type}]
-func get_damage_stats_sorted() -> Array[Dictionary]:
+func get_damage_stats_sorted(bonus_only := false) -> Array[Dictionary]:
+	var totals := bonus_damage_stats if bonus_only else damage_stats
 	var list: Array[Dictionary] = []
-	for source: StringName in damage_stats.keys():
-		var value := int(damage_stats[source])
+	for source: StringName in totals.keys():
+		var value := roundi(float(totals[source])) if bonus_only else int(totals[source])
 		if value <= 0:
 			continue
 		list.append({

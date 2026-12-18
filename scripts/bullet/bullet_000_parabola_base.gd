@@ -507,6 +507,8 @@ func _leave_umbrella(boosted: bool) -> void:
 	if bounced:
 		umbrella_damage_multiplier = UMBRELLA_DAMAGE_MULTIPLIER
 		attack_value *= umbrella_damage_multiplier
+		damage_boost = DamageBoost.new(
+			Global.make_plant_damage_source(Global.PlantType.P038UmbrellaLeaf), 1.0 / umbrella_damage_multiplier)
 		_retarget_on_umbrella_bounce()
 		_start_umbrella_parabola()
 		return

@@ -264,8 +264,23 @@ func _fill_rows() -> void:
 	for entry: Dictionary in stats:
 		_rows.add_child(_make_row(entry))
 
+	var bonuses := Global.get_damage_stats_sorted(true)
+	if bonuses.is_empty():
+		return
+	var heading := Label.new()
+	heading.text = "辅助增伤（已计入总伤害）"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.custom_minimum_size.y = 42.0
+	heading.add_theme_font_size_override(&"font_size", 20)
+	heading.add_theme_color_override(&"font_color", COLOR_TEXT)
+	_rows.add_child(heading)
+	_rows.add_child(_make_top_line())
+	for entry: Dictionary in bonuses:
+		_rows.add_child(_make_row(entry, true))
 
-func _make_row(entry: Dictionary) -> Control:
+
+func _make_row(entry: Dictionary, is_bonus := false) -> Control:
 	var wrapper := VBoxContainer.new()
 	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wrapper.add_theme_constant_override(&"separation", 0)
@@ -307,7 +322,8 @@ func _make_row(entry: Dictionary) -> Control:
 	text_box.add_child(name_label)
 
 	var value_label := Label.new()
-	value_label.text = "总伤害：%s" % Global.format_damage_value(int(entry["value"]))
+	var caption := "增伤 +%s" if is_bonus else "总伤害：%s"
+	value_label.text = caption % Global.format_damage_value(int(entry["value"]))
 	value_label.add_theme_font_size_override(&"font_size", 24)
 	value_label.add_theme_color_override(&"font_color", COLOR_AMOUNT)
 	value_label.add_theme_color_override(&"font_outline_color", Color(1.0, 0.95, 0.82, 0.5))

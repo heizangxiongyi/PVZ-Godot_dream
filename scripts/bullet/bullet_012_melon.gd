@@ -10,7 +10,7 @@ func attack_once(enemy:Character000Base):
 		enemy = _first_contact()
 	super(enemy)
 	## 溅射在 super() 之后才结算，那时基类 push/pop 已退出，不自己标来源会记成「其他」
-	var prev_source := Global.push_damage_source(damage_source)
+	var prev_source := Global.push_damage_source(damage_source, damage_boost)
 	if targets_ground:
 		var splash := _hit_areas(_area_query(spatter_component.area_2d_spatter), spatter_component.spatter_lane_up_down)
 		spatter_component.spatter_areas(splash, enemy, lane, umbrella_damage_multiplier)

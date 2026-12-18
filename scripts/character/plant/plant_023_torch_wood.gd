@@ -39,6 +39,9 @@ func _up_bullet(curr_bullet:Bullet000Base):
 		bullet_up.speed *= upgrade_speed_multiplier
 		## 升级后的子弹继承原子弹的伤害来源（关卡结束的伤害统计）
 		bullet_up.damage_source = curr_bullet.damage_source
+		# 冰豌豆连续经过两座火炬时，保留第一次强化前的基础份额。
+		var base_share := curr_bullet.damage_boost.base_fraction if curr_bullet.damage_boost != null else 1.0
+		bullet_up.damage_boost = Bullet000Base.DamageBoost.new(Global.make_plant_damage_source(plant_type), base_share / 2.0)
 		if bullet_up is BulletLinear000Base and curr_bullet is BulletLinear000Base:
 			bullet_up.copy_storm_flight(curr_bullet)
 		curr_bullet_up.append(bullet_up)

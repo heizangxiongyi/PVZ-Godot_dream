@@ -54,6 +54,9 @@ var lane :int = -1
 ## 造成伤害的来源（发射这颗子弹的植物），用于关卡结束的伤害统计。
 ## 由发射方在生成子弹时写入（Global.make_plant_damage_source），空串记成「其他」
 var damage_source: StringName = &""
+## 强化效果跟随这发子弹，不改变输出植物的归属。
+const DamageBoost := preload("res://scripts/bullet/damage_boost.gd")
+var damage_boost: DamageBoost
 
 @export_group("子弹升级相关")
 ## 是否可以升级子弹
@@ -191,7 +194,7 @@ func attack_once(enemy:Character000Base):
 	if max_attack_num != -1 and curr_attack_num > max_attack_num:
 		return
 	## 对敌人造成伤害（把来源标进去，溅射/连锁等同步触发的伤害也归到这颗子弹的植物）
-	var prev_source := Global.push_damage_source(damage_source)
+	var prev_source := Global.push_damage_source(damage_source, damage_boost)
 	## 对敌人造成伤害
 	_attack_enemy(enemy)
 	Global.pop_damage_source(prev_source)

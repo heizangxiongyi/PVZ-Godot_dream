@@ -385,7 +385,7 @@ func attack_once(enemy: Character000Base) -> void:
 	##    数量会跳着涨，衰减倍率会算错。
 	curr_attack_num += 1
 	attack_value = _damage_of_hit(curr_attack_num - 1) * umbrella_damage_multiplier
-	var prev_source: StringName = Global.push_damage_source(damage_source)
+	var prev_source: StringName = Global.push_damage_source(damage_source, damage_boost)
 	_attack_enemy(enemy)
 	Global.pop_damage_source(prev_source)
 
@@ -502,7 +502,7 @@ func _spatter(direct_hit: Character000Base) -> void:
 		return
 	var dmg := _splash_damage(victims.size(), umbrella_damage_multiplier)
 	for z: Character000Base in victims:
-		var prev_source: StringName = Global.push_damage_source(damage_source)
+		var prev_source: StringName = Global.push_damage_source(damage_source, damage_boost)
 		## 攻击模式跟直击保持一致（= bullet_mode，西瓜同款 Penetration 穿门打本体）。
 		## 🔴 不要写死 Norm：直击穿门、溅射却被铁门挡住的话，
 		##    会出现「同一发打铁门僵尸，本体掉血但旁边那只隔着门没掉」的怪事。

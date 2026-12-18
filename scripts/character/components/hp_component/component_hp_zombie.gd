@@ -117,7 +117,7 @@ func get_all_hp():
 ## [trigger_be_attack_SFX:bool]:是否触发受击音效
 ## [is_drop_2:bool] 是否有掉落额外条件
 ## [element:int] 伤害元素（Global.E_DamageElement），只用来给伤害飘字上色
-## [record_show_only:bool] 统计面板记「飘字那个数」而不是真实掉血。
+## [record_show_only:bool] 秒杀同时击中手持防具和本体时，按总血量池计算飘字。
 ##   只有秒杀类（樱桃/辣椒/毁灭菇/土豆雷/倭瓜/缠绕海草/大嘴花/玉米加农炮）传 true，其它一律 false。
 ## return bool: 返回是否死亡
 func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMode.Norm, is_drop_on_death=true, trigger_be_attack_SFX:=true, is_drop_2:=true, element:int=Global.E_DamageElement.Normal, record_show_only:bool = false, suppress_damage_feedback:bool = false):
@@ -290,16 +290,9 @@ func Hp_loss(attack_value:int, bullet_mode : Global.AttackMode = Global.AttackMo
 		## 其他情况（普通僵尸/路障/铁桶等）：飘字受总血量池限制
 		display_damage = mini(shown_damage, damage_number_remaining)
 		damage_number_remaining -= display_damage
-	## 伤害统计记账（关卡结束面板）：默认记这一发的真实掉血（本体+防具）
-	## 不能用 display_damage —— 它被飘字池截断（普通僵尸池上限只有 200，
-	## 路障 570），会把黄桃的 480 记成 240、甚至只剩「剩余血量」
-	##
-	## 秒杀类植物（record_show_only）例外：面板记**和飘字一模一样的数**。
-	## 这类植物一发就把僵尸清空，飘字池那个 −70 的余量会让两个面板对不上
-	## （铁桶：飘 1300、记 1370），所以干脆让统计跟着飘字走。
-	## 离场清除仍然扣空血量并发送死亡/波次信号，但不属于玩家造成的伤害。
+	## 输出和辅助共用截断后的飘字数值。关闭飘字显示不影响记账，离场清除不计。
 	if not suppress_damage_feedback:
-		Global.record_zombie_damage(display_damage if record_show_only else int(loss_hp))
+		Global.record_zombie_damage(display_damage)
 		if is_can_look_hp and display_damage > 0:
 			Global.spawn_damage_number(owner_character.global_position, display_damage, element)
 	if flag_loss & 1:
