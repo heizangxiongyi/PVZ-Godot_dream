@@ -128,6 +128,7 @@ var painted_tiles: Dictionary[Vector2i, Sprite2D] = {}
 var tile_draw_order: Array[Vector2i] = []
 var is_camera_dragging := false
 var selected_actor: Node2D
+var _attack_held := false
 var cattail_shot_target := Vector2.ZERO
 class PultAim:
 	var landing := Vector2.ZERO
@@ -155,6 +156,7 @@ var selection_breath_amount := 0.0
 
 func _ready() -> void:
 	SoundManager.stop_bgm()
+	get_window().focus_exited.connect(_stop_attack_hold)
 	child_entered_tree.connect(_set_bullet_layer)
 	_prepare_manual_attacks()
 	_setup_bar_preview()
@@ -350,8 +352,7 @@ func _prepare_manual_attacks() -> void:
 	fume.attack_component.manual_shot_handler = _launch_fume
 	var fume_tree := fume.attack_component.animation_tree
 	var fume_speed: float = fume_tree.get("parameters/TimeScale 2/scale")
-	# 大喷菇原动作约 0.604 秒，额外加速到与豌豆相同的 1/3 秒。
-	fume_tree.set("parameters/TimeScale 2/scale", fume_speed * ATTACK_SPEED_MULTIPLIER * 1.8125)
+	fume_tree.set("parameters/TimeScale 2/scale", fume_speed * ATTACK_SPEED_MULTIPLIER)
 	pea_shooter.attack_component.manual_shot_handler = _launch_pea
 	var pea_tree := pea_shooter.attack_component.animation_tree
 	var pea_shot_speed: float = pea_tree.get("parameters/TimeScale 2/scale")
@@ -520,7 +521,7 @@ func _select_plant_at(viewport_point: Vector2) -> void:
 		if _hits_actor(actor, viewport_point):
 			_set_selected_actor(actor)
 			return
-	_try_manual_attack(viewport_point)
+	_begin_attack_hold(viewport_point)
 
 
 func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
@@ -549,6 +550,7 @@ func _hits_plant_sprite(plant: Plant000Base, viewport_point: Vector2) -> bool:
 
 func _set_selected_actor(target: Node2D) -> void:
 	if selected_actor != target:
+		_stop_attack_hold()
 		selected_actor = target
 		_preview_relay_enemy = null
 		_shown_relay_enemy = null
@@ -561,9 +563,19 @@ func _set_selected_actor(target: Node2D) -> void:
 		_follow_camera(selected_actor)
 
 
-func _try_manual_attack(viewport_point: Vector2, free_aim := false) -> void:
-	if selected_actor == null or selected_actor == torch_pot or selected_actor == umbrella_pot or selected_actor == cherry_pot:
+# 仅攻击点击开启连发，按住选中植物的那一击不会开火。
+func _begin_attack_hold(viewport_point: Vector2, free_aim := false) -> void:
+	if selected_actor == null or selected_actor in [torch_pot, umbrella_pot, cherry_pot]:
 		return
+	_attack_held = true
+	_try_manual_attack(viewport_point, free_aim)
+
+
+func _stop_attack_hold() -> void:
+	_attack_held = false
+
+
+func _try_manual_attack(viewport_point: Vector2, free_aim: bool) -> void:
 	if selected_actor == cannon:
 		if cannon_anim.can_fire():
 			_face_selection_towards(viewport_point)
@@ -1016,6 +1028,9 @@ func _is_grass_cell(cell: Vector2i) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# 松键可能发生在界面按钮上，先于 GUI 处理，避免继续连发。
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_stop_attack_hold()
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			_return_to_menu()
@@ -1052,7 +1067,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			cherry_pot.detonate()
 		MOUSE_BUTTON_LEFT:
 			if selected_actor in [melon_pot, lotus_pot, cannon, fume_pot] and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
-				_try_manual_attack(event.position, true)
+				_begin_attack_hold(event.position, true)
 			else:
 				_select_plant_at(event.position)
 		MOUSE_BUTTON_MIDDLE:
@@ -1112,6 +1127,12 @@ func _process(delta: float) -> void:
 	if selected_actor == null:
 		return
 	_update_selected_facing()
+	if _attack_held:
+		var cursor := get_viewport().get_mouse_position()
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_stop_attack_hold()
+		elif not is_camera_dragging and get_viewport_rect().has_point(cursor):
+			_try_manual_attack(cursor, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	var direction := _movement_direction()
 	if direction == Vector2i.ZERO:
 		return
