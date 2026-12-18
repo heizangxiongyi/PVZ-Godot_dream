@@ -79,7 +79,8 @@ const MAP_ROWS := [
 const CoconutBall := preload("res://scripts/bullet/bullet_021_coconut.gd")
 const CoconutAnim := preload("res://scripts/character/plant/coconut_anim.gd")
 # 前院相邻格中心间距约为 80 × 100，探路按实际格距换算爆炸范围。
-const COCONUT_ZONE_SCALE := Vector2(TILE_SIZE) / Vector2(80.0, 100.0)
+## 红框先按一格缩放 100×100 的原始内圈，再向炮口方向延伸一格。
+const COCONUT_ZONE_SCALE := Vector2(TILE_SIZE) / Vector2(100.0, 100.0)
 const COCONUT_SCENE := preload("res://scenes/bullet/bullet_021_coconut.tscn")
 @onready var cannon: Plant000Base = $Cannon
 @onready var cannon_anim: CoconutAnim = $Cannon/AnimComponent
@@ -299,7 +300,9 @@ func _setup_bar_preview() -> void:
 func _prepare_manual_attacks() -> void:
 	_coconut_preview = _make_lawn_coconut()
 	cannon_anim.rest_seconds = cannon_bar.max_value
-	cannon_anim.allow_fire_on_wake = false
+	cannon_anim.wake_after_cooldown = true
+	# 先更新冷却再绘制读条，避免抬头时读条还差一帧。
+	cannon_anim.process_priority = process_priority - 1
 	cannon_anim.resume_anim()
 	cannon_anim.launch.connect(_launch_coconut)
 	# 探路只允许左键起手。关闭索敌触发的延迟首发和后续冷却循环。
@@ -692,13 +695,7 @@ func _cannon_endpoint(mouse_x: float) -> float:
 
 func _make_lawn_coconut() -> CoconutBall:
 	var ball := COCONUT_SCENE.instantiate() as CoconutBall
-	# 预览和实弹使用同一套尺寸，复制形状，避免修改普通关卡的共享资源。
-	for path in ["inner/CollisionShape2D", "outer/CollisionShape2D"]:
-		var collider := ball.get_node(path) as CollisionShape2D
-		var box := collider.shape.duplicate() as RectangleShape2D
-		box.size *= COCONUT_ZONE_SCALE
-		collider.shape = box
-		collider.position *= COCONUT_ZONE_SCALE
+	ball.configure_blast_zones(Vector2(TILE_SIZE), COCONUT_ZONE_SCALE)
 	return ball
 
 

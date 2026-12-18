@@ -183,6 +183,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		## F5 冰雹（物理冰雹雨，半接入天气系统）
 		if event.keycode == KEY_F5:
 			toggle_hail_weather()
+		# 闪电独立于降水和滤镜。组合键只触发一次，方便比较两种极性。
+		if event.keycode == KEY_F6:
+			if event.shift_pressed or event.ctrl_pressed:
+				if main_game_progress == E_MainGameProgress.MAIN_GAME and not get_tree().paused:
+					_strike_lightning(1 if event.shift_pressed else -1)
+			else:
+				_lightning_enabled = not _lightning_enabled
+				_lightning_left = 0.0
 
 ## 方向键风力控制 + 鼠标调试（滚轮缩放、中键拖动）放在 _input（UI之前接收）
 func _input(event: InputEvent) -> void:
@@ -1284,6 +1292,64 @@ func toggle_hail_weather() -> void:
 	else:
 		_run_weather_change(WeatherType.HAIL)
 
+const StormBolt := preload("res://scripts/fx/storm_bolt.gd")
+var _lightning_enabled := false
+var _lightning_left := 0.0
+
+
+func _tick_lightning(delta: float) -> void:
+	if not _lightning_enabled or main_game_progress != E_MainGameProgress.MAIN_GAME or get_tree().paused:
+		return
+	_lightning_left -= delta
+	if _lightning_left <= 0.0:
+		_strike_lightning()
+		_lightning_left = randf_range(3.0, 5.0)
+
+
+func _strike_lightning(forced_sign := 0) -> void:
+	var candidates: Array[Plant000Base] = []
+	var cells: Array[PlantCell] = []
+	for row in plant_cell_manager.all_plant_cells:
+		for entry: Variant in row:
+			if not is_instance_valid(entry) or not (entry is PlantCell) or entry.is_queued_for_deletion():
+				continue
+			var cell := entry as PlantCell
+			cells.append(cell)
+			# 格子可能仍保留已释放的植物。先按槽位读 Variant，避免循环赋值时就触发类型检查。
+			for slot in cell.plant_in_cell:
+				var occupant: Variant = cell.plant_in_cell.get(slot)
+				if not is_instance_valid(occupant) or not (occupant is Plant000Base):
+					continue
+				var plant := occupant as Plant000Base
+				if not plant.is_death and not plant.is_queued_for_deletion() and plant.is_visible_in_tree():
+					candidates.append(plant)
+	if cells.is_empty():
+		return
+	var target: Plant000Base
+	var point: Vector2
+	var polarity := forced_sign
+	if forced_sign != 0:
+		point = get_global_mouse_position()
+		var nearest := INF
+		for plant in candidates:
+			var distance := (plant.global_position + Vector2.UP * 40.0).distance_squared_to(point)
+			if distance < nearest:
+				target = plant
+				nearest = distance
+	else:
+		polarity = 1 if randf() < 0.5 else -1
+		if candidates.is_empty():
+			var ground: PlantCell = cells.pick_random()
+			point = ground.global_position + ground.size * Vector2(0.5, 0.8)
+		else:
+			target = candidates.pick_random()
+	if target != null:
+		point = target.global_position + Vector2.UP * 50.0
+	var bolt := StormBolt.new()
+	bullets.add_child(bolt)
+	bolt.strike(target, point, polarity)
+
+
 ## 冰雹每帧处理：生成物理冰雹（由天气系统控制 _hail_spawn_active）
 func _hail_sky_process(delta: float) -> void:
 	if not _hail_spawn_active:
@@ -2258,6 +2324,7 @@ func _process(_delta: float) -> void:
 	_update_wind_debug_label()
 	## 冰雹（F5物理冰雹雨）
 	_hail_sky_process(_delta)
+	_tick_lightning(_delta)
 	## 云朵剪影飘过效果
 	_cloud_silhouette_process(_delta)
 	## 三叶草风线特效倒计时

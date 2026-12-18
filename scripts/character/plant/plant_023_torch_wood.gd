@@ -39,6 +39,8 @@ func _up_bullet(curr_bullet:Bullet000Base):
 		bullet_up.speed *= upgrade_speed_multiplier
 		## 升级后的子弹继承原子弹的伤害来源（关卡结束的伤害统计）
 		bullet_up.damage_source = curr_bullet.damage_source
+		if bullet_up is BulletLinear000Base and curr_bullet is BulletLinear000Base:
+			bullet_up.copy_storm_flight(curr_bullet)
 		curr_bullet_up.append(bullet_up)
 		bullets.add_child(bullet_up)
 		## 继承原子弹的大小和伤害（大豆过火炬变大火球）

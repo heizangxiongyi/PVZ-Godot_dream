@@ -109,6 +109,8 @@ func _shoot_bullet():
 func set_bullet_damage_source(bullet: Bullet000Base) -> void:
 	if owner is Plant000Base:
 		bullet.damage_source = Global.make_plant_damage_source((owner as Plant000Base).plant_type)
+		if bullet is BulletLinear000Base:
+			bullet.inherit_storm_charge(owner as Plant000Base)
 
 
 func get_bullet_paras(marker_2d_bullet_glo_pos:Vector2, ray_direction:Vector2) -> Dictionary[Bullet000Base.E_InitParasAttr,Variant]:

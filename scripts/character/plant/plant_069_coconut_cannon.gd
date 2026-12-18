@@ -1,5 +1,7 @@
 extends Plant000Base
 
+const CoconutBall := preload("res://scripts/bullet/bullet_021_coconut.gd")
+
 func ready_norm_signal_connect():
 	super()
 	$Body/Area2DMouse.add_child(preload("res://scripts/character/components/cannon_cursor.gd").new(_can_fire))
@@ -24,7 +26,9 @@ func _launch():
 	if is_death or not is_instance_valid(Global.main_game):
 		return
 	var bullets: Node2D = Global.main_game.bullets
-	var ball: Bullet000Base = Global.get_bullet_scenes(Global.BulletType.Bullet021Coconut).instantiate()
+	var ball: CoconutBall = Global.get_bullet_scenes(Global.BulletType.Bullet021Coconut).instantiate()
+	var cell_size := plant_cell.size if is_instance_valid(plant_cell) else Vector2(80, 100)
+	ball.configure_blast_zones(cell_size, Vector2(cell_size.x / 100.0, 1.0))
 	ball.init_bullet({
 		Bullet000Base.E_InitParasAttr.BulletLane: lane,
 		Bullet000Base.E_InitParasAttr.Position: bullets.to_local($Body/BodyCorrect/Marker2DBullet.global_position),

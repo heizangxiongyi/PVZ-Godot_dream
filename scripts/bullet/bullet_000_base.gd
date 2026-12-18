@@ -15,6 +15,8 @@ class_name Bullet000Base
 @export var bullet_camp:Global.CharacterType = Global.CharacterType.Plant
 ## 子弹是否旋转
 @export var is_rotate := false
+## 自转一圈所需的秒数
+@export_range(0.01, 60.0, 0.01) var rotation_period := 1.0
 ## 最大攻击次数(-1表示可以无限攻击)
 @export var max_attack_num:=1
 ## 当前攻击次数
@@ -63,7 +65,7 @@ func _ready() -> void:
 	if is_rotate:
 		var tween = create_tween()
 		tween.set_loops()
-		tween.tween_property(body, "rotation", TAU, 1.0).as_relative()
+		tween.tween_property(body, "rotation", TAU, rotation_period).as_relative()
 
 ## 子弹初始化参数种类
 enum E_InitParasAttr{

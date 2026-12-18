@@ -47,16 +47,26 @@ func attack_once(iron_node:IronNode):
 
 	new_iron_node.visible = true
 	curr_iron = new_iron_node
-	var tween = get_tree().create_tween()
+	var tween = new_iron_node.create_tween()
 	tween.tween_property(new_iron_node, "position", Vector2.ZERO, 0.5)
 
 	attack_cd_timer.start()
 
+## 雷击失磁时也要放下铁器，结束吸铁动画。
+func release_iron() -> void:
+	if not is_attack_cd:
+		return
+	attack_cd_timer.stop()
+	is_attack_cd = false
+	if is_instance_valid(curr_iron):
+		curr_iron.queue_free()
+	curr_iron = null
+	signal_attack_cd_end.emit()
+
+
 ## 消化铁器完成
 func _on_attack_cd_timer_timeout() -> void:
-	signal_attack_cd_end.emit()
-	is_attack_cd = false
-	curr_iron.queue_free()
+	release_iron()
 	for area in area_2d.get_overlapping_areas():
 		_on_area_2d_area_entered(area)
 

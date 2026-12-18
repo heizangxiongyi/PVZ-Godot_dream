@@ -12,6 +12,31 @@ class Impact:
 	var target: Zombie000Base
 
 
+# 普通关卡、草坪探路实弹和预瞄共用，独立创建形状，避免修改共享资源。
+func configure_blast_zones(cell_size: Vector2, inner_scale := Vector2.ONE) -> void:
+	var outer := get_node("outer/CollisionShape2D") as CollisionShape2D
+	var bounds := RectangleShape2D.new()
+	bounds.size = cell_size * 3.0
+	outer.shape = bounds
+	outer.position = Vector2.ZERO
+	var inner := get_node("inner/CollisionShape2D") as CollisionShape2D
+	# 保留内圈原来的左边缘和高度，仅将右边缘延伸到外圈右边缘。
+	var inner_bounds := inner.shape.duplicate() as RectangleShape2D
+	inner_bounds.size *= inner_scale
+	var extension := (bounds.size.x - inner_bounds.size.x) * 0.5
+	inner_bounds.size.x += extension
+	inner.shape = inner_bounds
+	inner.position = Vector2(extension * 0.5, 0.0)
+
+
+func _body_center(enemy: Zombie000Base, fallback: Vector2) -> Vector2:
+	var real := enemy.hurt_box_component.hurt_box_real
+	var body_shape := real.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if is_instance_valid(body_shape) and body_shape.shape != null:
+		return body_shape.to_global(body_shape.shape.get_rect().get_center())
+	return fallback
+
+
 func lawn_impact(space: PhysicsDirectSpaceState2D, origin: Vector2, end: Vector2, row: int) -> Impact:
 	var hit := Impact.new()
 	hit.point = end
@@ -49,6 +74,9 @@ func lawn_impact(space: PhysicsDirectSpaceState2D, origin: Vector2, end: Vector2
 			break
 		else:
 			left = t
+	# 接触点只用于确定首个目标；预瞄和实弹都对准身体中心，纵向仍对齐草坪行。
+	if is_instance_valid(hit.target):
+		hit.point.x = _body_center(hit.target, hit.point).x
 	return hit
 
 
@@ -71,8 +99,6 @@ func _on_area_2d_attack_area_entered(area: Area2D) -> void:
 
 
 func _zone_areas(zone: Area2D) -> Array[Area2D]:
-	if not is_finite(lawn_end_x):
-		return zone.get_overlapping_areas()
 	# 此帧才移到爆点，重叠列表还是上一帧的，直接查当前矩形。
 	var collider := zone.get_node("CollisionShape2D") as CollisionShape2D
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -82,7 +108,8 @@ func _zone_areas(zone: Area2D) -> Array[Area2D]:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	var areas: Array[Area2D] = []
-	for result in get_world_2d().direct_space_state.intersect_shape(query):
+	var limit := 32 if is_finite(lawn_end_x) else 256
+	for result in get_world_2d().direct_space_state.intersect_shape(query, limit):
 		areas.append(result.collider)
 	return areas
 
@@ -90,6 +117,9 @@ func _zone_areas(zone: Area2D) -> Array[Area2D]:
 func attack_once(enemy: Character000Base):
 	if is_queued_for_deletion():
 		return
+	# 直击可能击杀目标，在结算前取身体受击框中心，不使用防具或接触点。
+	if not is_finite(lawn_end_x) and enemy is Zombie000Base:
+		global_position = _body_center(enemy, global_position)
 	super(enemy)
 	if not is_queued_for_deletion():
 		return
