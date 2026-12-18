@@ -1,5 +1,6 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/character/plant/plant_011_fume_shroom.tscn" id="19_fume"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_069_coconut_cannon.tscn" id="18_coconut"]
 [ext_resource type="PackedScene" path="res://scenes/character/plant/plant_067_lotus_fairy.tscn" id="17_lotus"]
 [ext_resource type="Script" path="res://scripts/plant_walk/lawn_walk.gd" id="1_walk"]
@@ -109,6 +110,12 @@ texture = ExtResource("11_basin_wheel")
 position = Vector2(0, -18)
 character_init_type = 1
 
+[node name="FumePot" parent="." instance=ExtResource("5_pot")]
+
+[node name="FumeShroom" parent="FumePot" instance=ExtResource("19_fume")]
+position = Vector2(0, -29)
+character_init_type = 1
+
 [node name="MelonPot" parent="." instance=ExtResource("5_pot")]
 
 [node name="MelonPult" parent="MelonPot" instance=ExtResource("6_melon")]
@@ -189,6 +196,7 @@ visible = false
 z_index = 10
 
 [node name="CanvasLayerEffect" type="CanvasLayer" parent="."]
+follow_viewport_enabled = true
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

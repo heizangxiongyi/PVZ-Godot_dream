@@ -1,7 +1,7 @@
 extends Node2D
 class_name DamageNumber
 ## 伤害数字飘字：在受击位置弹出一个数字，向上飘并淡出。
-## 由 Global.spawn_damage_number() 创建，挂在 CanvasLayerEffect 下（屏幕坐标）。
+## 由 Global.spawn_damage_number() 创建，挂在 CanvasLayerEffect 下。
 
 ## 向上飘的距离（像素）
 const RISE_DISTANCE := 54.0
@@ -20,16 +20,16 @@ const SCALE_OVERSHOOT := 1.12
 @onready var label: Label = $Label
 
 ## [param value] 伤害数值
-## [param screen_pos] 屏幕坐标（调用方已用 canvas_transform 转换过）
+## [param layer_pos] 特效层局部坐标
 ## [param element] 伤害元素，决定文字配色（Global.E_DamageElement）
-func setup(value: int, screen_pos: Vector2, element: int = Global.E_DamageElement.Normal) -> void:
+func setup(value: int, layer_pos: Vector2, element: int = Global.E_DamageElement.Normal) -> void:
 	label.text = str(value)
 	_apply_element_color(element)
 	## 横向不抖：同一个受击点的数字一律对齐在僵尸中轴上，位置稳定可预期。
 	## 同时出现多个数字由 Global 的 stack 机制统一往下错开（0.3s 内同点 +1 层，每层 40px），
 	## 所以不需要靠随机抖动来避让——抖动只会让字忽左忽右，反而看起来"有时偏右有时刚好"。
 	## 纵向保留 ±4 的轻微抖动，让连续单体伤害的数字不会像印刷体一样死板。
-	position = screen_pos + Vector2(0.0, randf_range(-4.0, 4.0))
+	position = layer_pos + Vector2(0.0, randf_range(-4.0, 4.0))
 	## 暂停时数字跟着冻住（CanvasLayerEffect 本身不是 ALWAYS，这里显式声明更稳）
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_play()

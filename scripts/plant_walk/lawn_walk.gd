@@ -26,6 +26,12 @@ const GRID_LOD_FACTOR := 5
 const BUCKET_ZOMBIE := preload("res://scenes/character/zombie/zombie_005_bucket.tscn")
 const FOOTBALL_ZOMBIE := preload("res://scenes/character/zombie/zombie_008_football.tscn")
 const CONE_ZOMBIE := preload("res://scenes/character/zombie/zombie_003_cone.tscn")
+const DOOR_ZOMBIE := preload("res://scenes/character/zombie/zombie_007_screendoor.tscn")
+const PAPER_ZOMBIE := preload("res://scenes/character/zombie/zombie_006_paper.tscn")
+const LADDER_ZOMBIE := preload("res://scenes/character/zombie/zombie_022_ladder.tscn")
+const FUME_RANGE := 350.0
+const FUME_SCENE := preload("res://scenes/bullet/bullet_004_fume.tscn")
+const FUME_START_CELL := Vector2i(5, 2)
 const START_CELL := Vector2i(1, 1)
 const CATTAIL_START_CELL := Vector2i(2, 1)
 const MELON_START_CELL := Vector2i(4, 1)
@@ -47,10 +53,10 @@ const PEA_SELECTION_BOUNDS := Rect2(-34, -92, 68, 106)
 const BASIN_SELECTION_BOUNDS := Rect2(-37, -53, 76, 68)
 const CATTAIL_SELECTION_BOUNDS := Rect2(-42, -86, 84, 73)
 const TORCH_SELECTION_BOUNDS := Rect2(-34, -98, 68, 112)
-# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry), P7 (lotus), P8 (coconut).
-const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36), Color("#bc87ff"), Color("#efa766")]
-const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73), Color("#ecd9ff"), Color("#ffe6bd")]
-const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86), Color("#7341a8db"), Color("#934717db")]
+# P1 (pea), P2 (cattail), P3 (melon), P4 (torch), P5 (umbrella), P6 (cherry), P7 (lotus), P8 (coconut), P9 (fume).
+const SELECTION_COLORS := [Color(0.97, 0.74, 0.24), Color(0.28, 0.65, 0.84), Color(0.45, 0.77, 0.33), Color(0.94, 0.43, 0.23), Color(0.18, 0.80, 0.65), Color(0.97, 0.23, 0.36), Color("#bc87ff"), Color("#efa766"), Color("#dc85ee")]
+const SELECTION_HIGHLIGHTS := [Color(1.0, 0.91, 0.58), Color(0.62, 0.84, 0.93), Color(0.77, 0.94, 0.61), Color(1.0, 0.74, 0.51), Color(0.61, 1.0, 0.86), Color(1.0, 0.69, 0.73), Color("#ecd9ff"), Color("#ffe6bd"), Color("#ffdafa")]
+const SELECTION_SHADES := [Color(0.60, 0.35, 0.09, 0.86), Color(0.11, 0.40, 0.60, 0.86), Color(0.21, 0.46, 0.15, 0.86), Color(0.62, 0.20, 0.10, 0.86), Color(0.04, 0.42, 0.34, 0.86), Color(0.55, 0.06, 0.14, 0.86), Color("#7341a8db"), Color("#934717db"), Color("#853a9fdb")]
 const MAP_ROWS := [
 	".........",
 	".#####...",
@@ -63,6 +69,8 @@ const MAP_ROWS := [
 @export var show_selection_center_guide := false
 
 @onready var terrain: Node2D = $Terrain
+@onready var fume_pot: Node2D = $FumePot
+@onready var fume: Plant011FumeShroom = $FumePot/FumeShroom
 @onready var player: Node2D = $FlowerPot
 @onready var water_basin: Node2D = $WaterBasin
 @onready var melon_pot: Node2D = $MelonPot
@@ -91,13 +99,13 @@ var _coconut_preview: CoconutBall
 var _coconut_end_x: float
 var _coconut_impact := Vector2.INF
 
-@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot, lotus_pot, cannon]
+@onready var pots: Array[Node2D] = [player, water_basin, melon_pot, torch_pot, umbrella_pot, cherry_pot, lotus_pot, cannon, fume_pot]
 @onready var pots_front_first: Array[Node2D] = pots.duplicate()
-@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant, lotus, cannon]
+@onready var plants: Array[Plant000Base] = [pea_shooter, cattail, melon_pult, torch_wood, umbrella_leaf, cherry_pot.active_plant, lotus, cannon, fume]
 @onready var pot_cells: Dictionary[Node2D, Vector2i] = {
 	player: START_CELL, water_basin: CATTAIL_START_CELL, melon_pot: MELON_START_CELL,
 	torch_pot: TORCH_START_CELL, umbrella_pot: UMBRELLA_START_CELL, cherry_pot: CHERRY_START_CELL,
-	lotus_pot: Vector2i(6, 1), cannon: Vector2i(8, 1),
+	lotus_pot: Vector2i(6, 1), cannon: Vector2i(8, 1), fume_pot: FUME_START_CELL,
 }
 @onready var selection_frame: Node2D = $SelectionFrame
 @onready var selection_shadow: Node2D = $SelectionFrame/SoftShadow
@@ -174,6 +182,9 @@ func _ready() -> void:
 	_spawn_target(BUCKET_ZOMBIE, 9)
 	_spawn_target(FOOTBALL_ZOMBIE, 11)
 	_spawn_target(CONE_ZOMBIE, 12)
+	_spawn_target(DOOR_ZOMBIE, 6, FUME_START_CELL.y)
+	_spawn_target(PAPER_ZOMBIE, 7, FUME_START_CELL.y)
+	_spawn_target(LADDER_ZOMBIE, 8, FUME_START_CELL.y)
 	camera.position = _camera_cell_offset(player)
 	grid_guides.draw.connect(_draw_grid_guides)
 	selection_frame.draw.connect(_draw_selection_corners.bind(selection_frame, 1.0))
@@ -189,11 +200,15 @@ func _ready() -> void:
 	_refresh_camera_view()
 
 
-func _spawn_target(scene: PackedScene, columns_from_start: int) -> void:
+func _spawn_target(scene: PackedScene, columns_from_start: int, row: int = START_CELL.y) -> void:
 	var zombie := scene.instantiate() as Zombie000Base
 	var death_state := &"Zombie_football_death" if scene == FOOTBALL_ZOMBIE else &"Death"
-	zombie.lane = START_CELL.y
-	zombie.position = player.position + Vector2.RIGHT * TILE_SIZE.x * columns_from_start
+	if scene == PAPER_ZOMBIE:
+		death_state = &"Zombie_paper_death"
+	elif scene == LADDER_ZOMBIE:
+		death_state = &"Zombie_ladder_death"
+	zombie.lane = row
+	zombie.position = _cell_foot_position(Vector2i(START_CELL.x + columns_from_start, row), player)
 	# Keep the idle pose and movement disabled, but allow projectile hits.
 	zombie.character_init_type = Character000Base.E_CharacterInitType.IsShow
 	add_child(zombie)
@@ -215,6 +230,16 @@ func _spawn_target(scene: PackedScene, columns_from_start: int) -> void:
 			shape.set_deferred("polygon", _cone_outline(cone.texture))
 		)
 	var hp := zombie.hp_component as HpComponentZombie
+	if hp.max_hp_armor2 > 0:
+		hp.signal_armor2_death.connect(zombie.hide_debug_blue_rect)
+	if zombie is Zombie022Ladder:
+		# 移动花盆没有普通关卡的 PlantCell，靶子只保留持梯和破损表现。
+		var ladder_attack := zombie.attack_component as AttackComponentZombieLadder
+		ladder_attack.is_can_ladder = false
+		hp.signal_hp_armor2_loss.connect(zombie._on_armor2_hp_loss)
+		hp.signal_armor2_death.connect(zombie.drop_ladder)
+	elif zombie is Zombie006Paper:
+		hp.signal_armor2_death.connect(zombie.drop_paper)
 	hp.is_can_look_hp = true  # Allow battle damage numbers while keeping the idle HP bar hidden.
 	var stages := zombie.hp_stage_change_component
 	hp.signal_hp_loss.connect(stages.judge_body_change)
@@ -317,6 +342,16 @@ func _prepare_manual_attacks() -> void:
 	var melon_tree := melon_pult.attack_component.animation_tree
 	var melon_shot_speed: float = melon_tree.get("parameters/TimeScale 2/scale")
 	melon_tree.set("parameters/TimeScale 2/scale", melon_shot_speed * ATTACK_SPEED_MULTIPLIER)
+	# 展示模式不会运行普通关卡的粒子初始化。
+	for particle in fume.bullet_fx.get_children():
+		if particle is GPUParticles2D:
+			fume.all_bullet_fx.append(particle)
+			particle.speed_scale = ATTACK_SPEED_MULTIPLIER
+	fume.attack_component.manual_shot_handler = _launch_fume
+	var fume_tree := fume.attack_component.animation_tree
+	var fume_speed: float = fume_tree.get("parameters/TimeScale 2/scale")
+	# 大喷菇原动作约 0.604 秒，额外加速到与豌豆相同的 1/3 秒。
+	fume_tree.set("parameters/TimeScale 2/scale", fume_speed * ATTACK_SPEED_MULTIPLIER * 1.8125)
 	pea_shooter.attack_component.manual_shot_handler = _launch_pea
 	var pea_tree := pea_shooter.attack_component.animation_tree
 	var pea_shot_speed: float = pea_tree.get("parameters/TimeScale 2/scale")
@@ -496,7 +531,7 @@ func _hits_actor(actor: Node2D, viewport_point: Vector2) -> bool:
 		return BASIN_SELECTION_BOUNDS.has_point(point) or Rect2(-35, -103, 70, 72).has_point(point)
 	if actor == torch_pot:
 		return TORCH_SELECTION_BOUNDS.has_point(point)
-	if actor == melon_pot or actor == umbrella_pot or actor == cherry_pot:
+	if actor == fume_pot or actor == melon_pot or actor == umbrella_pot or actor == cherry_pot:
 		return BASIN_SELECTION_BOUNDS.has_point(point) or _hits_plant_sprite(plants[pots.find(actor)], viewport_point)
 	if actor == water_basin:
 		return BASIN_SELECTION_BOUNDS.has_point(point) or (cattail.is_visible_in_tree() and CATTAIL_SELECTION_BOUNDS.has_point(point))
@@ -650,7 +685,7 @@ func _nearest_forward_enemy(row: int, pot: Node2D, shooter: Plant000Base) -> Zom
 
 func _update_aim_preview() -> void:
 	aim_preview.visible = (
-		(selected_actor == player or selected_actor in [melon_pot, lotus_pot, cannon] or selected_actor == water_basin)
+		(selected_actor == fume_pot or selected_actor == player or selected_actor in [melon_pot, lotus_pot, cannon] or selected_actor == water_basin)
 		and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 		and get_viewport_rect().has_point(get_viewport().get_mouse_position())
 	)
@@ -673,6 +708,9 @@ func _draw_aim_preview() -> void:
 	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
 	if selected_actor == cannon:
 		_draw_coconut_preview(unit)
+	elif selected_actor == fume_pot:
+		var origin := to_local(fume.attack_component.markers_2d_bullet[0].global_position)
+		_draw_linear_preview(origin, Vector2(signf(fume.body.transform.determinant()), 0), unit, FUME_RANGE)
 	elif selected_actor == player:
 		var origin := to_local(pea_shooter.attack_component.markers_2d_bullet[0].global_position)
 		_draw_linear_preview(origin, _pea_direction(), unit)
@@ -750,11 +788,11 @@ func _draw_blast_zone(impact: Vector2, collider: CollisionShape2D, color: Color,
 		aim_preview.draw_dashed_line(a, b, color, 2.0 * unit, 7.0 * unit)
 
 
-func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float) -> void:
+func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float, reach := PROJECTILE_RANGE) -> void:
 	# Project the cursor onto the shot so the pea reticle stays at muzzle height.
-	var aim_distance := clampf((get_local_mouse_position() - origin).dot(direction), 0.0, PROJECTILE_RANGE)
+	var aim_distance := clampf((get_local_mouse_position() - origin).dot(direction), 0.0, reach)
 	var distance := 16.0 * unit
-	while distance < PROJECTILE_RANGE:
+	while distance < reach:
 		if absf(distance - aim_distance) > 13.0 * unit:
 			_draw_aim_dot(origin + direction * distance, unit, 1.0 if distance < aim_distance else 0.45)
 		distance += 16.0 * unit
@@ -864,6 +902,21 @@ func _lawn_zombies() -> Array[Zombie000Base]:
 		if child is Zombie000Base:
 			zombies.append(child)
 	return zombies
+
+
+func _launch_fume() -> void:
+	var attack := fume.attack_component
+	var shot := FUME_SCENE.instantiate() as BulletLinear000Base
+	shot.init_bullet({
+		Bullet000Base.E_InitParasAttr.BulletLane: _plant_row(fume_pot),
+		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
+		Bullet000Base.E_InitParasAttr.Direction: Vector2(signf(fume.body.transform.determinant()), 0),
+	})
+	shot.damage_source = Global.make_plant_damage_source(fume.plant_type)
+	shot.speed *= ATTACK_SPEED_MULTIPLIER
+	shot.max_distance = FUME_RANGE
+	add_child(shot)
+	attack.play_throw_sfx()
 
 
 func _launch_pea() -> void:
@@ -998,7 +1051,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			cherry_pot.detonate()
 		MOUSE_BUTTON_LEFT:
-			if selected_actor in [melon_pot, lotus_pot, cannon] and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+			if selected_actor in [melon_pot, lotus_pot, cannon, fume_pot] and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
 				_try_manual_attack(event.position, true)
 			else:
 				_select_plant_at(event.position)
@@ -1089,6 +1142,8 @@ func _face_selection_towards(viewport_point: Vector2) -> void:
 	if signf(pose.determinant()) != side:
 		pose.x = -pose.x
 		body.transform = pose
+		if selected_actor == fume_pot:
+			(fume.bullet_fx.get_parent() as Node2D).scale.x = side
 
 
 func _movement_direction() -> Vector2i:

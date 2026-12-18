@@ -458,7 +458,7 @@ const DAMAGE_NUMBER_STACK_RADIUS := 34.0
 ## 最多往下错几层，防止极端情况下一串数字排到屏幕外
 const DAMAGE_NUMBER_STACK_MAX_LEVEL := 2
 var _damage_number_scene: PackedScene
-## 最近生成的飘字记录：[{ pos: Vector2(受击点屏幕坐标), time: int(毫秒) }]
+## 最近生成的飘字记录：[{ pos: Vector2(受击点在特效层中的坐标), time: int(毫秒) }]
 var _recent_damage_number_spots: Array[Dictionary] = []
 
 ## 生成一个伤害数字
@@ -475,16 +475,18 @@ func spawn_damage_number(world_pos: Vector2, value: int, element: int = E_Damage
 	var anchor := world_pos
 	if element != E_DamageElement.HeldArmor:
 		anchor.y += DAMAGE_NUMBER_Y_OFFSET
-	var screen_pos := _damage_number_screen_pos(anchor, effect_layer)
+	# 探路的特效层跟随镜头，直接用世界坐标，避免重复缩放和平移。
+	var base_pos := anchor
+	if not (effect_layer is CanvasLayer and effect_layer.follow_viewport_enabled):
+		base_pos = effect_layer.get_viewport().get_canvas_transform() * anchor
 	## 同一个受击点短时间内连出多个数字（例如电豌豆 30 + 电火引爆 100），往下错开避免重叠
-	var base_pos := screen_pos
-	screen_pos.y += float(_damage_number_stack_level(base_pos)) * DAMAGE_NUMBER_STACK_GAP
-	_make_damage_number(effect_layer, value, screen_pos, element)
+	var offset := float(_damage_number_stack_level(base_pos)) * DAMAGE_NUMBER_STACK_GAP
+	_make_damage_number(effect_layer, value, base_pos + Vector2.DOWN * offset, element)
 	## 记录的是「未错开」的受击点，后续飘字靠它判断是不是同一个点
 	_recent_damage_number_spots.append({"pos": base_pos, "time": Time.get_ticks_msec()})
 
 
-## 飘字挂载层（CanvasLayerEffect 不跟随视口）；拿不到返回 null
+## 飘字挂载层；拿不到返回 null
 func _damage_number_layer() -> Node:
 	# 独立小游戏也可以在场景根节点下提供同名特效层。
 	var scene: Node = main_game if is_instance_valid(main_game) else get_tree().current_scene
@@ -500,18 +502,13 @@ func _damage_number_layer() -> Node:
 	return effect_layer
 
 
-## 世界坐标 → 飘字的屏幕坐标（CanvasLayerEffect 用屏幕坐标绘制）
-func _damage_number_screen_pos(world_pos: Vector2, effect_layer: Node) -> Vector2:
-	return effect_layer.get_viewport().get_canvas_transform() * world_pos
-
-
 ## 实例化并摆好一个飘字节点
-func _make_damage_number(effect_layer: Node, value: int, screen_pos: Vector2, element: int) -> void:
+func _make_damage_number(effect_layer: Node, value: int, layer_pos: Vector2, element: int) -> void:
 	var number_node := _damage_number_scene.instantiate() as DamageNumber
 	if number_node == null:
 		return
 	effect_layer.add_child(number_node)
-	number_node.setup(value, screen_pos, element)
+	number_node.setup(value, layer_pos, element)
 
 
 ## 本次飘字应该往下错开几层：统计时间窗内落在同一受击点的历史飘字数量
