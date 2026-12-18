@@ -40,6 +40,8 @@ func _apply_element_color(element: int) -> void:
 	var fill := Color(1.0, 0.980392, 0.858824)          # 默认米白
 	var outline := Color(0.129412, 0.0588235, 0.0313726) # 默认深棕
 	match element:
+		Global.E_DamageElement.HeldArmor:
+			fill = Color("b8bec5")
 		Global.E_DamageElement.Fire:
 			fill = Color("fd5237")
 		Global.E_DamageElement.Ice:

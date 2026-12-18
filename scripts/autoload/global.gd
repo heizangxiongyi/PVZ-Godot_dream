@@ -441,6 +441,7 @@ enum E_DamageElement {
 	Water,		## 水系：青绿
 	Electric,	## 电系：橙黄
 	Orange,		## 火+电（火电爆炸）：橙，取红与橙黄之间，一眼看出是两种元素撞出来的
+	HeldArmor,  ## 手持防具耐久损失，灰色飘字
 }
 ## 受击时在僵尸身上弹出一个数字（真实扣血值，含护甲分摊）
 var is_show_damage_number := true
@@ -461,7 +462,7 @@ var _damage_number_scene: PackedScene
 var _recent_damage_number_spots: Array[Dictionary] = []
 
 ## 生成一个伤害数字
-## 整体法：一次受击只飘一个数字，数值就是这一发的伤害，不拆防具/本体
+## 本体从脚底上移，手持防具直接使用受击框中心。
 ## [param world_pos] 受击者世界坐标
 ## [param value] 这一发打进来的伤害
 ## [param element] 伤害元素，决定飘字配色
@@ -471,7 +472,10 @@ func spawn_damage_number(world_pos: Vector2, value: int, element: int = E_Damage
 	var effect_layer := _damage_number_layer()
 	if effect_layer == null:
 		return
-	var screen_pos := _damage_number_screen_pos(world_pos, effect_layer)
+	var anchor := world_pos
+	if element != E_DamageElement.HeldArmor:
+		anchor.y += DAMAGE_NUMBER_Y_OFFSET
+	var screen_pos := _damage_number_screen_pos(anchor, effect_layer)
 	## 同一个受击点短时间内连出多个数字（例如电豌豆 30 + 电火引爆 100），往下错开避免重叠
 	var base_pos := screen_pos
 	screen_pos.y += float(_damage_number_stack_level(base_pos)) * DAMAGE_NUMBER_STACK_GAP
@@ -498,7 +502,7 @@ func _damage_number_layer() -> Node:
 
 ## 世界坐标 → 飘字的屏幕坐标（CanvasLayerEffect 用屏幕坐标绘制）
 func _damage_number_screen_pos(world_pos: Vector2, effect_layer: Node) -> Vector2:
-	return effect_layer.get_viewport().get_canvas_transform() * (world_pos + Vector2(0.0, DAMAGE_NUMBER_Y_OFFSET))
+	return effect_layer.get_viewport().get_canvas_transform() * world_pos
 
 
 ## 实例化并摆好一个飘字节点

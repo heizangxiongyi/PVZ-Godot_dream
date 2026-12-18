@@ -11,9 +11,7 @@ class_name BombComponentBase
 @export var bomb_value:int = 1800
 ## 是否为灰烬炸弹（非土豆雷）
 @export var is_cherry_bomb:= true
-## 统计面板记「飘字那个数」而不是真实掉血。
-## 只给秒杀类打开（樱桃炸弹 / 土豆地雷 / 毁灭菇 / 火爆辣椒 / 玉米加农炮），
-## 玉露水球这类「一下打不死」的保持关闭。
+## 兼容旧场景。僵尸伤害现在统一按本体和手持防具的飘字之和记账。
 @export var record_show_only:bool = false
 ## 死亡时是否自动引爆
 @export var is_auto_bomb_in_death:bool = true
