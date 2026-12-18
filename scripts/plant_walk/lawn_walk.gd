@@ -369,10 +369,13 @@ func _prepare_manual_attacks() -> void:
 	blend.add_node(&"LawnSingleShot", shot)
 	blend.connect_node(&"TimeScale 2", 0, &"LawnSingleShot")
 	var playback_speed: float = tree.get("parameters/TimeScale/scale")
-	var shot_speed: float = tree.get("parameters/TimeScale 2/scale")
+	# 按豌豆的单发时长换算，只调整猫尾草的射击动作，保留待机速度。
+	var pea_rate: float = pea_tree.get("parameters/TimeScale/scale") * pea_tree.get("parameters/TimeScale 2/scale")
+	var interval := pea_tree.get_animation(&"Head_Attack").length / pea_rate
+	var shot_speed := tree.get_animation(shot.animation).length / (interval * playback_speed)
 	tree.tree_root = blend
 	tree.set("parameters/TimeScale/scale", playback_speed)
-	tree.set("parameters/TimeScale 2/scale", shot_speed * ATTACK_SPEED_MULTIPLIER)
+	tree.set("parameters/TimeScale 2/scale", shot_speed)
 
 
 func _update_grid_guides() -> void:
@@ -917,12 +920,15 @@ func _lawn_zombies() -> Array[Zombie000Base]:
 
 
 func _launch_fume() -> void:
+	# 每次出手只同步一次喷雾和孢子的方向，转头不改变这一发的后续粒子。
+	var side := signf(fume.body.transform.determinant())
+	(fume.bullet_fx.get_parent() as Node2D).scale.x = side
 	var attack := fume.attack_component
 	var shot := FUME_SCENE.instantiate() as BulletLinear000Base
 	shot.init_bullet({
 		Bullet000Base.E_InitParasAttr.BulletLane: _plant_row(fume_pot),
 		Bullet000Base.E_InitParasAttr.Position: to_local(attack.markers_2d_bullet[0].global_position),
-		Bullet000Base.E_InitParasAttr.Direction: Vector2(signf(fume.body.transform.determinant()), 0),
+		Bullet000Base.E_InitParasAttr.Direction: Vector2(side, 0),
 	})
 	shot.damage_source = Global.make_plant_damage_source(fume.plant_type)
 	shot.speed *= ATTACK_SPEED_MULTIPLIER
@@ -952,6 +958,7 @@ func _launch_projectile(attack: AttackComponentBulletBase) -> void:
 		Bullet000Base.E_InitParasAttr.Position: origin,
 		Bullet000Base.E_InitParasAttr.Direction: _cattail_direction(origin, cattail_shot_target),
 	})
+	projectile.damage_source = Global.make_plant_damage_source(cattail.plant_type)
 	projectile.speed = PROJECTILE_SPEED * ATTACK_SPEED_MULTIPLIER
 	projectile.max_distance = PROJECTILE_RANGE
 	add_child(projectile)
@@ -1163,8 +1170,6 @@ func _face_selection_towards(viewport_point: Vector2) -> void:
 	if signf(pose.determinant()) != side:
 		pose.x = -pose.x
 		body.transform = pose
-		if selected_actor == fume_pot:
-			(fume.bullet_fx.get_parent() as Node2D).scale.x = side
 
 
 func _movement_direction() -> Vector2i:
