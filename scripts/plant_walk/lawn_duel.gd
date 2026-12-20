@@ -105,6 +105,21 @@ func _draw_grid() -> void:
 		$Grid.draw_line(Vector2(0, y), Vector2(BOARD.x, y), GRID, width, true)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint() or not event is InputEventMouseButton:
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
+		return
+	var point := get_global_transform_with_canvas().affine_inverse() * (event as InputEventMouseButton).position
+	var cell := (point / TILE).floor()
+	for plant: Node2D in $WallNuts.get_children() + $SidePlants.get_children():
+		if plant.is_visible_in_tree() and (to_local(plant.global_position) / TILE).floor() == cell:
+			$SelectionFrame.select_cell(cell * TILE, TILE)
+			get_viewport().set_input_as_handled()
+			return
+	$SelectionFrame.hide()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
