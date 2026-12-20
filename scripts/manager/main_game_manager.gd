@@ -1306,7 +1306,30 @@ func _tick_lightning(delta: float) -> void:
 		_lightning_left = randf_range(3.0, 5.0)
 
 
+# 与青色辅助线共用同一高度，水面和屋顶按当前行、列计算。
+func _ground_line_y(lane: int, x: float) -> float:
+	var base_y: float = zombie_manager.all_zombie_rows[lane].zombie_create_position.global_position.y
+	if main_game_slope != null and not main_game_slope.all_slopes.is_empty():
+		var span := main_game_slope.all_slopes[0].slope_global_pos_x_range
+		var gradient := 122.0 / (span.y - span.x)
+		var plateau := base_y + 10.0
+		if x < span.y:
+			return plateau + (span.y - x) * gradient
+		if x > 775.0:
+			return plateau + (x - 775.0) * tan(atan(gradient) - deg_to_rad(3.0))
+		return plateau
+	if lane in [2, 3] and game_para.game_BG in [ResourceLevelData.GameBg.Pool, ResourceLevelData.GameBg.Fog]:
+		return base_y + 5.0
+	return base_y
+
+
 func _strike_lightning(forced_sign := 0) -> void:
+	# Ctrl+F6 仅命中按键时悬停的格子，空格不吸附到邻格植物。
+	var hovered: PlantCell
+	if forced_sign < 0:
+		hovered = hand_manager.curr_plant_cell
+		if not is_instance_valid(hovered) or hovered.is_queued_for_deletion():
+			return
 	var candidates: Array[Plant000Base] = []
 	var cells: Array[PlantCell] = []
 	for row in plant_cell_manager.all_plant_cells:
@@ -1314,6 +1337,8 @@ func _strike_lightning(forced_sign := 0) -> void:
 			if not is_instance_valid(entry) or not (entry is PlantCell) or entry.is_queued_for_deletion():
 				continue
 			var cell := entry as PlantCell
+			if forced_sign < 0 and cell != hovered:
+				continue
 			cells.append(cell)
 			# 格子可能仍保留已释放的植物。先按槽位读 Variant，避免循环赋值时就触发类型检查。
 			for slot in cell.plant_in_cell:
@@ -1327,8 +1352,12 @@ func _strike_lightning(forced_sign := 0) -> void:
 		return
 	var target: Plant000Base
 	var point: Vector2
+	var impact_cell := hovered
 	var polarity := forced_sign
-	if forced_sign != 0:
+	if forced_sign < 0:
+		if not candidates.is_empty():
+			target = candidates.front()
+	elif forced_sign > 0:
 		point = get_global_mouse_position()
 		var nearest := INF
 		for plant in candidates:
@@ -1339,12 +1368,18 @@ func _strike_lightning(forced_sign := 0) -> void:
 	else:
 		polarity = 1 if randf() < 0.5 else -1
 		if candidates.is_empty():
-			var ground: PlantCell = cells.pick_random()
-			point = ground.global_position + ground.size * Vector2(0.5, 0.8)
+			impact_cell = cells.pick_random()
 		else:
 			target = candidates.pick_random()
-	if target != null:
-		point = target.global_position + Vector2.UP * 50.0
+	if target != null and impact_cell == null:
+		impact_cell = target.plant_cell
+	if not is_instance_valid(impact_cell):
+		return
+	var lane := impact_cell.row_col.x
+	if lane < 0 or lane >= zombie_manager.all_zombie_rows.size():
+		return
+	point.x = impact_cell.get_global_rect().get_center().x
+	point.y = _ground_line_y(lane, point.x) - 10.0
 	var bolt := StormBolt.new()
 	bullets.add_child(bolt)
 	bolt.strike(target, point, polarity)
@@ -2249,8 +2284,7 @@ func _draw() -> void:
 		var slope_height: float = 122.0  ## 斜面左右高度差（右边比左边高122像素）
 		var slope_factor: float = slope_height / (x_range.y - x_range.x)  ## 每向右1像素，y减少多少
 		for lane in range(rows.size()):
-			var base_y: float = rows[lane].zombie_create_position.global_position.y  ## 右边平面基准（高端）
-			var y_right: float = base_y + 10.0  ## 屋顶碰撞面统一下移10像素
+			var y_right := _ground_line_y(lane, x_range.y)
 			## 斜面区（从最左边自然延伸到x_range.y，左低右高）
 			var steps = 20
 			for i in range(steps):
@@ -2291,10 +2325,7 @@ func _draw() -> void:
 		if is_pool_bg:
 			lawn_dash_end_x = 815.0
 		for lane in range(rows.size()):
-			var gy = rows[lane].zombie_create_position.global_position.y
-			## 泳池/迷雾水行（第3、4行，索引2、3）青色线偏移量
-			if is_pool_bg and (lane == 2 or lane == 3):
-				gy += 5.0
+			var gy := _ground_line_y(lane, ground_x_start)
 			## 所有行实线都从x=-9开始画
 			var line_start_x: float = ground_x_start
 			## 实线部分（参与投影映射）
