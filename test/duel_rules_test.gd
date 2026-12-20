@@ -82,6 +82,18 @@ func _test_shots() -> void:
 
 func _test_leaf() -> void:
 	var g = _position(P.SQUASH)
+	g.put(C+X, P.LEAF, -1, 3)
+	assert(g.moves_from(C)[C+X] == A.TAKE)
+	assert(g.play(C,C+X) and g.turn == -1 and g.board[C+X].kind == P.SQUASH)
+	g.undo()
+	assert(g.board[C+X].kind == P.LEAF and g.board[C].kind == P.SQUASH)
+	g.board[C].kind = P.CHOMPER
+	assert(g.play(C,C+X))
+	g = _position(P.SQUASH)
+	g.put(C+X, P.NUT, -1, 3)
+	g.put(C+X+Y, P.LEAF, -1, 4)
+	assert(g.play(C,C+X))
+	g = _position(P.SQUASH)
 	g.put(C+X, P.LEAF, 1, 3)
 	g.put(C+2*X, P.NUT, 1, 4)
 	g.put(C+4*X, P.NUT, -1, 5)
@@ -91,6 +103,9 @@ func _test_leaf() -> void:
 	assert(not g.moves_from(C+X).has(C+3*X))
 	g.put(C+4*X+Y, P.LEAF, -1, 6)
 	assert(not g.play(C,C+3*X) and not g.play(C,C+4*X))
+	g.put(C+4*X, P.LEAF, -1, 5)
+	g.board.erase(C+4*X+Y)
+	assert(not g.play(C,C+4*X) and g.turn == 1 and g.history.is_empty())
 	g.board[C].kind = P.CHERRY
 	assert(not g.moves_from(C).has(C+4*X))
 	assert(g.play(C,C+6*X) and g.board[C+6*X].kind == P.CHERRY)

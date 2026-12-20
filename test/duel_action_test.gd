@@ -22,6 +22,8 @@ func _run() -> void:
 		await _check(kind, 1)
 	await _check(P.CANNON, 5)
 	await _check(P.CANNON, 5, P.CHOMPER)
+	await _check(P.SQUASH, 1, 0, X, P.LEAF)
+	await _check(P.SQUASH, 1, 0, Vector2i.UP, P.LEAF)
 	await _check(P.MELON, 5)
 	for kind in [P.MELON, P.SQUASH, P.CHERRY]:
 		await _check(kind, 5, P.LEAF)
@@ -42,7 +44,7 @@ func _put(kind: int, side: int, cell: Vector2i) -> void:
 	assert(false, "对决场景缺少棋子")
 
 
-func _check(kind: int, distance: int, guard := 0, direction := X) -> void:
+func _check(kind: int, distance: int, guard := 0, direction := X, target := P.NUT) -> void:
 	var g: Rules = duel.rules
 	g.board.clear()
 	var dest := SRC + direction * distance
@@ -52,7 +54,7 @@ func _check(kind: int, distance: int, guard := 0, direction := X) -> void:
 	if kind == P.MELON or (distance > 1 and kind in [P.CHERRY, P.SQUASH]):
 		_put(P.LEAF, 1, SRC + direction)
 	if kind != P.CHERRY or distance == 1:
-		_put(P.CHOMPER if guard == P.CHOMPER else P.NUT, -1, dest)
+		_put(P.CHOMPER if guard == P.CHOMPER else target, -1, dest)
 	if guard == P.LEAF:
 		_put(P.LEAF, -1, dest + Vector2i.UP)
 	duel._sync()
@@ -75,7 +77,7 @@ func _check(kind: int, distance: int, guard := 0, direction := X) -> void:
 		assert(g.ply == 1 and g.turn == -1)
 		if kind == P.CAT:
 			assert(g.board[dest].hp == 50)
-		if jumping:
+		if jumping or kind == P.SQUASH:
 			assert(g.board[dest].kind == kind)
 		duel._undo()
 	assert(g.ply == 0 and g.turn == 1 and g.history.is_empty() and g.board == before)

@@ -10,6 +10,9 @@ const BITE_SPEED := 1.5
 const SQUASH_SPEED := 1.5
 const SQUASH_RECOVERY := 0.48
 const SPRING_CONTACT_DROP := 35.0
+# 原版保护伞接球时会升至 101，空中的实体必须盖在伞面上。
+const AIRBORNE_Z := 102
+const MOVING_Z := 5
 const CANNON_FPS := 24.0
 const CANNON_DURATION := (86.0 - 42.0 + 192.0 - 149.0) / CANNON_FPS
 const SHOTS := {
@@ -108,7 +111,7 @@ func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, v
 	delta_pos = to - from
 	target = to
 	z_index = 20
-	actor.z_index = 5
+	actor.z_index = MOVING_Z
 	_prepare(victim)
 	if spring:
 		_prepare_spring()
@@ -173,6 +176,10 @@ func _prepare(victim: Character000Base) -> void:
 			target = to_local(melon.get_aim_global_pos(victim))
 			melon_body = melon.get_node("Body").duplicate()
 			melon_shadow = melon.get_node("BulletShadow").duplicate()
+			# 弹体和投影独立排序，投影仍在棋盘上、植物下。
+			z_index = 0
+			melon_body.z_index = AIRBORNE_Z
+			melon_shadow.z_index = 0
 			melon_shadow.position.y = to_local(victim.shadow.global_position).y
 			for visual in [melon_body, melon_shadow]:
 				visual.hide()
@@ -225,7 +232,7 @@ func _prepare(victim: Character000Base) -> void:
 		launch = look_time + pose.event_time(&"Squash_jumpup", &"jump_up_start") / speed
 		fall_time = look_time + pose.length(&"Squash_jumpup") / speed
 		hit = fall_time + pose.event_time(&"Squash_jumpdown", &"squash_all_area_zombie") / speed
-		duration = hit + 0.48 if defender else fall_time + pose.length(&"Squash_jumpdown") / speed + SQUASH_RECOVERY
+		duration = fall_time + pose.length(&"Squash_jumpdown") / speed + SQUASH_RECOVERY
 		return
 	hit = clampf(delta_pos.length()/1200.0, 0.16, 0.45)
 	duration = hit
@@ -268,6 +275,10 @@ func _spring_jump(t: float) -> void:
 		point = return_arc.sample(minf(t - hit, return_arc.duration))
 	else:
 		point = flight_arc.sample(minf(t - spring_time, flight_arc.duration))
+	_place_on_arc(point)
+
+
+func _place_on_arc(point: Vector2) -> void:
 	var offset := delta_pos.normalized() * point.x
 	ground_shadow.position = shadow_position + offset
 	actor.position = origin + offset + Vector2.DOWN * point.y
@@ -296,6 +307,11 @@ func _step(t: float) -> void:
 	else:
 		var u := _travel(t)
 		actor.position = origin + delta_pos * u
+	if squash_body:
+		# 同时考虑原片的起跳和借伞弹道。扣除跨行的地面位移，落地即恢复。
+		var ground_offset := ground_shadow.position.y - shadow_position.y
+		var lift := ground_y - squash_body.position.y + ground_offset - (actor.position.y - origin.y)
+		actor.z_index = AIRBORNE_Z if lift > 0.0 else MOVING_Z
 	if defense:
 		_guard(t)
 	if not contacted and t >= hit:
@@ -308,8 +324,6 @@ func _step(t: float) -> void:
 
 
 func _travel(t: float) -> float:
-	if defender and t > hit:
-		return 1.0 - smoothstep(hit, duration, t)
 	return smoothstep(launch, hit, t)
 
 
