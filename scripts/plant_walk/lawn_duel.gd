@@ -8,6 +8,13 @@ const COLS := 12
 const ROWS := 7
 const TILE := 80
 const BOARD := Vector2(COLS * TILE, ROWS * TILE)
+const PAVING := preload("res://assets/image/background/background1.jpg")
+const BORDER := 48.0
+# 前院右侧路沿的砖缝端点，分别位于草坪侧和道路侧，避开原图中的草叶和马路。
+const INNER := [Vector2(988, 154), Vector2(994, 201), Vector2(999, 259),
+	Vector2(1015, 323), Vector2(1004, 412), Vector2(1003, 501), Vector2(1004, 576)]
+const OUTER := [Vector2(1038, 151), Vector2(1048, 193), Vector2(1062, 258),
+	Vector2(1073, 321), Vector2(1087, 411), Vector2(1096, 499), Vector2(1103, 577)]
 const GRID := Color(0.79, 0.93, 1.0, 0.6)
 
 
@@ -22,15 +29,56 @@ func _ready() -> void:
 
 func _fit_board() -> void:
 	var viewport := get_viewport_rect().size
-	# 上方留出返回按钮和草皮边缘，缩放后每格占整数像素。
-	var cell := maxf(1.0, floorf(minf((viewport.x - 40) / COLS, (viewport.y - 84) / ROWS)))
+	# 给完整石砖外框、顶部按钮和底部留白预留空间。
+	var available := viewport - Vector2(32, 72)
+	var extent := BOARD + Vector2.ONE * BORDER * 2.0
+	var cell := maxf(1.0, floorf(TILE * minf(available.x / extent.x, available.y / extent.y)))
 	var camera: Camera2D = $Camera2D
 	camera.zoom = Vector2.ONE * cell / TILE
-	camera.position = BOARD * 0.5 - Vector2(0, 22) / camera.zoom
+	camera.position = BOARD * 0.5 - Vector2(0, 23) / camera.zoom
 	$Grid.queue_redraw()
 
 
+# 每块砖用四个纹理坐标消除原图透视，按边长调整砖数，四角单独拼接。
+func _paver(origin: Vector2, along: Vector2, outward: Vector2, index: int) -> void:
+	var points := PackedVector2Array([origin, origin + along, origin + along + outward, origin + outward])
+	var uv := PackedVector2Array([INNER[index], INNER[index + 1], OUTER[index + 1], OUTER[index]])
+	for i in uv.size():
+		uv[i] /= PAVING.get_size()
+	draw_polygon(points, PackedColorArray([Color.WHITE]), uv, PAVING)
+
+
+func _pave_edge(start: Vector2, edge: Vector2, normal: Vector2) -> void:
+	var count := maxi(1, roundi(edge.length() / 60.0))
+	var step := edge / count
+	for i in count:
+		var index := mini(i, count - 1 - i) % (INNER.size() - 1)
+		if i * 2 >= count:
+			_paver(start + (i + 1) * step, -step, normal * BORDER, index)
+		else:
+			_paver(start + i * step, step, normal * BORDER, index)
+
+
+func _draw_border() -> void:
+	var outer := Rect2(Vector2.ZERO, BOARD).grow(BORDER)
+	draw_rect(outer.grow(2), Color("#705a48"))
+	_pave_edge(Vector2.ZERO, Vector2.RIGHT * BOARD.x, Vector2.UP)
+	_pave_edge(Vector2.DOWN * BOARD.y, Vector2.RIGHT * BOARD.x, Vector2.DOWN)
+	_pave_edge(Vector2.ZERO, Vector2.DOWN * BOARD.y, Vector2.LEFT)
+	_pave_edge(Vector2.RIGHT * BOARD.x, Vector2.DOWN * BOARD.y, Vector2.RIGHT)
+	for x in [-1, 1]:
+		for y in [-1, 1]:
+			var corner := Vector2(BOARD.x if x > 0 else 0.0, BOARD.y if y > 0 else 0.0)
+			var dx := Vector2(x * BORDER, 0)
+			var dy := Vector2(0, y * BORDER)
+			_paver(corner, dx, dy, 1)
+			draw_line(corner, corner + dx, Color("#977d60"), 1.5, true)
+			draw_line(corner, corner + dy, Color("#977d60"), 1.5, true)
+	draw_rect(outer, Color("#b29872"), false, 2.0, true)
+
+
 func _draw() -> void:
+	_draw_border()
 	# 与草坪探路的贴图裁切和叠放顺序一致，深色草皮的中心下移 3 像素。
 	var ratio := Vector2(TILE, TILE) / Vector2(126, 129)
 	for row in ROWS:
