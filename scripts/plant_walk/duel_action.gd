@@ -10,6 +10,7 @@ const BITE_SPEED := 1.5
 const SQUASH_SPEED := 1.5
 const SQUASH_RECOVERY := 0.48
 const SPRING_CONTACT_DROP := 35.0
+const MELON_BOUNCE_DISTANCE := 150.0
 # 原版保护伞接球时会升至 101，空中的实体必须盖在伞面上。
 const AIRBORNE_Z := 102
 const MOVING_Z := 5
@@ -84,6 +85,8 @@ var motion_start := 0.0
 var melon: Bullet000ParabolaBase
 var melon_body: Node2D
 var melon_shadow: Sprite2D
+var bounce_time := 0.0
+var melon_end := 0.0
 var umbrella_start := 0.0
 var bite_time := 0.0
 var bite_end := 0.0
@@ -184,18 +187,28 @@ func _prepare(victim: Character000Base) -> void:
 			for visual in [melon_body, melon_shadow]:
 				visual.hide()
 				add_child(visual)
-			# 原版在缓动进度首次达到 1 时命中，比 all_time 略早。
-			var lo := 0.0
-			var hi := 1.0
-			for i in 20:
-				var mid := (lo + hi) * 0.5
-				if melon.eased_time(mid) < 1.0:
-					lo = mid
-				else:
-					hi = mid
-			flight = hi * melon.all_time
+			var end_fraction := _melon_time_fraction(1.0)
+			flight = end_fraction * melon.all_time
+			if defender:
+				# 保护伞决定是否拦截，拦截高度始终跟随被保护的目标行。
+				var contact_y := target.y - 55.0
+				var lo := 0.4
+				var hi := 1.0
+				for i in 20:
+					var mid := (lo + hi) * 0.5
+					if _melon_point(mid).y < contact_y:
+						lo = mid
+					else:
+						hi = mid
+				flight = _melon_time_fraction(hi) * melon.all_time
+				bounce_time = melon.prepare_umbrella_bounce(muzzle, target, _melon_point(hi))
+			melon_end = launch + flight
+			if defender:
+				melon_end += bounce_time * _melon_time_fraction(_bounce_cutoff())
 		hit = launch + flight
 		duration = maxf(hit + 0.12, pose.length(clip) / speed if pose else CANNON_DURATION)
+		if action == A.LOB:
+			duration = maxf(duration, melon_end + 0.12)
 		return
 	if action == A.BOMB:
 		pose = Pose.new(actor)
@@ -352,6 +365,43 @@ func _squash(t: float) -> void:
 	ground_shadow.position = shadow_position + offset
 
 
+func _melon_point(progress: float) -> Vector2:
+	return muzzle.bezier_interpolate(melon.start_control_point,
+		target + Bullet000ParabolaBase.NORMAL_END_OFFSET, target, progress)
+
+
+func _bounce_point(progress: float) -> Vector2:
+	var end := melon.end_global_pos_on_bounce
+	return melon.start_global_pos_on_bounce.bezier_interpolate(
+		melon.start_control_point_on_bounce, end, end, progress)
+
+
+func _bounce_cutoff() -> float:
+	# 按曲线弧长截取弹开距离，保留原曲线和速度。
+	var remaining := MELON_BOUNCE_DISTANCE
+	var previous := melon.start_global_pos_on_bounce
+	for i in range(1, 257):
+		var point := _bounce_point(i / 256.0)
+		var length := previous.distance_to(point)
+		if length >= remaining:
+			return (i - 1 + remaining / length) / 256.0
+		remaining -= length
+		previous = point
+	return 1.0
+
+
+func _melon_time_fraction(progress: float) -> float:
+	var lo := 0.0
+	var hi := 1.0
+	for i in 20:
+		var mid := (lo + hi) * 0.5
+		if melon.eased_time(mid) < progress:
+			lo = mid
+		else:
+			hi = mid
+	return hi
+
+
 func _shoot(t: float) -> void:
 	if action == A.DIRECT:
 		var art = actor.get_node("Body/BodyCorrect/ArtRoot")
@@ -366,13 +416,16 @@ func _shoot(t: float) -> void:
 		pose.sample(clip, t * speed)
 	shot_visible = t >= launch
 	if action == A.LOB:
-		melon_body.visible = shot_visible and t < hit
+		# 被拦截后弹体和阴影同时消失，不触发碎片。
+		melon_body.visible = shot_visible and t < melon_end
 		melon_shadow.visible = melon_body.visible
 		if melon_body.visible:
 			var flight_time := t - launch
-			var progress := melon.eased_time(flight_time / melon.all_time)
-			melon_body.position = muzzle.bezier_interpolate(melon.start_control_point,
-				target + Bullet000ParabolaBase.NORMAL_END_OFFSET, target, progress)
+			if defender and t >= hit:
+				var progress := melon.eased_time((t - hit) / bounce_time)
+				melon_body.position = _bounce_point(progress)
+			else:
+				melon_body.position = _melon_point(melon.eased_time(flight_time / melon.all_time))
 			melon_body.rotation = delta_pos.angle() + TAU * flight_time / melon.rotation_period
 			melon_shadow.position.x = melon_body.position.x
 

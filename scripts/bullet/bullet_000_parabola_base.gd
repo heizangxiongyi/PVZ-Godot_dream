@@ -764,19 +764,14 @@ func be_umbrella_bounce():
 		## 被弹开之后,删除子弹碰撞器
 		area_2d_attack.queue_free()
 
-		#await get_tree().create_timer(0.1).timeout
 		is_bounce_update = true
-		## 原本的终点和起点的差值
-		var ori_diff = enemy_last_global_pos - start_global_pos
-		## 被弹开后更新起点.终点,控制点位置
-		start_global_pos_on_bounce = global_position
-		end_global_pos_on_bounce = enemy_last_global_pos + ori_diff/2
-		# 计算贝塞尔曲线的控制点，确保曲线的最高点位于中间
-		start_control_point_on_bounce = Vector2(
-			(start_global_pos_on_bounce.x + end_global_pos_on_bounce.x) / 2,
-			# 确保最高点在路径的中间，调节 y 坐标来控制弯曲程度
-			min(start_global_pos_on_bounce.y, end_global_pos_on_bounce.y) + parabola_height / 2
-		)
-
 		current_time = 0
-		all_time = (start_control_point_on_bounce.distance_to(start_global_pos_on_bounce) + start_control_point_on_bounce.distance_to(end_global_pos_on_bounce)) / speed
+		all_time = prepare_umbrella_bounce(start_global_pos, enemy_last_global_pos, global_position)
+
+
+## 只计算弹开轨迹，让对决和普通关卡共用同一条曲线。
+func prepare_umbrella_bounce(origin: Vector2, aim: Vector2, contact: Vector2) -> float:
+	start_global_pos_on_bounce = contact
+	end_global_pos_on_bounce = aim + (aim - origin) / 2
+	start_control_point_on_bounce = throw_control_point(contact, end_global_pos_on_bounce, parabola_height / 2)
+	return (start_control_point_on_bounce.distance_to(contact) + start_control_point_on_bounce.distance_to(end_global_pos_on_bounce)) / speed
