@@ -1,0 +1,388 @@
+extends Node2D
+## 一手棋的表现层。使用棋子已有的动画和发射点，棋局独立结算伤害。
+signal impact
+signal stepped
+const Rules := preload("res://scripts/plant_walk/duel_rules.gd")
+const A := Rules.Action
+const P := Rules.Piece
+# 与植物场景的 AnimationTree 播放倍率一致。
+const BITE_SPEED := 1.5
+const SQUASH_SPEED := 1.5
+const SQUASH_RECOVERY := 0.48
+const CANNON_FPS := 24.0
+const CANNON_DURATION := (86.0 - 42.0 + 192.0 - 149.0) / CANNON_FPS
+const SHOTS := {
+	A.DIRECT: preload("res://assets/reanim/椰子加农炮/ball_classic.png"),
+	A.SPIKE: preload("res://assets/image/projectile/ProjectileCactus.png")
+}
+
+# 按时间采样原动画。update_only 跳过塔防关卡中的生成子弹、索敌和死亡回调。
+class Pose:
+	var player: AnimationPlayer
+	var tree: AnimationTree
+	var active: bool
+
+	func _init(plant: Node2D) -> void:
+		player = plant.get_node("AnimationPlayer")
+		tree = plant.get_node("AnimationTree")
+		active = tree.active
+		tree.active = false
+
+	func length(clip: StringName) -> float:
+		return player.get_animation(clip).length
+
+	func event_time(clip: StringName, event: StringName) -> float:
+		var anim := player.get_animation(clip)
+		for i in anim.get_track_count():
+			if anim.track_get_type(i) == Animation.TYPE_METHOD:
+				for k in anim.track_get_key_count(i):
+					if anim.method_track_get_name(i, k) == event:
+						return anim.track_get_key_time(i, k)
+		return anim.length
+
+	func sample(clip: StringName, seconds: float) -> void:
+		if player.assigned_animation != clip:
+			player.assigned_animation = clip
+		player.seek(clampf(seconds, 0.0, length(clip)), true, true)
+
+	func restore() -> void:
+		player.stop(true)
+		tree.active = active
+		if active:
+			tree.advance(0.0)
+
+
+var actor: Node2D
+var defender: Node2D
+var pose: Pose
+var defense: Pose
+var action: int
+var kind: int
+var origin: Vector2
+var delta_pos: Vector2
+var target: Vector2
+var muzzle: Vector2
+var facing: Transform2D
+var old_z: int
+var guard_z: int
+var duration := 0.0
+var launch := 0.0
+var hit := 0.0
+var elapsed := 0.0
+var contacted := false
+var shot_visible := false
+var clip: StringName
+var look_time := 0.0
+var fall_time := 0.0
+var speed := 1.0
+var cannon_running := false
+var motion_start := 0.0
+var melon: Bullet000ParabolaBase
+var melon_body: Node2D
+var melon_shadow: Sprite2D
+var umbrella_start := 0.0
+var bite_time := 0.0
+var bite_end := 0.0
+var ground_shadow: Node2D
+var shadow_position: Vector2
+var squash_body: Node2D
+var ground_y: float
+
+
+func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, victim: Character000Base = null) -> void:
+	actor = plant
+	defender = guard
+	action = move
+	kind = actor.get("plant_type")
+	facing = actor.transform
+	old_z = actor.z_index
+	origin = actor.position
+	delta_pos = to - from
+	target = to
+	z_index = 20
+	actor.z_index = 5
+	_prepare(victim)
+	if defender != null:
+		defense = Pose.new(defender)
+		if action == A.DIRECT:
+			bite_time = defense.event_time(&"Chomper_bite", &"_eat_zombie")
+			bite_end = hit + (defense.length(&"Chomper_bite") - bite_time) / BITE_SPEED
+			duration = maxf(duration, _swallow_end(defense))
+		else:
+			var block_length := defense.length(&"Umbrellaleaf_block")
+			umbrella_start = maxf(0.0, hit - block_length * 0.5)
+			duration = maxf(duration, umbrella_start + block_length)
+		guard_z = defender.z_index
+		defender.z_index = 8
+	var tween := create_tween()
+	tween.tween_method(_step, 0.0, duration, duration)
+	await tween.finished
+	if pose:
+		pose.restore()
+	if defense:
+		defense.restore()
+		defender.z_index = guard_z
+	if action == A.DIRECT:
+		var anim = actor.get_node("AnimComponent")
+		anim.art.f = 0.0
+		anim.art.queue_redraw()
+		anim.set_process(cannon_running)
+	if ground_shadow:
+		ground_shadow.position = shadow_position
+	actor.transform = facing
+	actor.z_index = old_z
+	hide()
+
+
+func _prepare(victim: Character000Base) -> void:
+	if action == A.DIRECT:
+		# 椰子大炮由 ArtRoot 按帧绘制。42 帧点火，56 帧出膛。
+		var anim = actor.get_node("AnimComponent")
+		cannon_running = anim.is_processing()
+		anim.set_process(false)
+		motion_start = anim.art.motion_frame
+		launch = 14.0 / CANNON_FPS
+	elif action == A.LOB or action == A.SPIKE:
+		pose = Pose.new(actor)
+		clip = &"MelonPult_shooting" if action == A.LOB else &"Cattail_shooting"
+		speed = pose.tree.get("parameters/TimeScale/scale") * pose.tree.get("parameters/TimeScale 2/scale")
+		launch = pose.event_time(clip, &"_shoot_bullet") / speed
+		pose.sample(clip, launch * speed)
+	if action == A.LOB or SHOTS.has(action):
+		var marker: Node2D = actor.get_node("Body/BodyCorrect/Marker2D" if action == A.SPIKE else "Body/BodyCorrect/Marker2DBullet")
+		muzzle = to_local(marker.global_position)
+		if pose:
+			pose.sample(clip, 0.0)
+		var flight := muzzle.distance_to(target) / (660.0 if action == A.DIRECT else 300.0)
+		if action == A.LOB:
+			# 直接使用原弹体计算普通投射，不入树，避免触发塔防碰撞和伤害。
+			melon = preload("res://scenes/bullet/bullet_012_melon.tscn").instantiate()
+			melon.position = muzzle
+			# 普通投射用受击框原点计算初始控制点，飞行时改用原版瞄准点。
+			melon._set_normal_arc(to_local(victim.hurt_box_component.global_position))
+			target = to_local(melon.get_aim_global_pos(victim))
+			melon_body = melon.get_node("Body").duplicate()
+			melon_shadow = melon.get_node("BulletShadow").duplicate()
+			melon_shadow.position.y = to_local(victim.shadow.global_position).y
+			for visual in [melon_body, melon_shadow]:
+				visual.hide()
+				add_child(visual)
+			# 原版在缓动进度首次达到 1 时命中，比 all_time 略早。
+			var lo := 0.0
+			var hi := 1.0
+			for i in 20:
+				var mid := (lo + hi) * 0.5
+				if melon.eased_time(mid) < 1.0:
+					lo = mid
+				else:
+					hi = mid
+			flight = hi * melon.all_time
+		hit = launch + flight
+		duration = maxf(hit + 0.12, pose.length(clip) / speed if pose else CANNON_DURATION)
+		return
+	if action == A.BOMB:
+		pose = Pose.new(actor)
+		clip = &"CherryBomb_explode"
+		hit = pose.event_time(clip, &"bomb_once")
+		duration = hit + 0.34
+		return
+	if action == A.TAKE and kind == P.CHOMPER:
+		pose = Pose.new(actor)
+		clip = &"Chomper_bite"
+		if delta_pos.x * actor.transform.x.x < 0:
+			actor.transform = actor.transform.scaled_local(Vector2(-1, 1))
+		speed = BITE_SPEED
+		hit = pose.event_time(clip, &"_eat_zombie") / speed
+		bite_end = pose.length(clip) / speed
+		duration = _swallow_end(pose)
+		return
+	if action in [A.JUMP, A.JUMP_TAKE] or (kind == P.SQUASH and action == A.TAKE):
+		ground_shadow = actor.get_node("Shadow")
+		shadow_position = ground_shadow.position
+	if kind == P.SQUASH and action in [A.TAKE, A.JUMP, A.JUMP_TAKE]:
+		squash_body = actor.get_node("Body/BodyCorrect")
+		ground_y = squash_body.position.y
+		pose = Pose.new(actor)
+		clip = &"Squash_lookleft" if delta_pos.x * actor.transform.x.x < 0 else &"Squash_lookright"
+		speed = SQUASH_SPEED
+		look_time = pose.length(clip) / speed
+		launch = look_time + pose.event_time(&"Squash_jumpup", &"jump_up_start") / speed
+		fall_time = look_time + pose.length(&"Squash_jumpup") / speed
+		hit = fall_time + pose.event_time(&"Squash_jumpdown", &"squash_all_area_zombie") / speed
+		duration = hit + 0.48 if defender else fall_time + pose.length(&"Squash_jumpdown") / speed + SQUASH_RECOVERY
+		return
+	var jump := action == A.JUMP
+	hit = 0.42 if jump else clampf(delta_pos.length()/1200.0, 0.16, 0.45)
+	duration = hit + (0.32 if defender else 0.0)
+
+
+func _step(t: float) -> void:
+	elapsed = t
+	if action == A.LOB or SHOTS.has(action):
+		_shoot(t)
+	elif action == A.BOMB:
+		pose.sample(clip, t)
+	elif kind == P.CHOMPER and pose:
+		if t < bite_end:
+			pose.sample(clip, t * speed)
+		else:
+			_swallow(pose, t - bite_end)
+		var travel := smoothstep(hit * 0.48, bite_end, t)
+		actor.position = origin + delta_pos * travel
+	elif kind == P.SQUASH and pose:
+		_squash(t)
+	else:
+		var u := _travel(t)
+		actor.position = origin + delta_pos * u
+		if action == A.JUMP:
+			_lift(sin(PI*u) * 52.0)
+	if defense:
+		_guard(t)
+	if not contacted and t >= hit:
+		contacted = true
+		if not defender:
+			_impact_effect()
+		impact.emit()
+	stepped.emit()
+	queue_redraw()
+
+
+func _travel(t: float) -> float:
+	if defender and t > hit:
+		return 1.0 - smoothstep(hit, duration, t)
+	return smoothstep(launch, hit, t)
+
+
+func _squash(t: float) -> void:
+	if t < look_time:
+		pose.sample(clip, t * speed)
+	elif t < fall_time:
+		pose.sample(&"Squash_jumpup", (t - look_time) * speed)
+	else:
+		var down := (t - fall_time) * speed
+		if defender and t >= hit:
+			down = lerpf((hit - fall_time) * speed, 0.25, smoothstep(hit, duration, t))
+		elif not defender and t >= duration - SQUASH_RECOVERY:
+			# 原版落地后消失。对决中保留压扁的停顿，再倒放第 7 至 3 帧回到站姿。
+			var recovery := smoothstep(duration - SQUASH_RECOVERY, duration, t)
+			down = lerpf(7.0 / 12.0, 3.0 / 12.0, recovery)
+		pose.sample(&"Squash_jumpdown", down)
+		# 复原时只倒放形变，不能把下落的高度轨道也反向播放。
+		if not defender and t >= duration - SQUASH_RECOVERY:
+			squash_body.position.y = ground_y
+		elif defender and t >= hit:
+			var height_track := pose.player.get_animation(&"Squash_jumpdown")
+			var track := height_track.find_track(^"Body/BodyCorrect:position:y", Animation.TYPE_BEZIER)
+			var impact_y := height_track.bezier_track_interpolate(track, (hit - fall_time) * speed)
+			squash_body.position.y = lerpf(impact_y, ground_y, smoothstep(hit, duration, t))
+	var u := _travel(t)
+	actor.position = origin + delta_pos * u
+	_lift(sin(PI * u) * 24.0)
+
+
+func _lift(height: float) -> void:
+	actor.position.y -= height
+	ground_shadow.position = shadow_position + Vector2.DOWN * height
+
+
+func _shoot(t: float) -> void:
+	if action == A.DIRECT:
+		var art = actor.get_node("Body/BodyCorrect/ArtRoot")
+		# 保留后坐与抬头，跳过普通关卡的长时间休息。
+		var frame := 42.0 + t * CANNON_FPS
+		art.motion_frame = motion_start + t * CANNON_FPS
+		art.f = frame if frame < 86.0 else frame + (149.0 - 86.0)
+		if art.f >= 192.0:
+			art.f = fmod(art.f - 192.0, 42.0)
+		art.queue_redraw()
+	else:
+		pose.sample(clip, t * speed)
+	shot_visible = t >= launch
+	if action == A.LOB:
+		melon_body.visible = shot_visible and t < hit
+		melon_shadow.visible = melon_body.visible
+		if melon_body.visible:
+			var flight_time := t - launch
+			var progress := melon.eased_time(flight_time / melon.all_time)
+			melon_body.position = muzzle.bezier_interpolate(melon.start_control_point,
+				target + Bullet000ParabolaBase.NORMAL_END_OFFSET, target, progress)
+			melon_body.rotation = delta_pos.angle() + TAU * flight_time / melon.rotation_period
+			melon_shadow.position.x = melon_body.position.x
+
+
+func _swallow_end(mouth: Pose) -> float:
+	return bite_end + mouth.length(&"Chomper_chew") + mouth.length(&"Chomper_swallow")
+
+
+func _swallow(mouth: Pose, t: float) -> void:
+	var chew := mouth.length(&"Chomper_chew")
+	if t < chew:
+		mouth.sample(&"Chomper_chew", t)
+	else:
+		mouth.sample(&"Chomper_swallow", t - chew)
+
+
+func _guard(t: float) -> void:
+	if action == A.DIRECT and t >= bite_end:
+		_swallow(defense, t - bite_end)
+		return
+	if action == A.DIRECT:
+		var time := bite_time + (t - hit) * BITE_SPEED
+		defense.sample(&"Chomper_bite", time)
+	elif t >= umbrella_start:
+		defense.sample(&"Umbrellaleaf_block", t - umbrella_start)
+
+
+func _impact_effect() -> void:
+	if action == A.DIRECT:
+		var burst := AnimatedSprite2D.new()
+		burst.sprite_frames = preload("res://assets/reanim/椰子加农炮/parts.tres")
+		burst.scale = Vector2.ONE * 0.55
+		burst.position = target + Vector2.DOWN * 10.0
+		burst.offset.y = 417.0 / 2.0 - 293.0
+		burst.z_index = 24
+		get_parent().add_child(burst)
+		burst.animation_finished.connect(burst.queue_free)
+		burst.play(&"boom")
+	elif action == A.LOB:
+		# 只取现有弹体中的粒子，不把塔防碰撞和溅射组件放入棋盘。
+		var fragments := melon.get_node("BulletEffect/AllParticles2D/GPUParticles2D") as GPUParticles2D
+		fragments.owner = null
+		fragments.get_parent().remove_child(fragments)
+		fragments.position = target
+		fragments.z_index = 24
+		get_parent().add_child(fragments)
+		fragments.finished.connect(fragments.queue_free)
+		fragments.restart()
+	elif action == A.BOMB:
+		_explode()
+
+
+func _explode() -> void:
+	# 复用原粒子与爆炸字样，保留棋子内的原节点供悔棋后再次使用。
+	var effect := actor.get_node("BombComponent/BombEffect").duplicate() as Node2D
+	get_parent().add_child(effect)
+	effect.position = actor.position + effect.position
+	effect.z_index = 24
+	effect.call("activate_bomb_effect")
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(melon):
+		melon.free()
+
+
+func _draw() -> void:
+	if not shot_visible or contacted or action == A.LOB:
+		return
+	var u := clampf((elapsed - launch) / (hit - launch), 0, 1)
+	var pos := muzzle.lerp(target, u)
+	var angle := TAU * (elapsed - launch) * signf(delta_pos.x) / 2.0
+	var texture: Texture2D = SHOTS[action]
+	var size := texture.get_size()
+	if action == A.DIRECT:
+		size *= 0.65
+	elif action == A.SPIKE:
+		angle = (target - muzzle).angle()
+	draw_set_transform(pos, angle)
+	draw_texture_rect(texture, Rect2(-size * 0.5, size), false)

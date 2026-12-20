@@ -8,11 +8,7 @@ const GOLD := Color("#ffbe43")
 const VIOLET := Color("#c298ff")
 const RED := Color("#f73b5c")
 const GREEN := Color(0.34, 0.9, 0.24)
-const SHOTS := {
-	A.DIRECT: preload("res://assets/reanim/椰子加农炮/ball_classic.png"),
-	A.LOB: preload("res://assets/reanim/Melonpult_melon.png"),
-	A.SPIKE: preload("res://assets/reanim/Cattail_spike.png")
-}
+const DuelAction := preload("res://scripts/plant_walk/duel_action.gd")
 const HELP := """双方轮流行动，击破对方的向日葵获胜。每株植物有 100 点生命。
 点己方棋子，再点圆点移动、菱形跳跃或红框攻击。右键取消。
 
@@ -43,16 +39,9 @@ var undo_button := Button.new()
 var restart := Button.new()
 var help := AcceptDialog.new()
 var outcome := ConfirmationDialog.new()
-var fx := Node2D.new()
-var attack := -1
-var start := Vector2.ZERO
-var finish := Vector2.ZERO
-var guard_cell := Rules.NONE
-var progress := 0.0
 var moving: Node2D
 var moving_origin: Vector2
 var moving_id := -1
-var last := Rules.NONE
 @onready var frame: Node2D = $"../SelectionFrame"
 @onready var bars: Node2D = $"../PlantBars"
 
@@ -61,11 +50,12 @@ func _ready() -> void:
 	for node: Node2D in $"../WallNuts".get_children() + $"../SidePlants".get_children():
 		var cell := Vector2i((node.position / TILE).floor())
 		rules.put(cell, node.get("plant_type"), Rules.LEFT if cell.x < 6 else Rules.RIGHT, actors.size())
+		# 塔防中的咀嚼动画会露出僵尸手臂，对决中吞下的是植物或炮弹。
+		if node.get("plant_type") == P.CHOMPER:
+			node.get_node("Body/BodyCorrect/Zombie_outerarm_hand").self_modulate.a = 0.0
+			node.get_node("Body/BodyCorrect/Zombie_outerarm_lower").self_modulate.a = 0.0
 		actors.append(node)
 		offsets.append(node.position - Vector2(cell * TILE))
-	fx.z_index = 20
-	add_child(fx)
-	fx.draw.connect(_draw_effect)
 	bars.draw.connect(_draw_bars)
 	_build_hud()
 	_sync()
@@ -151,7 +141,6 @@ func _undo() -> void:
 		return
 	_reset_selection()
 	rules.undo()
-	last = Rules.NONE
 	_sync("已撤销上一步")
 
 
@@ -183,8 +172,6 @@ func _center(cell: Vector2i) -> Vector2:
 
 
 func _draw() -> void:
-	if last != Rules.NONE:
-		draw_rect(Rect2(Vector2(last * TILE), Vector2.ONE * TILE), Color(1, 0.85, 0.38, 0.2))
 	var tint := GOLD if rules.turn == Rules.LEFT else VIOLET
 	for cell in moves:
 		var pos := _center(cell)
@@ -211,9 +198,11 @@ func _draw_bars() -> void:
 	fill.set_corner_radius_all(2)
 	for cell in rules.board:
 		var piece: Dictionary = rules.board[cell]
-		var pos := _center(cell) - Vector2(24,40)
+		if not actors[piece.id].visible:
+			continue
+		var pos := _center(cell) - Vector2(24, 32)
 		if piece.id == moving_id:
-			pos += moving.position - moving_origin
+			pos += moving.global_position - moving_origin
 		var rect := Rect2(pos, Vector2(48,4))
 		bars.draw_style_box(outline, rect.grow(1.25))
 		fill.bg_color = GREEN if piece.side == Rules.LEFT else RED
@@ -223,82 +212,60 @@ func _draw_bars() -> void:
 
 func _act(dest: Vector2i) -> void:
 	var src := selected
-	attack = moves[dest]
-	guard_cell = rules.guard(dest, attack)
-	start = _center(src)
-	finish = _center(dest)
+	var attack: int = moves[dest]
+	var guard_cell := rules.guard(dest, attack)
+	var defender: Node2D
+	if guard_cell != Rules.NONE:
+		defender = actors[rules.board[guard_cell].id]
+	var id: int = rules.board[src].id
 	busy = true
 	restart.disabled = true
 	undo_button.disabled = true
 	_reset_selection()
-	var duration := 0.38
+	var animation := DuelAction.new()
+	add_child(animation)
 	if attack in [A.MOVE, A.TAKE, A.JUMP, A.JUMP_TAKE]:
-		moving_id = rules.board[src].id
-		moving = actors[moving_id]
-		moving_origin = moving.position
-		moving.z_index = 5
-		duration = 0.42 if attack in [A.JUMP, A.JUMP_TAKE] else clampf(start.distance_to(finish)/1200.0, 0.16, 0.45)
-	elif attack == A.BOMB:
-		finish = start
-		duration = 0.46
-	elif attack == A.SPIKE:
-		duration = 0.24
-	var tween := create_tween()
-	tween.tween_method(_animate, 0.0, 1.0, duration)
-	await tween.finished
-	if moving_id >= 0:
-		moving.z_index = 0
-		moving_id = -1
+		moving_id = id
+		moving = actors[id]
+		if rules.board[src].kind == P.SQUASH and attack != A.MOVE:
+			# 窝瓜的原动画在身体节点上起跳，血条随身体而非地面阴影移动。
+			moving = moving.get_node("Body/BodyCorrect/Squash_body")
+		moving_origin = moving.global_position
+		animation.stepped.connect(bars.queue_redraw)
+	if not defender:
+		animation.impact.connect(_on_impact.bind(src, dest, attack), CONNECT_ONE_SHOT)
 	var prior_count := rules.board.size()
+	var victim: Character000Base
+	if attack == A.LOB:
+		victim = actors[rules.board[dest].id] as Character000Base
+	await animation.play(actors[id], attack, _center(src), _center(dest), defender, victim)
+	animation.queue_free()
+	moving_id = -1
 	var message := ""
-	if guard_cell != Rules.NONE:
+	if defender:
 		message = "大嘴花吞下炮弹，本方继续行动" if attack == A.DIRECT else "保护伞拦截，本方继续行动"
 	elif rules.play(src, dest):
-		last = src if attack == A.BOMB else dest
 		if prior_count > 10 and rules.board.size() <= 10:
 			message = "全线解封 · 双方均可过河"
 		elif rules.board.size() > 10 and rules.free_roam(-rules.turn):
 			message = "残局追杀 · 进攻方可过河"
 		elif attack == A.SPIKE and rules.board.has(dest):
 			message = "猫尾草命中 · 目标剩余 50 点生命"
-	attack = -1
-	fx.queue_redraw()
 	busy = false
 	_sync(message)
 
 
-func _animate(t: float) -> void:
-	progress = t
-	if moving_id >= 0:
-		var jumping := attack in [A.JUMP, A.JUMP_TAKE]
-		var u := 1.0 - absf(2.0*t - 1.0) if guard_cell != Rules.NONE else t
-		moving.position = moving_origin + (finish-start) * smoothstep(0, 1, u)
-		if jumping:
-			moving.position.y -= sin(PI*u)*52.0
-		bars.queue_redraw()
-	fx.queue_redraw()
-
-
-func _draw_effect() -> void:
-	if attack < 0:
-		return
-	if SHOTS.has(attack):
-		var u := minf(progress / 0.85, 1.0)
-		var pos := start.lerp(finish, u)
-		var radius := 18.0
-		var angle := TAU*u
-		if attack == A.LOB:
-			pos.y -= sin(PI*u)*86.0
-		elif attack == A.SPIKE:
-			radius = 12.0
-			angle = (finish-start).angle()
-		fx.draw_set_transform(pos, angle)
-		fx.draw_texture_rect(SHOTS[attack], Rect2(-radius,-radius,radius*2,radius*2), false)
-		fx.draw_set_transform_matrix(Transform2D.IDENTITY)
-	if attack == A.BOMB:
-		var blast := Rect2(start-Vector2(120,120),Vector2(240,240)).intersection(Rect2(0,0,960,560))
-		fx.draw_rect(blast, Color(1,0.28,0.05,sin(PI*progress)*0.5))
-		fx.draw_circle(start, progress*106, Color(1,0.87,0.36,1-progress), false, 9, true)
-	if guard_cell != Rules.NONE and progress >= 0.4:
-		fx.draw_circle(_center(guard_cell), 42, Color("#acff70"), false, 5, true)
-		fx.draw_circle(finish, 32, Color(0.6,1,0.5,0.45))
+# 命中帧先更新画面，收招后再交给规则层统一结算、换手。
+func _on_impact(src: Vector2i, dest: Vector2i, action: int) -> void:
+	if action == A.BOMB:
+		for cell in rules.board:
+			if cell == src or (rules.board[cell].side != rules.turn and Rect2i(src - Vector2i.ONE, Vector2i(3, 3)).has_point(cell)):
+				actors[rules.board[cell].id].hide()
+	elif rules.board.has(dest):
+		var victim := actors[rules.board[dest].id]
+		if action == A.SPIKE and rules.board[dest].hp > 50:
+			victim.modulate = Color(1.8, 0.55, 0.55)
+			create_tween().tween_property(victim, "modulate", Color.WHITE, 0.1)
+		else:
+			victim.hide()
+	bars.queue_redraw()
