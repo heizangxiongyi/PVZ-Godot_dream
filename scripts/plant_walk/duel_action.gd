@@ -315,10 +315,12 @@ func _step(t: float) -> void:
 	else:
 		var u := _travel(t)
 		actor.position = origin + delta_pos * u
-	if squash_body:
-		# 同时考虑原片的起跳和借伞弹道。扣除跨行的地面位移，落地即恢复。
+	if ground_shadow:
+		# 樱桃和窝瓜共用离地判定，扣除跨行位移。窝瓜原片还包含身体起跳。
 		var ground_offset := ground_shadow.position.y - shadow_position.y
-		var lift := ground_y - squash_body.position.y + ground_offset - (actor.position.y - origin.y)
+		var lift := ground_offset - (actor.position.y - origin.y)
+		if squash_body:
+			lift += ground_y - squash_body.position.y
 		actor.z_index = AIRBORNE_Z if lift > 0.0 else MOVING_Z
 	if defense:
 		_guard(t)
