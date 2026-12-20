@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/image/background/background3.jpg" id="1_rim"]
 [ext_resource type="Texture2D" path="res://assets/image/background/pool.jpg" id="2_water"]
 [ext_resource type="Shader" path="res://shaders/my_shader/main_game_pool.gdshader" id="3_ripple"]
+
+[ext_resource type="Script" path="res://scripts/plant_walk/duel_pool.gd" id="4_mirror"]
 
 [sub_resource type="ShaderMaterial" id="WaterMaterial"]
 shader = ExtResource("3_ripple")
@@ -13,7 +15,55 @@ shader_parameter/ripple_blur = 1.0
 shader_parameter/color_blend = 0.2
 shader_parameter/water_color = Color(0.2, 0.5, 0.8, 1)
 
-[node name="Pool" type="NinePatchRect"]
+[sub_resource type="AtlasTexture" id="WaterInterior"]
+atlas = ExtResource("2_water")
+region = Rect2(16, 16, 688, 138)
+filter_clip = true
+
+[sub_resource type="Shader" id="RimBlend"]
+code = "shader_type canvas_item;
+
+// 半池的局部上沿是长边。只淡出水面一侧，保留石砖和池壁阴影。
+void fragment() {
+	vec2 p = UV / TEXTURE_PIXEL_SIZE;
+	float end_dist = min(p.x - 24.0, (1.0 - UV.x) / TEXTURE_PIXEL_SIZE.x - 26.0);
+	float inside = min(p.y - 27.0, end_dist);
+	COLOR.a *= 1.0 - smoothstep(0.0, 8.0, inside);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="RimMaterial"]
+shader = SubResource("RimBlend")
+
+[node name="Pool" type="Control"]
+material = SubResource("RimMaterial")
+offset_right = 640.0
+offset_bottom = 240.0
+mouse_filter = 2
+script = ExtResource("4_mirror")
+
+[node name="ContinuousWater" type="TextureRect" parent="."]
+show_behind_parent = true
+material = SubResource("WaterMaterial")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 21.0
+offset_top = 24.0
+offset_right = -23.0
+offset_bottom = -24.0
+mouse_filter = 2
+texture = SubResource("WaterInterior")
+expand_mode = 1
+
+[node name="Half" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(640, 120)
+render_target_update_mode = 2
+
+[node name="Rim" type="NinePatchRect" parent="Half"]
 offset_right = 640.0
 offset_bottom = 240.0
 mouse_filter = 2
@@ -25,7 +75,7 @@ patch_margin_right = 39
 patch_margin_bottom = 22
 draw_center = false
 
-[node name="Water" type="NinePatchRect" parent="."]
+[node name="Water" type="NinePatchRect" parent="Half/Rim"]
 material = SubResource("WaterMaterial")
 layout_mode = 1
 anchors_preset = 15

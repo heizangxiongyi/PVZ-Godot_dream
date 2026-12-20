@@ -9,10 +9,11 @@
 script = ExtResource("1_duel")
 
 [node name="Pool" parent="." instance=ExtResource("3_pool")]
-offset_left = 400.0
-offset_top = 160.0
-offset_right = 560.0
-offset_bottom = 400.0
+offset_left = 560.0
+offset_top = 0.0
+offset_right = 1120.0
+offset_bottom = 160.0
+rotation = 1.5707964
 
 [node name="Grid" type="Node2D" parent="."]
 
