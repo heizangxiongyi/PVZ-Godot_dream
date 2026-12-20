@@ -7,7 +7,6 @@ const FADE := 0.32
 const STEPS := 42
 # 支线除根部外与主干中心线的最小净距：主干 24px 晕半径 12 + 支线 10px 晕 5，刚好不重叠。
 const FORK_CLEAR := 17.0
-const ROOT_FADE_LEN := 14.0
 
 var target: Plant000Base
 var polarity: int
@@ -120,54 +119,68 @@ func _apply_strike() -> void:
 	mark.refresh(polarity)
 
 
-func _root_fade_colors(fork: PackedVector2Array, col: Color, a: float) -> PackedColorArray:
-	# 支线根部不闭口：离根部越近 alpha 越低，平滑融进主干，不露出自己的端头。
-	var out := PackedColorArray()
-	out.resize(fork.size())
-	var dist := 0.0
-	for k in fork.size():
-		if k > 0:
-			dist += fork[k].distance_to(fork[k - 1])
-		out[k] = Color(col.r, col.g, col.b, a * clampf(dist / ROOT_FADE_LEN, 0.0, 1.0))
-	return out
-
-
-func _draw_fork(fork: PackedVector2Array, tint: Color, alpha: float) -> void:
-	# 分叉与主干同阶段同亮度，只是尺寸收小一号；根部渐显，接口与主干融合。
-	if age < DESCENT:
-		draw_polyline_colors(fork, _root_fade_colors(fork, tint, 0.22 * alpha), 5.0, true)
-		draw_polyline_colors(fork, _root_fade_colors(fork, tint, 0.85 * alpha), 1.7, true)
+# 沿最后一段延伸尖端。白芯先收住，外侧色带再合拢。
+func _draw_fork(fork: PackedVector2Array, color: Color, width: float, core: bool) -> void:
+	var end := fork[-1]
+	var direction := (end - fork[-2]).normalized()
+	if direction.is_zero_approx():
+		draw_polyline(fork, color, width, true)
 		return
-	draw_polyline_colors(fork, _root_fade_colors(fork, tint, 0.16 * alpha), 10.0, true)
-	draw_polyline_colors(fork, _root_fade_colors(fork, tint, 0.40 * alpha), 5.5, true)
-	draw_polyline_colors(fork, _root_fade_colors(fork, tint, alpha), 3.0, true)
-	draw_polyline_colors(fork, _root_fade_colors(fork, Color.WHITE, alpha), 1.2, true)
+	# 光晕和细白芯沿末段消隐，避免尖端出现横向接缝。
+	if core or width >= 5.0:
+		var points := fork.duplicate()
+		points.append(end + direction * (2.5 if core else 7.0))
+		var colors := PackedColorArray()
+		colors.resize(points.size())
+		colors.fill(color)
+		colors[-1] = Color(color, 0.0)
+		draw_polyline_colors(points, colors, width, true)
+		return
+	draw_polyline(fork, color, width, true)
+	var edge := direction.orthogonal() * (width * 0.5)
+	var tip := end + direction * 7.0
+	draw_colored_polygon(PackedVector2Array([end + edge, tip, end - edge]), color)
+
+
+# 每层都从同一组分叉点画出主干和支线，所有色带完成后再贯通白芯。
+func _draw_layer(trunk: PackedVector2Array, first: int, last: int, color: Color, width: float, fork_width: float, core: bool = false) -> void:
+	if trunk.size() >= 2:
+		draw_polyline(trunk, color, width, true)
+	for i in forks:
+		if first <= i and i <= last:
+			_draw_fork(forks[i], color, fork_width, core)
+
+
+func _draw_leader(last: int, include_tip: bool = true) -> void:
+	if last <= 0:
+		return
+	var last_fork := last if include_tip else last - 1
+	var leader := path.slice(0, last + 1)
+	var tint := Charge.BLUE if polarity > 0 else Charge.RED
+	_draw_layer(leader, 0, last_fork, Color(tint, 0.22), 5.0, 5.0)
+	_draw_layer(leader, 0, last_fork, Color(tint, 0.85), 1.7, 1.7)
 
 
 func _draw() -> void:
 	if path.is_empty():
 		return
 	var tint := Charge.BLUE if polarity > 0 else Charge.RED
-	var tip := mini(STEPS, floori(STEPS * age / DESCENT))
-	var alpha := 1.0 - clampf((age - DESCENT - RETURN) / FADE, 0.0, 1.0)
-	# 支线总是先画、主干后画。
-	for i in forks:
-		if i <= tip:
-			_draw_fork(forks[i], tint, alpha)
 	if age < DESCENT:
-		if tip > 0:
-			var leader := path.slice(0, tip + 1)
-			draw_polyline(leader, Color(tint, 0.22 * alpha), 5.0, true)
-			draw_polyline(leader, Color(tint, 0.85 * alpha), 1.7, true)
-		# 最后阶段从地面迎接先导。
+		var tip := mini(STEPS, floori(STEPS * age / DESCENT))
+		_draw_leader(tip)
 		if tip >= STEPS - 5:
 			draw_line(Vector2.ZERO, path[STEPS - 2] * ((tip - STEPS + 5) / 5.0), tint, 2.0, true)
 		return
+
+	# 回击到达前保留细先导，分叉与所在主干段同步亮起。
 	var rise := clampf((age - DESCENT) / RETURN, 0.0, 1.0)
-	var arc := path.slice(mini(STEPS - 1, floori(STEPS * (1.0 - rise))))
-	draw_polyline(arc, Color(tint, alpha * 0.16), 24.0, true)
-	draw_polyline(arc, Color(tint, alpha * 0.40), 13.0, true)
-	draw_polyline(arc, Color(tint, alpha), 7.0, true)
-	draw_polyline(arc, Color(Color.WHITE, alpha), 2.8, true)
+	var first := mini(STEPS - 1, floori(STEPS * (1.0 - rise)))
+	_draw_leader(first, false)
+	var arc := path.slice(first)
+	var alpha := 1.0 - clampf((age - DESCENT - RETURN) / FADE, 0.0, 1.0)
+	_draw_layer(arc, first, STEPS, Color(tint, alpha * 0.16), 24.0, 10.0)
+	_draw_layer(arc, first, STEPS, Color(tint, alpha * 0.40), 13.0, 5.5)
+	_draw_layer(arc, first, STEPS, Color(tint, alpha), 7.0, 3.0)
+	_draw_layer(arc, first, STEPS, Color(Color.WHITE, alpha), 2.8, 1.2, true)
 	draw_circle(Vector2.ZERO, 24.0 * alpha, Color(tint, 0.35 * alpha))
 	draw_arc(Vector2.ZERO, 8.0 + 32.0 * (1.0 - alpha), 0, TAU, 36, Color(tint, alpha), 3.0, true)
