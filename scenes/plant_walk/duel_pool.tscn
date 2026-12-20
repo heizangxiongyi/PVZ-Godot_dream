@@ -1,0 +1,45 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/image/background/background3.jpg" id="1_rim"]
+[ext_resource type="Texture2D" path="res://assets/image/background/pool.jpg" id="2_water"]
+[ext_resource type="Shader" path="res://shaders/my_shader/main_game_pool.gdshader" id="3_ripple"]
+
+[sub_resource type="ShaderMaterial" id="WaterMaterial"]
+shader = ExtResource("3_ripple")
+shader_parameter/ripple_speed = 0.3
+shader_parameter/ripple_scale = 4.0
+shader_parameter/ripple_strength = 0.0
+shader_parameter/ripple_blur = 1.0
+shader_parameter/color_blend = 0.2
+shader_parameter/water_color = Color(0.2, 0.5, 0.8, 1)
+
+[node name="Pool" type="NinePatchRect"]
+offset_right = 640.0
+offset_bottom = 240.0
+mouse_filter = 2
+texture = ExtResource("1_rim")
+region_rect = Rect2(235, 262, 757, 187)
+patch_margin_left = 36
+patch_margin_top = 37
+patch_margin_right = 39
+patch_margin_bottom = 22
+draw_center = false
+
+[node name="Water" type="NinePatchRect" parent="."]
+material = SubResource("WaterMaterial")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 13.0
+offset_top = 15.0
+offset_right = -17.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_water")
+patch_margin_left = 14
+patch_margin_top = 16
+patch_margin_right = 14
+patch_margin_bottom = 5
