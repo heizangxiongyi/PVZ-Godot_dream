@@ -10,7 +10,6 @@ const BITE_SPEED := 1.5
 const SQUASH_SPEED := 1.5
 const SQUASH_RECOVERY := 0.48
 const SPRING_CONTACT_DROP := 35.0
-const MELON_BOUNCE_DISTANCE := 150.0
 # 原版保护伞接球时会升至 101，空中的实体必须盖在伞面上。
 const AIRBORNE_Z := 102
 const MOVING_Z := 5
@@ -27,11 +26,12 @@ class Pose:
 	var tree: AnimationTree
 	var active: bool
 
-	func _init(plant: Node2D) -> void:
+	func _init(plant: Node2D, keep_idle := false) -> void:
 		player = plant.get_node("AnimationPlayer")
 		tree = plant.get_node("AnimationTree")
 		active = tree.active
-		tree.active = false
+		if not keep_idle:
+			tree.active = false
 
 	func length(clip: StringName) -> float:
 		return player.get_animation(clip).length
@@ -52,7 +52,8 @@ class Pose:
 
 	func restore() -> void:
 		player.stop(true)
-		tree.active = active
+		if tree.active != active:
+			tree.active = active
 		if active:
 			tree.advance(0.0)
 
@@ -85,8 +86,13 @@ var motion_start := 0.0
 var melon: Bullet000ParabolaBase
 var melon_body: Node2D
 var melon_shadow: Sprite2D
-var bounce_time := 0.0
-var melon_end := 0.0
+var melon_impact: Vector2
+# 原片第 3 帧完全展开，第 7 帧之后开始收伞。碎片提前一帧播完。
+const CANOPY_OPEN := 0.25
+const BLOCK_FRAGMENT_TIME := 0.30
+const MELON_SETTLE := 0.05
+var canopy_inset := Vector2.ZERO
+var contact_progress := 1.0
 var umbrella_start := 0.0
 var bite_time := 0.0
 var bite_end := 0.0
@@ -119,14 +125,21 @@ func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, v
 	if spring:
 		_prepare_spring()
 	if defender != null:
-		defense = Pose.new(defender)
+		# 保护伞的动画树持续计时，撑伞动作只在待机更新后覆盖当帧姿态。
+		defense = Pose.new(defender, action != A.DIRECT)
 		if action == A.DIRECT:
 			bite_time = defense.event_time(&"Chomper_bite", &"_eat_zombie")
 			bite_end = hit + (defense.length(&"Chomper_bite") - bite_time) / BITE_SPEED
 			duration = maxf(duration, _swallow_end(defense))
 		else:
 			var block_length := defense.length(&"Umbrellaleaf_block")
-			umbrella_start = maxf(0.0, hit - block_length * 0.5)
+			if action == A.LOB:
+				_prepare_canopy()
+				# 同一帧还原待机姿态，不重启状态机。
+				defense.restore()
+				umbrella_start = hit - CANOPY_OPEN
+			else:
+				umbrella_start = maxf(0.0, hit - block_length * 0.5)
 			duration = maxf(duration, umbrella_start + block_length)
 		guard_z = defender.z_index
 		defender.z_index = 8
@@ -187,28 +200,10 @@ func _prepare(victim: Character000Base) -> void:
 			for visual in [melon_body, melon_shadow]:
 				visual.hide()
 				add_child(visual)
-			var end_fraction := _melon_time_fraction(1.0)
-			flight = end_fraction * melon.all_time
-			if defender:
-				# 保护伞决定是否拦截，拦截高度始终跟随被保护的目标行。
-				var contact_y := target.y - 55.0
-				var lo := 0.4
-				var hi := 1.0
-				for i in 20:
-					var mid := (lo + hi) * 0.5
-					if _melon_point(mid).y < contact_y:
-						lo = mid
-					else:
-						hi = mid
-				flight = _melon_time_fraction(hi) * melon.all_time
-				bounce_time = melon.prepare_umbrella_bounce(muzzle, target, _melon_point(hi))
-			melon_end = launch + flight
-			if defender:
-				melon_end += bounce_time * _melon_time_fraction(_bounce_cutoff())
+			melon_impact = target
+			flight = _melon_time_fraction(1.0) * melon.all_time
 		hit = launch + flight
 		duration = maxf(hit + 0.12, pose.length(clip) / speed if pose else CANNON_DURATION)
-		if action == A.LOB:
-			duration = maxf(duration, melon_end + 0.12)
 		return
 	if action == A.BOMB:
 		pose = Pose.new(actor)
@@ -329,7 +324,7 @@ func _step(t: float) -> void:
 		_guard(t)
 	if not contacted and t >= hit:
 		contacted = true
-		if not defender:
+		if not defender or action == A.LOB:
 			_impact_effect()
 		impact.emit()
 	stepped.emit()
@@ -370,24 +365,49 @@ func _melon_point(progress: float) -> Vector2:
 		target + Bullet000ParabolaBase.NORMAL_END_OFFSET, target, progress)
 
 
-func _bounce_point(progress: float) -> Vector2:
-	var end := melon.end_global_pos_on_bounce
-	return melon.start_global_pos_on_bounce.bezier_interpolate(
-		melon.start_control_point_on_bounce, end, end, progress)
+func _prepare_canopy() -> void:
+	# 按完全撑开的七片叶子的可见轮廓，寻找能容纳整颗西瓜的位置。
+	defense.sample(&"Umbrellaleaf_block", CANOPY_OPEN)
+	var leaves: Array[Sprite2D] = []
+	for child in defender.get_node("Body/BodyCorrect").get_children():
+		if child is Sprite2D and child.visible and child.name.begins_with("Umbrellaleaf_leaf"):
+			leaves.append(child)
+	# 给旋转中的瓜皮和叶缘留出 5 像素余量。
+	var radius := (melon_body.get_node("BulletBody") as Sprite2D).get_rect().size.x * 0.5 + 5.0
+	var center := to_local(defender.projectile_head_position())
+	var upper_row := target.y < center.y
+	# 先沿原弹道寻找。伞尖过窄时，仅在下降末段往伞内略收。
+	var found := false
+	for inset in range(0, 121, 4):
+		for i in range(80, 201):
+			var u := i / 200.0
+			var point := _melon_point(u)
+			if not upper_row and point.y < target.y - 55.0:
+				continue
+			var candidate := point.move_toward(center, inset)
+			if _inside_canopy(leaves, candidate, radius):
+				canopy_inset = candidate - point
+				contact_progress = u
+				melon_impact = candidate
+				found = true
+				break
+		if found:
+			break
+	hit = launch + _melon_time_fraction(contact_progress) * melon.all_time + MELON_SETTLE
 
 
-func _bounce_cutoff() -> float:
-	# 按曲线弧长截取弹开距离，保留原曲线和速度。
-	var remaining := MELON_BOUNCE_DISTANCE
-	var previous := melon.start_global_pos_on_bounce
-	for i in range(1, 257):
-		var point := _bounce_point(i / 256.0)
-		var length := previous.distance_to(point)
-		if length >= remaining:
-			return (i - 1 + remaining / length) / 256.0
-		remaining -= length
-		previous = point
-	return 1.0
+func _inside_canopy(leaves: Array[Sprite2D], center: Vector2, radius: float) -> bool:
+	for j in 33:
+		var p := center if j == 0 else center + Vector2.from_angle(TAU * j / 32.0) * radius
+		var covered := false
+		for leaf in leaves:
+			var local := leaf.to_local(to_global(p))
+			if leaf.get_rect().has_point(local) and leaf.is_pixel_opaque(local):
+				covered = true
+				break
+		if not covered:
+			return false
+	return true
 
 
 func _melon_time_fraction(progress: float) -> float:
@@ -416,16 +436,12 @@ func _shoot(t: float) -> void:
 		pose.sample(clip, t * speed)
 	shot_visible = t >= launch
 	if action == A.LOB:
-		# 被拦截后弹体和阴影同时消失，不触发碎片。
-		melon_body.visible = shot_visible and t < melon_end
+		melon_body.visible = shot_visible and t < hit
 		melon_shadow.visible = melon_body.visible
 		if melon_body.visible:
 			var flight_time := t - launch
-			if defender and t >= hit:
-				var progress := melon.eased_time((t - hit) / bounce_time)
-				melon_body.position = _bounce_point(progress)
-			else:
-				melon_body.position = _melon_point(melon.eased_time(flight_time / melon.all_time))
+			var u := minf(contact_progress, melon.eased_time(flight_time / melon.all_time))
+			melon_body.position = _melon_point(u) + canopy_inset * smoothstep(0.4, contact_progress, u)
 			melon_body.rotation = delta_pos.angle() + TAU * flight_time / melon.rotation_period
 			melon_shadow.position.x = melon_body.position.x
 
@@ -467,10 +483,12 @@ func _impact_effect() -> void:
 	elif action == A.LOB:
 		# 只取现有弹体中的粒子，不把塔防碰撞和溅射组件放入棋盘。
 		var fragments := melon.get_node("BulletEffect/AllParticles2D/GPUParticles2D") as GPUParticles2D
+		if defender:
+			fragments.speed_scale = fragments.lifetime / BLOCK_FRAGMENT_TIME
 		fragments.owner = null
 		fragments.get_parent().remove_child(fragments)
-		fragments.position = target
-		fragments.z_index = 24
+		fragments.position = melon_impact
+		fragments.z_index = AIRBORNE_Z if defender else 24
 		get_parent().add_child(fragments)
 		fragments.finished.connect(fragments.queue_free)
 		fragments.restart()
