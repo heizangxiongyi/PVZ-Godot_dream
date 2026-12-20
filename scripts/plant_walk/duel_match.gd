@@ -223,6 +223,9 @@ func _act(dest: Vector2i) -> void:
 	undo_button.disabled = true
 	_reset_selection()
 	var animation := DuelAction.new()
+	if attack in [A.JUMP, A.JUMP_TAKE]:
+		var spring_cell := src + (dest - src).sign()
+		animation.spring = actors[rules.board[spring_cell].id] as Plant038UmbrellaLeaf
 	add_child(animation)
 	if attack in [A.MOVE, A.TAKE, A.JUMP, A.JUMP_TAKE]:
 		moving_id = id

@@ -9,6 +9,7 @@ const P := Rules.Piece
 const BITE_SPEED := 1.5
 const SQUASH_SPEED := 1.5
 const SQUASH_RECOVERY := 0.48
+const SPRING_CONTACT_DROP := 35.0
 const CANNON_FPS := 24.0
 const CANNON_DURATION := (86.0 - 42.0 + 192.0 - 149.0) / CANNON_FPS
 const SHOTS := {
@@ -85,8 +86,15 @@ var bite_time := 0.0
 var bite_end := 0.0
 var ground_shadow: Node2D
 var shadow_position: Vector2
+var original_shadow: Sprite2D
 var squash_body: Node2D
 var ground_y: float
+var spring: Plant038UmbrellaLeaf
+var spring_time := 0.0
+var sprung := false
+var approach: Bullet000ParabolaBase.LawnArc
+var flight_arc: Bullet000ParabolaBase.LawnArc
+var return_arc: Bullet000ParabolaBase.LawnArc
 
 
 func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, victim: Character000Base = null) -> void:
@@ -102,6 +110,8 @@ func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, v
 	z_index = 20
 	actor.z_index = 5
 	_prepare(victim)
+	if spring:
+		_prepare_spring()
 	if defender != null:
 		defense = Pose.new(defender)
 		if action == A.DIRECT:
@@ -127,8 +137,8 @@ func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, v
 		anim.art.f = 0.0
 		anim.art.queue_redraw()
 		anim.set_process(cannon_running)
-	if ground_shadow:
-		ground_shadow.position = shadow_position
+	if original_shadow:
+		original_shadow.show()
 	actor.transform = facing
 	actor.z_index = old_z
 	hide()
@@ -196,9 +206,15 @@ func _prepare(victim: Character000Base) -> void:
 		bite_end = pose.length(clip) / speed
 		duration = _swallow_end(pose)
 		return
-	if action in [A.JUMP, A.JUMP_TAKE] or (kind == P.SQUASH and action == A.TAKE):
-		ground_shadow = actor.get_node("Shadow")
+	if spring or (kind == P.SQUASH and action == A.TAKE):
+		# DuelMatch 在网格之后、植物之前绘制，阴影留在这层，不随棋子抬高层级。
+		z_index = 0
+		original_shadow = actor.get_node("Shadow")
+		ground_shadow = original_shadow.duplicate()
+		add_child(ground_shadow)
+		ground_shadow.global_transform = original_shadow.global_transform
 		shadow_position = ground_shadow.position
+		original_shadow.hide()
 	if kind == P.SQUASH and action in [A.TAKE, A.JUMP, A.JUMP_TAKE]:
 		squash_body = actor.get_node("Body/BodyCorrect")
 		ground_y = squash_body.position.y
@@ -211,9 +227,53 @@ func _prepare(victim: Character000Base) -> void:
 		hit = fall_time + pose.event_time(&"Squash_jumpdown", &"squash_all_area_zombie") / speed
 		duration = hit + 0.48 if defender else fall_time + pose.length(&"Squash_jumpdown") / speed + SQUASH_RECOVERY
 		return
-	var jump := action == A.JUMP
-	hit = 0.42 if jump else clampf(delta_pos.length()/1200.0, 0.16, 0.45)
-	duration = hit + (0.32 if defender else 0.0)
+	hit = clampf(delta_pos.length()/1200.0, 0.16, 0.45)
+	duration = hit
+
+
+func _prepare_spring() -> void:
+	# 用沿棋盘的路程作横轴、高度作纵轴，向上、向下跳也能共用西瓜弹道。
+	var step := (to_local(spring.global_position) - origin).dot(delta_pos.normalized())
+	var height := spring.global_position.y - spring.projectile_head_position().y
+	var contact := Vector2(step, -height + SPRING_CONTACT_DROP)
+	var landing := Vector2(delta_pos.length(), -height if defender else 0.0)
+	approach = Bullet000ParabolaBase.LawnArc.new(Vector2.ZERO, contact, height + 12.0)
+	# 从更低的伞面起弹，保持原来的弧顶和最终落点。
+	flight_arc = Bullet000ParabolaBase.LawnArc.new(contact, landing,
+		Bullet000ParabolaBase.LawnArc.RISE + SPRING_CONTACT_DROP)
+	spring_time = launch + approach.duration
+	var recovery := duration - hit
+	var descent := hit - fall_time
+	hit = spring_time + flight_arc.duration
+	if kind == P.SQUASH:
+		fall_time = hit - descent
+	duration = hit + recovery
+	if defender:
+		return_arc = Bullet000ParabolaBase.LawnArc.new(landing, Vector2.ZERO)
+		duration = hit + return_arc.duration
+
+
+func _spring_jump(t: float) -> void:
+	if kind == P.SQUASH:
+		_squash(t)
+	if t < launch:
+		return
+	if not sprung and t >= spring_time:
+		sprung = true
+		spring.activete_umbrella(true)
+	var point: Vector2
+	if t < spring_time:
+		point = approach.sample(t - launch)
+	elif return_arc and t >= hit:
+		point = return_arc.sample(minf(t - hit, return_arc.duration))
+	else:
+		point = flight_arc.sample(minf(t - spring_time, flight_arc.duration))
+	var offset := delta_pos.normalized() * point.x
+	ground_shadow.position = shadow_position + offset
+	actor.position = origin + offset + Vector2.DOWN * point.y
+	if squash_body:
+		# 保留窝瓜原片的姿态和落地形变，高度只由抛物线控制。
+		squash_body.position.y = ground_y
 
 
 func _step(t: float) -> void:
@@ -222,6 +282,8 @@ func _step(t: float) -> void:
 		_shoot(t)
 	elif action == A.BOMB:
 		pose.sample(clip, t)
+	elif spring:
+		_spring_jump(t)
 	elif kind == P.CHOMPER and pose:
 		if t < bite_end:
 			pose.sample(clip, t * speed)
@@ -234,8 +296,6 @@ func _step(t: float) -> void:
 	else:
 		var u := _travel(t)
 		actor.position = origin + delta_pos * u
-		if action == A.JUMP:
-			_lift(sin(PI*u) * 52.0)
 	if defense:
 		_guard(t)
 	if not contacted and t >= hit:
@@ -270,19 +330,12 @@ func _squash(t: float) -> void:
 		# 复原时只倒放形变，不能把下落的高度轨道也反向播放。
 		if not defender and t >= duration - SQUASH_RECOVERY:
 			squash_body.position.y = ground_y
-		elif defender and t >= hit:
-			var height_track := pose.player.get_animation(&"Squash_jumpdown")
-			var track := height_track.find_track(^"Body/BodyCorrect:position:y", Animation.TYPE_BEZIER)
-			var impact_y := height_track.bezier_track_interpolate(track, (hit - fall_time) * speed)
-			squash_body.position.y = lerpf(impact_y, ground_y, smoothstep(hit, duration, t))
-	var u := _travel(t)
-	actor.position = origin + delta_pos * u
-	_lift(sin(PI * u) * 24.0)
-
-
-func _lift(height: float) -> void:
-	actor.position.y -= height
-	ground_shadow.position = shadow_position + Vector2.DOWN * height
+	if spring:
+		return
+	# 原版 BodyCorrect 已包含完整起落高度，棋子根节点和阴影只沿地面移动。
+	var offset := delta_pos * _travel(t)
+	actor.position = origin + offset
+	ground_shadow.position = shadow_position + offset
 
 
 func _shoot(t: float) -> void:
