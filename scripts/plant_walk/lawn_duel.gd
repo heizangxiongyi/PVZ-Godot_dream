@@ -21,6 +21,8 @@ const GRID := Color(0.79, 0.93, 1.0, 0.6)
 func _ready() -> void:
 	$Pool.item_rect_changed.connect(queue_redraw)
 	$Grid.draw.connect(_draw_grid)
+	$PlantBars.draw.connect(_draw_plant_bars)
+	$PlantBars.queue_redraw()
 	$Grid.queue_redraw()
 	if Engine.is_editor_hint():
 		return
@@ -103,6 +105,25 @@ func _draw_grid() -> void:
 	for row in ROWS + 1:
 		var y := row * TILE
 		$Grid.draw_line(Vector2(0, y), Vector2(BOARD.x, y), GRID, width, true)
+
+
+# 仅用于阵型展示。以格子为基准，避免右岸镜像或植物缩放影响条形尺寸。
+func _draw_plant_bars() -> void:
+	var bars: Node2D = $PlantBars
+	var outline := StyleBoxFlat.new()
+	outline.bg_color = Color(0.035, 0.09, 0.15, 0.92)
+	outline.set_corner_radius_all(3)
+	var ally := StyleBoxFlat.new()
+	ally.set_corner_radius_all(2)
+	ally.bg_color = Color(0.34, 0.9, 0.24)
+	var enemy := ally.duplicate() as StyleBoxFlat
+	enemy.bg_color = Color("#f73b5c")
+	for plant: Node2D in $WallNuts.get_children() + $SidePlants.get_children():
+		var cell := (to_local(plant.global_position) / TILE).floor()
+		var center := cell * TILE + Vector2(TILE * 0.5, 0)
+		var rect := Rect2(center + Vector2(-24, 0), Vector2(48, 4))
+		bars.draw_style_box(outline, rect.grow(1.25))
+		bars.draw_style_box(enemy if center.x > BOARD.x * 0.5 else ally, rect)
 
 
 func _unhandled_input(event: InputEvent) -> void:

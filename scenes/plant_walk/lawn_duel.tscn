@@ -107,12 +107,12 @@ character_init_type = 1
 
 [node name="Left1" parent="SidePlants" instance=ExtResource("plant_069")]
 position = Vector2(42, 71)
-scale = Vector2(0.86, 0.86)
+scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right1" parent="SidePlants" instance=ExtResource("plant_040")]
 position = Vector2(906, 71)
-scale = Vector2(-0.84, 0.84)
+scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left2" parent="SidePlants" instance=ExtResource("plant_018")]
@@ -167,12 +167,12 @@ character_init_type = 1
 
 [node name="Left7" parent="SidePlants" instance=ExtResource("plant_040")]
 position = Vector2(54, 551)
-scale = Vector2(0.84, 0.84)
+scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right7" parent="SidePlants" instance=ExtResource("plant_069")]
 position = Vector2(918, 551)
-scale = Vector2(-0.86, 0.86)
+scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="UmbrellaLeft2" parent="SidePlants" instance=ExtResource("plant_038")]
@@ -194,6 +194,8 @@ character_init_type = 1
 position = Vector2(760, 470)
 scale = Vector2(-1, 1)
 character_init_type = 1
+
+[node name="PlantBars" type="Node2D" parent="."]
 
 [node name="SelectionFrame" type="Node2D" parent="."]
 visible = false
