@@ -63,23 +63,39 @@ func init_card_slot_norm(game_para:ResourceLevelData):
 # 重选上次卡片
 func _on_re_card_button_pressed() -> void:
 	Global.load_selected_cards()
-	for card_type_data:Dictionary in Global.selected_cards:
-		if card_type_data.has("plant_type"):
-			var plant_type:Global.PlantType = card_type_data["plant_type"]
-			## 如果是模仿者
-			if card_type_data.get("is_imitater", false):
-				## 未选择模仿者时
-				if not card_slot_candidate.card_imitater.is_be_choosed_imitater:
-					card_slot_candidate.all_card_candidate_containers_plant_imitater[AllCards.plant_card_ids[plant_type]].card._on_button_pressed()
+	_restore_selected_cards(Global.selected_cards)
+
+
+func _restore_selected_cards(saved_cards: Array) -> void:
+	# 旧存档中的卡可能已移除，当前关卡也可能没有对应的候选卡。
+	for entry in saved_cards:
+		if not entry is Dictionary:
+			continue
+		var container: CardCandidateContainer
+		var imitate := false
+		if entry.has("plant_type"):
+			var plant_id: int = AllCards.plant_card_ids.get(int(entry["plant_type"]), -1)
+			if plant_id < 0:
+				continue
+			imitate = entry.get("is_imitater", false)
+			if imitate:
+				var imitater := card_slot_candidate.card_imitater
+				if not is_instance_valid(imitater) or imitater.is_be_choosed_imitater:
+					continue
+				container = card_slot_candidate.all_card_candidate_containers_plant_imitater.get(plant_id)
 			else:
-				if not card_slot_candidate.all_card_candidate_containers_plant[AllCards.plant_card_ids[plant_type]].card.is_choosed_pre_card:
-					card_slot_candidate.all_card_candidate_containers_plant[AllCards.plant_card_ids[plant_type]].card._on_button_pressed()
-
-		elif card_type_data.has("zombie_type"):
-			var zombie_type:Global.ZombieType = card_type_data["zombie_type"]
-			if not card_slot_candidate.all_card_candidate_containers_zombie[AllCards.zombie_card_ids[zombie_type]].card.is_choosed_pre_card:
-				card_slot_candidate.all_card_candidate_containers_zombie[AllCards.zombie_card_ids[zombie_type]].card._on_button_pressed()
-
+				container = card_slot_candidate.all_card_candidate_containers_plant.get(plant_id)
+		elif entry.has("zombie_type"):
+			var zombie_id: int = AllCards.zombie_card_ids.get(int(entry["zombie_type"]), -1)
+			if zombie_id < 0:
+				continue
+			container = card_slot_candidate.all_card_candidate_containers_zombie.get(zombie_id)
+		else:
+			continue
+		if not is_instance_valid(container) or not is_instance_valid(container.card):
+			continue
+		if imitate or not container.card.is_choosed_pre_card:
+			container.card._on_button_pressed()
 
 
 ## 取消所有已选卡片

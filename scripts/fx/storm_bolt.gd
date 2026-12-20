@@ -4,7 +4,10 @@ const Charge := preload("res://scripts/fx/storm_charge.gd")
 const DESCENT := 0.21
 const RETURN := 0.065
 const FADE := 0.32
-const STEPS := 42
+# 整条闪电按场景单位生成，覆盖 600 高的战场并在上方预留 60。
+# 每行保持相同的折线、分叉间距，镜头只负责裁剪。
+const BOLT_HEIGHT := 660.0
+const STEPS := 48
 # 支线除根部外与主干中心线的最小净距：主干 24px 晕半径 12 + 支线 10px 晕 5，刚好不重叠。
 const FORK_CLEAR := 17.0
 
@@ -21,8 +24,7 @@ func strike(plant: Plant000Base, point: Vector2, sign_value: int) -> void:
 	global_position = point
 	z_as_relative = false
 	z_index = 3997
-	var height := maxf(260.0, get_global_transform_with_canvas().origin.y / get_canvas_transform().get_scale().y + 60.0)
-	var start := Vector2(randf_range(-115.0, 115.0), -height)
+	var start := Vector2(randf_range(-115.0, 115.0), -BOLT_HEIGHT)
 	var bend := 0.0
 	for i in range(STEPS + 1):
 		var t := float(i) / STEPS
