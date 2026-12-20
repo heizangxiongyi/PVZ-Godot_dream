@@ -137,9 +137,8 @@ func play(plant: Node2D, move: int, from: Vector2, to: Vector2, guard: Node2D, v
 				_prepare_canopy()
 				# 同一帧还原待机姿态，不重启状态机。
 				defense.restore()
-				umbrella_start = hit - CANOPY_OPEN
-			else:
-				umbrella_start = maxf(0.0, hit - block_length * 0.5)
+			# 西瓜、窝瓜和樱桃都在接触时刚好完全撑开伞面。
+			umbrella_start = maxf(0.0, hit - CANOPY_OPEN)
 			duration = maxf(duration, umbrella_start + block_length)
 		guard_z = defender.z_index
 		defender.z_index = 8
