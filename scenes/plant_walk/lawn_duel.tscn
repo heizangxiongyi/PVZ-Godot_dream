@@ -31,75 +31,79 @@ rotation = 1.5707964
 
 [node name="Grid" type="Node2D" parent="."]
 
+[node name="SelectionFrame" type="Node2D" parent="."]
+visible = false
+script = ExtResource("5_frame")
+
 [node name="WallNuts" type="Node2D" parent="."]
 
 [node name="Left1" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 70)
+position = Vector2(360, 70)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right1" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 70)
+position = Vector2(600, 70)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left2" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 150)
+position = Vector2(360, 150)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right2" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 150)
+position = Vector2(600, 150)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left3" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 230)
+position = Vector2(360, 230)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right3" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 230)
+position = Vector2(600, 230)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left4" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 310)
+position = Vector2(360, 310)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right4" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 310)
+position = Vector2(600, 310)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left5" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 390)
+position = Vector2(360, 390)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right5" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 390)
+position = Vector2(600, 390)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left6" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 470)
+position = Vector2(360, 470)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right6" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 470)
+position = Vector2(600, 470)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="Left7" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(356, 550)
+position = Vector2(360, 550)
 scale = Vector2(1, 1)
 character_init_type = 1
 
 [node name="Right7" parent="WallNuts" instance=ExtResource("4_nut")]
-position = Vector2(604, 550)
+position = Vector2(600, 550)
 scale = Vector2(-1, 1)
 character_init_type = 1
 
@@ -196,10 +200,6 @@ scale = Vector2(-1, 1)
 character_init_type = 1
 
 [node name="PlantBars" type="Node2D" parent="."]
-
-[node name="SelectionFrame" type="Node2D" parent="."]
-visible = false
-script = ExtResource("5_frame")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(480, 251.25)

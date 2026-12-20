@@ -135,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var cell := (point / TILE).floor()
 	for plant: Node2D in $WallNuts.get_children() + $SidePlants.get_children():
 		if plant.is_visible_in_tree() and (to_local(plant.global_position) / TILE).floor() == cell:
-			$SelectionFrame.select_cell(cell * TILE, TILE)
+			$SelectionFrame.select_cell(cell * TILE, TILE, cell.x >= COLS * 0.5)
 			get_viewport().set_input_as_handled()
 			return
 	$SelectionFrame.hide()
