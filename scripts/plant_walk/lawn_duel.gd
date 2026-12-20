@@ -19,6 +19,7 @@ const GRID := Color(0.79, 0.93, 1.0, 0.6)
 
 
 func _ready() -> void:
+	$Pool.item_rect_changed.connect(queue_redraw)
 	$Grid.draw.connect(_draw_grid)
 	$Grid.queue_redraw()
 	if Engine.is_editor_hint():
@@ -79,10 +80,15 @@ func _draw_border() -> void:
 
 func _draw() -> void:
 	_draw_border()
+	# 水池旋转过，按棋盘坐标跳过完整覆盖的格子，留出浮点误差。
+	var pool: Control = $Pool
+	var pool_bounds := (pool.get_transform() * Rect2(Vector2.ZERO, pool.size)).grow(0.01)
 	# 与草坪探路的贴图裁切和叠放顺序一致，深色草皮的中心下移 3 像素。
 	var ratio := Vector2(TILE, TILE) / Vector2(126, 129)
 	for row in ROWS:
 		for col in range(COLS - 1, -1, -1):
+			if pool_bounds.encloses(Rect2(Vector2(col, row) * TILE, Vector2(TILE, TILE))):
+				continue
 			var dark := (row + col) % 2 == 1
 			var tile := DARK if dark else LIGHT
 			var origin := Vector2(col, row) * TILE - Vector2(16, 21 if dark else 18) * ratio
