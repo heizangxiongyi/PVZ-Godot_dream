@@ -1,6 +1,7 @@
 extends Node2D
 
 const Charge := preload("res://scripts/fx/storm_charge.gd")
+const PLAYBACK_SPEED := 0.5
 const DESCENT := 0.21
 const RETURN := 0.065
 const FADE := 0.32
@@ -10,12 +11,54 @@ const BOLT_HEIGHT := 660.0
 const STEPS := 48
 # 支线除根部外与主干中心线的最小净距：主干 24px 晕半径 12 + 支线 10px 晕 5，刚好不重叠。
 const FORK_CLEAR := 17.0
+const FORK_TIP := 7.0
 
 var target: Plant000Base
 var polarity: int
 var age := 0.0
 var path := PackedVector2Array()
 var forks: Dictionary[int, PackedVector2Array] = {}
+
+
+const FLASH_SCALE := 1.0
+const IMPACT_FLASH := preload("res://resources/fx/strike_flash.png")
+const IMPACT_SPARKS := preload("res://resources/fx/strike_sparks.png")
+static var impact_frames: Dictionary[Color, Array] = {}
+
+
+# 只替换色相，保留原图的饱和度、明度、透明度和尺寸。每种极性仅生成一次。
+static func _impact_frames(tint: Color) -> Array:
+	if not impact_frames.has(tint):
+		var frames: Array[Texture2D] = []
+		for source in [IMPACT_FLASH, IMPACT_SPARKS]:
+			var img: Image = source.get_image().duplicate()
+			for y in img.get_height():
+				for x in img.get_width():
+					var pixel := img.get_pixel(x, y)
+					if pixel.a > 0.0 and pixel.s > 0.0:
+						var c := Color.from_hsv(tint.h, pixel.s, pixel.v, pixel.a)
+						img.set_pixel(x, y, Color8(c.r8, c.g8, c.b8, pixel.a8))
+			frames.append(ImageTexture.create_from_image(img))
+		impact_frames[tint] = frames
+	return impact_frames[tint]
+
+
+func _draw_impact(tint: Color) -> void:
+	var elapsed := age - DESCENT
+	var frames := _impact_frames(tint)
+	var fade := smoothstep(RETURN, RETURN + 0.05, elapsed)
+	var flash: Texture2D = frames[0]
+	var sparks: Texture2D = frames[1]
+	if fade > 0.0:
+		var alpha := fade * (1.0 - smoothstep(RETURN + 0.06, RETURN + FADE, elapsed))
+		draw_texture(sparks, (-sparks.get_size() * 0.5).round(), Color(Color.WHITE, alpha))
+
+	# 火花散开时让白光收拢在落点，遮住主干末端，随回击一起淡出。
+	var decay := clampf((elapsed - RETURN) / FADE, 0.0, 1.0)
+	var core_scale := lerpf(FLASH_SCALE, 0.42, fade) * (1.0 - 0.25 * decay)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * core_scale)
+	draw_texture(flash, (-flash.get_size() * 0.5).round(), Color(Color.WHITE, 1.0 - smoothstep(0.25, 1.0, decay)))
+	draw_set_transform(Vector2.ZERO)
 
 
 func strike(plant: Plant000Base, point: Vector2, sign_value: int) -> void:
@@ -39,63 +82,64 @@ func strike(plant: Plant000Base, point: Vector2, sign_value: int) -> void:
 				p += Vector2(side * randf_range(3.0, 18.0), randf_range(-4.0, 14.0))
 				branch.append(p)
 			forks[i] = branch
-	# 主干路径完整后再处理支线：根部以外全程推离主干，任何一段都不许贴进主干净距内。
-	for i in forks:
-		forks[i] = _push_off_trunk(forks[i])
+	# 主干完成后再确定分叉方向，避免根部绕到对侧又穿回来。
+	for i in forks.keys():
+		var branch := _route_fork(i, forks[i])
+		if branch.is_empty():
+			forks.erase(i)
+		else:
+			forks[i] = branch
 	queue_redraw()
 
 
-func _closest_on_trunk(q: Vector2) -> Array:
-	# 返回 [主干折线上最近点, 该段单位切线]
-	var best := INF
-	var bp := q
-	var bt := Vector2.RIGHT
+func _route_fork(index: int, original: PackedVector2Array) -> PackedVector2Array:
+	var root := path[index]
+	var side := signf(original[1].x - root.x)
+	var up := root.direction_to(path[index - 1])
+	var down := root.direction_to(path[index + 1])
+	for mirror in [1.0, -1.0]:
+		var dx: float = side * mirror
+		for slope in [original[1].y / 24.0, 0.0, -0.5, 0.6]:
+			var dir := Vector2(dx, slope).normalized()
+			# 根部必须张开，不能沿相邻主干折回。
+			if maxf(dir.dot(up), dir.dot(down)) > 0.78:
+				continue
+			var start := root + dir * 28.0
+			var branch := PackedVector2Array([root, start])
+			for k in range(2, original.size()):
+				var offset := original[k] - original[1]
+				branch.append(start + Vector2(offset.x * mirror, offset.y))
+			if _fork_is_clear(branch, index):
+				return branch
+	return PackedVector2Array()
+
+
+func _fork_is_clear(branch: PackedVector2Array, index: int) -> bool:
 	for m in range(1, path.size()):
-		var a := path[m - 1]
-		var ab := path[m] - a
-		var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-		var c := a + ab * t
-		var d := q.distance_squared_to(c)
-		if d < best:
-			best = d
-			bp = c
-			bt = ab.normalized()
-	return [bp, bt]
-
-
-func _push_off_trunk(fork: PackedVector2Array) -> PackedVector2Array:
-	# 支线任何一段离主干过近（不只是根部）就沿外推方向推开，保持整条支线连续，不剪切、不留碎段。
-	var out := PackedVector2Array([fork[0]])
-	var offset := Vector2.ZERO
-	var hint := Vector2.ZERO
-	for k in range(1, fork.size()):
-		var v := fork[k] + offset
-		for attempt in 14:
-			var hit := _closest_on_trunk(v)
-			var c: Vector2 = hit[0]
-			var tan: Vector2 = hit[1]
-			var d := v - c
-			var dist := d.length()
-			if dist >= FORK_CLEAR:
-				hint = d / dist
-				break
-			var dir: Vector2
-			if dist > 0.001:
-				dir = d / dist
-			else:
-				var n := Vector2(-tan.y, tan.x)
-				dir = n if hint == Vector2.ZERO or hint.dot(n) >= 0.0 else -n
-			var push := dir * (FORK_CLEAR - dist)
-			offset += push
-			v += push
-			hint = dir
-		out.append(v)
-	return out
+		if m == index or m == index + 1:
+			continue
+		if Geometry2D.segment_intersects_segment(branch[0], branch[1], path[m - 1], path[m]) != null:
+			return false
+	# 首段在根部与主干相连。之后检查整段净距，包括末端的尖头。
+	for k in range(2, branch.size()):
+		var a := branch[k - 1]
+		var b := branch[k]
+		if k == branch.size() - 1:
+			b += a.direction_to(b) * FORK_TIP
+		for m in range(1, path.size()):
+			var p := path[m - 1]
+			var q := path[m]
+			if q.y < minf(a.y, b.y) - FORK_CLEAR or p.y > maxf(a.y, b.y) + FORK_CLEAR:
+				continue
+			var pair := Geometry2D.get_closest_points_between_segments(a, b, p, q)
+			if pair[0].distance_squared_to(pair[1]) < FORK_CLEAR * FORK_CLEAR:
+				return false
+	return true
 
 
 func _process(delta: float) -> void:
 	var previous := age
-	age += delta
+	age += delta * PLAYBACK_SPEED
 	if previous < DESCENT and age >= DESCENT:
 		if is_instance_valid(target) and not target.is_death and not target.is_queued_for_deletion() \
 				and is_instance_valid(target.plant_cell) and target.global_position.distance_to(global_position) < 70.0:
@@ -140,7 +184,7 @@ func _draw_fork(fork: PackedVector2Array, color: Color, width: float, core: bool
 		return
 	draw_polyline(fork, color, width, true)
 	var edge := direction.orthogonal() * (width * 0.5)
-	var tip := end + direction * 7.0
+	var tip := end + direction * FORK_TIP
 	draw_colored_polygon(PackedVector2Array([end + edge, tip, end - edge]), color)
 
 
@@ -223,5 +267,4 @@ func _draw() -> void:
 	_draw_layer(arc, first, STEPS, Color(tint, alpha * 0.40), 13.0, 5.5)
 	_draw_layer(arc, first, STEPS, Color(tint, alpha), 7.0, 3.0)
 	_draw_layer(arc, first, STEPS, Color(Color.WHITE, alpha), 2.8, 1.2, true)
-	draw_circle(Vector2.ZERO, 24.0 * alpha, Color(tint, 0.35 * alpha))
-	draw_arc(Vector2.ZERO, 8.0 + 32.0 * (1.0 - alpha), 0, TAU, 36, Color(tint, alpha), 3.0, true)
+	_draw_impact(tint)
