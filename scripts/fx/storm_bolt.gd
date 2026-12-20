@@ -153,14 +153,51 @@ func _draw_layer(trunk: PackedVector2Array, first: int, last: int, color: Color,
 			_draw_fork(forks[i], color, fork_width, core)
 
 
-func _draw_leader(last: int, include_tip: bool = true) -> void:
-	if last <= 0:
+# 在相邻节点之间插值，先导和支线都连续向前伸展。
+func _partial_path(points: PackedVector2Array, progress: float) -> PackedVector2Array:
+	var last := floori(progress)
+	var section := points.slice(0, last + 1)
+	if last + 1 < points.size() and progress > last:
+		section.append(points[last].lerp(points[last + 1], progress - last))
+	return section
+
+
+func _draw_leader(progress: float, descending: bool = true) -> void:
+	if progress <= 0.0:
 		return
-	var last_fork := last if include_tip else last - 1
-	var leader := path.slice(0, last + 1)
 	var tint := Charge.BLUE if polarity > 0 else Charge.RED
-	_draw_layer(leader, 0, last_fork, Color(tint, 0.22), 5.0, 5.0)
-	_draw_layer(leader, 0, last_fork, Color(tint, 0.85), 1.7, 1.7)
+	var leader := _partial_path(path, progress)
+	var branches: Array[PackedVector2Array] = []
+	for i in forks:
+		if i >= progress:
+			continue
+		var fork: PackedVector2Array = forks[i]
+		var growth := clampf((progress - i) / 6.0, 0.0, 1.0) if descending else 1.0
+		branches.append(_partial_path(fork, growth * (fork.size() - 1)))
+
+	# 先导比回击暗，亮度集中在向前移动的电尖。
+	var widths := [14.0, 7.0, 3.2, 1.1]
+	var fork_widths := [6.0, 3.5, 1.6, 0.7]
+	var opacity := [0.07, 0.19, 0.83, 0.88]
+	for layer in widths.size():
+		var col := tint.lerp(Color.WHITE, 0.78) if layer == 3 else tint
+		var colors := PackedColorArray()
+		for k in leader.size():
+			var front := smoothstep(0.0, 1.0, 1.0 - (progress - k) / 7.0) if descending else 0.0
+			var energy := 0.70 + 0.09 * sin(k * 1.6 - age * 48.0) + 0.43 * front
+			colors.append(Color(col, minf(1.0, opacity[layer] * energy)))
+		draw_polyline_colors(leader, colors, widths[layer], true)
+		for branch in branches:
+			colors.resize(branch.size())
+			for k in branch.size():
+				var u := float(k) / (branch.size() - 1)
+				colors[k] = Color(col, opacity[layer] * 0.78 * (1.0 - u * u))
+			draw_polyline_colors(branch, colors, fork_widths[layer], true)
+	if descending:
+		var head := leader[-1]
+		for radius in [12.0, 8.0, 5.0, 3.0]:
+			draw_circle(head, radius, Color(tint, 0.55 / radius), true, -1.0, true)
+		draw_circle(head, 1.65, Color.WHITE, true, -1.0, true)
 
 
 func _draw() -> void:
@@ -168,10 +205,12 @@ func _draw() -> void:
 		return
 	var tint := Charge.BLUE if polarity > 0 else Charge.RED
 	if age < DESCENT:
-		var tip := mini(STEPS, floori(STEPS * age / DESCENT))
+		var tip := STEPS * age / DESCENT
 		_draw_leader(tip)
 		if tip >= STEPS - 5:
-			draw_line(Vector2.ZERO, path[STEPS - 2] * ((tip - STEPS + 5) / 5.0), tint, 2.0, true)
+			var ground_tip := path[STEPS - 2] * ((tip - STEPS + 5) / 5.0)
+			draw_line(Vector2.ZERO, ground_tip, Color(tint, 0.22), 6.0, true)
+			draw_line(Vector2.ZERO, ground_tip, tint.lerp(Color.WHITE, 0.5), 1.5, true)
 		return
 
 	# 回击到达前保留细先导，分叉与所在主干段同步亮起。
