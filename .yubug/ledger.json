@@ -29,6 +29,13 @@
       "note": "优化 docs/工程日志.md：去除口语化表述，逐日明细归并为 12 个日期区间 + 1 条本次备份记录，篇幅由 188 行精简至 127 行",
       "files": ["docs/工程日志.md", ".yubug/ledger.json"],
       "synced": true
+    },
+    {
+      "type": "archive",
+      "date": "2027-01-01",
+      "note": "调整 docs/工程日志.md 的 Typora 格式：统一数字标题层级、拆分连续引用与超长目录段、消除代码块打断有序列表、规范中英混排空格与表格对齐",
+      "files": ["docs/工程日志.md", ".yubug/ledger.json"],
+      "synced": true
     }
   ],
   "todos": [
