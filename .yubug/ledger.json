@@ -22,6 +22,13 @@
       "date": "2027-01-01",
       "note": "首次公开备份：182 处未提交改动 + docs/工程日志.md，含花园工坊 7 阶段、植物剧场与自动化测试",
       "synced": true
+    },
+    {
+      "type": "archive",
+      "date": "2027-01-01",
+      "note": "优化 docs/工程日志.md：去除口语化表述，逐日明细归并为 12 个日期区间 + 1 条本次备份记录，篇幅由 188 行精简至 127 行",
+      "files": ["docs/工程日志.md", ".yubug/ledger.json"],
+      "synced": true
     }
   ],
   "todos": [
