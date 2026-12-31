@@ -1,5 +1,7 @@
 extends Node2D
 
+const WalkTouch := preload("res://scripts/plant_walk/walk_touch.gd")
+var touch_pad: WalkTouch
 const MENU_SCENE := "res://scenes/main/03MiniGameChooesLevel.tscn"
 const GRASS_A := preload("res://scenes/plant_walk/day_grass_light.png")
 const GRASS_B := preload("res://scenes/plant_walk/day_grass_dark.png")
@@ -153,7 +155,7 @@ var _melon_aim: PultAim
 var _lotus_aim: PultAim
 var _preview_relay_enemy: Zombie000Base
 var _shown_relay_enemy: Zombie000Base
-var aim_preview := Node2D.new()
+@onready var aim_preview := Node2D.new()
 var badge_bob_elapsed := 0.0
 var selection_breath_amount := 0.0
 
@@ -209,6 +211,61 @@ func _ready() -> void:
 	lower_selection_shadow.draw.connect(_draw_selection_corner_shadow.bind(lower_selection_shadow, true))
 	selection_badge.draw.connect(_draw_selection_badge)
 	_refresh_camera_view()
+	# 工坊复用本场景的角色，但使用自己的 HUD，不能再创建一套摇杆。
+	if $Interface.visible and WalkTouch.wanted():
+		var pad := WalkTouch.new()
+		$Interface.add_child(pad)
+		install_touch(pad)
+		pad.cycle.connect(_cycle_touch_actor)
+		_set_selected_actor(player)
+
+
+func install_touch(pad: WalkTouch) -> void:
+	touch_pad = pad
+	pad.fire.connect(_touch_fire)
+	pad.tapped.connect(_touch_target)
+
+
+func _cycle_touch_actor(step: int) -> void:
+	var index := posmod(pots.find(selected_actor)+step,pots.size())
+	_set_selected_actor(pots[index])
+
+
+func _touch_actor_changed() -> void:
+	touch_pad.stop_aim()
+	if $Interface.visible:
+		var labels := ["豌豆射手","猫尾草","西瓜投手","火炬树桩","叶子保护伞","樱桃炸弹","藕花仙子","椰子大炮","大喷菇","玉米加农炮"]
+		var index := pots.find(selected_actor)
+		touch_pad.caption = "P%d  %s" % [index+1,labels[index]]
+	if selected_actor == cherry_pot:
+		touch_pad.mode = WalkTouch.Mode.CHERRY
+	elif selected_actor in [torch_pot, umbrella_pot]:
+		touch_pad.mode = WalkTouch.Mode.PASSIVE
+	elif selected_actor in [melon_pot,lotus_pot,cannon,cob]:
+		touch_pad.mode = WalkTouch.Mode.THROW
+	else:
+		touch_pad.mode = WalkTouch.Mode.RAPID
+	_face_selection_towards(_cursor_position())
+
+
+func _touch_target(point: Vector2) -> void:
+	if $Interface.visible:
+		for actor in pots_front_first:
+			if _hits_actor(actor,point):
+				_set_selected_actor(actor)
+				return
+	if selected_actor == null or _hits_actor(selected_actor,point):
+		return
+	touch_pad.side = 1.0 if point.x >= selected_actor.get_global_transform_with_canvas().origin.x else -1.0
+	if touch_pad.mode in [WalkTouch.Mode.THROW,WalkTouch.Mode.RAPID]:
+		_try_manual_attack(point,true)
+
+
+func _touch_fire() -> void:
+	if selected_actor == cherry_pot:
+		cherry_pot.detonate()
+	elif selected_actor != null:
+		_try_manual_attack(_cursor_position(),true)
 
 
 func _spawn_target(scene: PackedScene, columns_from_start: int, row: int = START_CELL.y) -> void:
@@ -571,6 +628,8 @@ func _set_selected_actor(target: Node2D) -> void:
 	if selected_actor != target:
 		_stop_attack_hold()
 		selected_actor = target
+		if touch_pad:
+			_touch_actor_changed()
 		selection_shadow_material.set_shader_parameter("tile_size", _selection_size())
 		selection_shadow.queue_redraw()
 		lower_selection_shadow.queue_redraw()
@@ -583,6 +642,8 @@ func _set_selected_actor(target: Node2D) -> void:
 	_update_selection_frame()
 	if selected_actor != null:
 		_follow_camera(selected_actor)
+		if touch_pad:
+			_face_selection_towards(_cursor_position())
 
 
 # 仅攻击点击开启连发，按住选中植物的那一击不会开火。
@@ -681,18 +742,18 @@ func _exit_tree() -> void:
 
 func _physics_process(_delta: float) -> void:
 	cherry_pot.update_bites(_lawn_zombies())
-	if selected_actor == cannon and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if selected_actor == cannon and _aim_button_down():
 		var origin := cannon_muzzle.global_position
-		var end := Vector2(_cannon_endpoint(get_global_mouse_position().x), origin.y)
+		var end := Vector2(_cannon_endpoint(to_global(_cursor_local()).x), origin.y)
 		_coconut_impact = _coconut_preview.lawn_impact(get_world_2d().direct_space_state, origin, end, _plant_row(cannon)).point
 	else:
 		_coconut_impact = Vector2.INF
 	# 只在物理帧计算溅射覆盖。攻击动画期间保留这一发的指向。
 	_preview_relay_enemy = null
-	if selected_actor not in [melon_pot, lotus_pot] or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if selected_actor not in [melon_pot, lotus_pot] or not _aim_button_down():
 		_shown_relay_enemy = null
 		return
-	var landing := _pult_target(get_viewport().get_mouse_position())
+	var landing := _pult_target(_cursor_position())
 	if not _aims_at_umbrella(landing):
 		_shown_relay_enemy = null
 		return
@@ -724,8 +785,8 @@ func _nearest_forward_enemy(row: int, pot: Node2D, shooter: Plant000Base) -> Zom
 func _update_aim_preview() -> void:
 	aim_preview.visible = (
 		(selected_actor == fume_pot or selected_actor == player or selected_actor in [melon_pot, lotus_pot, cannon, cob] or selected_actor == water_basin)
-		and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-		and get_viewport_rect().has_point(get_viewport().get_mouse_position())
+		and _aim_button_down()
+		and get_viewport_rect().has_point(_cursor_position())
 	)
 	if aim_preview.visible:
 		aim_preview.queue_redraw()
@@ -745,7 +806,7 @@ func _cattail_direction(origin: Vector2, target: Vector2) -> Vector2:
 func _draw_aim_preview() -> void:
 	var unit := 1.0 / get_viewport().get_canvas_transform().get_scale().x
 	if selected_actor == cob:
-		var point := get_local_mouse_position()
+		var point := _cursor_local()
 		_draw_aim_ring(point, unit)
 		_draw_blast_rect(Rect2(point - cob.blast_size * 0.5, cob.blast_size), Color("#ffda43"), unit)
 	elif selected_actor == cannon:
@@ -758,7 +819,7 @@ func _draw_aim_preview() -> void:
 		_draw_linear_preview(origin, _pea_direction(), unit)
 	elif selected_actor == water_basin:
 		var origin := to_local(cattail.attack_component.markers_2d_bullet[0].global_position)
-		_draw_linear_preview(origin, _cattail_direction(origin, get_local_mouse_position()), unit)
+		_draw_linear_preview(origin, _cattail_direction(origin, _cursor_local()), unit)
 	elif selected_actor in [melon_pot, lotus_pot]:
 		_draw_pult_preview(unit)
 
@@ -838,7 +899,7 @@ func _draw_blast_rect(rect: Rect2, color: Color, unit: float) -> void:
 
 func _draw_linear_preview(origin: Vector2, direction: Vector2, unit: float, reach := PROJECTILE_RANGE) -> void:
 	# Project the cursor onto the shot so the pea reticle stays at muzzle height.
-	var aim_distance := clampf((get_local_mouse_position() - origin).dot(direction), 0.0, reach)
+	var aim_distance := clampf((_cursor_local() - origin).dot(direction), 0.0, reach)
 	var distance := 16.0 * unit
 	while distance < reach:
 		if absf(distance - aim_distance) > 13.0 * unit:
@@ -851,7 +912,7 @@ func _draw_pult_preview(unit: float) -> void:
 	var aim := _active_aim()
 	var marker: Marker2D = lotus.attack_component.markers_2d_bullet[0] if selected_actor == lotus_pot else melon_pult.attack_component.markers_2d_bullet[0]
 	var origin := marker.global_position
-	var landing := _pult_target(get_viewport().get_mouse_position())
+	var landing := _pult_target(_cursor_position())
 	_shown_relay_enemy = null
 	if not _aims_at_umbrella(landing) or not _valid_relay_hint(_preview_relay_enemy):
 		_draw_pult_arc(origin, to_global(landing), unit)
@@ -1100,6 +1161,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if touch_pad and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# 手指已经处理过，忽略同一次触摸生成的鼠标事件。
+		return
 	if not (event is InputEventMouseButton and event.pressed):
 		return
 	match event.button_index:
@@ -1155,7 +1219,25 @@ func _camera_cell_offset(actor: Node2D) -> Vector2:
 	return first_cell_center - _cell_foot_position(Vector2i.ZERO, actor)
 
 
-func _process(delta: float) -> void:
+# 探路与工坊共享同一份朝向、连射、装填读条和瞄准逻辑。
+func _cursor_position() -> Vector2:
+	if touch_pad and selected_actor != null:
+		var origin := selected_actor.get_global_transform_with_canvas().origin
+		return touch_pad.target(origin - Vector2(0,42))
+	return get_viewport().get_mouse_position()
+
+
+func _cursor_local() -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * _cursor_position()
+
+
+func _aim_button_down() -> bool:
+	if touch_pad:
+		return touch_pad.aiming()
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
+
+func _update_actor_controls(delta: float) -> void:
 	for plant in _preview_health:
 		if is_instance_valid(plant) and is_instance_valid(_preview_health[plant]):
 			_preview_health[plant].value = plant.hp_component.curr_hp
@@ -1170,13 +1252,25 @@ func _process(delta: float) -> void:
 		_update_selection_breathing()
 	if selected_actor == null:
 		return
+	if touch_pad:
+		if touch_pad.aiming():
+			_update_selected_facing()
+			if touch_pad.mode == WalkTouch.Mode.RAPID and not is_camera_dragging:
+				_touch_fire()
+		return
 	_update_selected_facing()
 	if _attack_held:
-		var cursor := get_viewport().get_mouse_position()
+		var cursor := _cursor_position()
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			_stop_attack_hold()
 		elif not is_camera_dragging and get_viewport_rect().has_point(cursor):
-			_try_manual_attack(cursor, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+			_try_manual_attack(cursor, _aim_button_down())
+
+
+func _process(delta: float) -> void:
+	_update_actor_controls(delta)
+	if selected_actor == null:
+		return
 	var direction := _movement_direction()
 	if direction == Vector2i.ZERO:
 		return
@@ -1196,7 +1290,7 @@ func _process(delta: float) -> void:
 
 
 func _update_selected_facing() -> void:
-	var mouse := get_viewport().get_mouse_position()
+	var mouse := _cursor_position()
 	if get_viewport_rect().has_point(mouse):
 		_face_selection_towards(mouse)
 
@@ -1220,6 +1314,8 @@ func _face_selection_towards(viewport_point: Vector2) -> void:
 
 
 func _movement_direction() -> Vector2i:
+	if touch_pad and touch_pad.direction()!=Vector2i.ZERO:
+		return touch_pad.direction()
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 	var up := Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)

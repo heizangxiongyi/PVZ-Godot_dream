@@ -56,6 +56,19 @@ func is_resource_file(path: String) -> bool:
 
 
 func load_resources_with_get_files(folder_path: String) -> Array:
+	# APK 内的资源可能已转成二进制，按 Godot 的逻辑文件名枚举。
+	if OS.has_feature("android") or "--mobile-preview" in OS.get_cmdline_user_args():
+		var dir_path := "res://".path_join(folder_path)
+		var bundled: Array = []
+		var names := ResourceLoader.list_directory(dir_path)
+		names.sort()
+		for file in names:
+			if is_resource_file(file):
+				var level := ResourceLoader.load(dir_path.path_join(file))
+				if level:
+					bundled.append([level, file.get_basename()])
+		return bundled
+
 	var base = get_base_path()
 	var real_path = base + "/" + folder_path
 
@@ -85,4 +98,3 @@ func _on_help_pressed() -> void:
 
 func _on_button_ok_pressed() -> void:
 	panel_help.visible = false
-

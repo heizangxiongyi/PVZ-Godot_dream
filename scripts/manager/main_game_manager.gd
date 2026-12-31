@@ -1708,15 +1708,16 @@ func _ready() -> void:
 	## 初始化游戏背景音乐
 	_init_game_BGM()
 	## 风力调试标签（左上角黄色文字）
-	var wind_canvas = CanvasLayer.new()
-	wind_canvas.layer = 100
-	_wind_debug_label = Label.new()
-	_wind_debug_label.text = "无风，倾斜0度"
-	_wind_debug_label.position = Vector2(10, 30)
-	_wind_debug_label.add_theme_font_size_override("font_size", 22)
-	_wind_debug_label.modulate = Color(1, 1, 0, 1)
-	wind_canvas.add_child(_wind_debug_label)
-	add_child(wind_canvas)
+	if not OS.has_feature("android"):
+		var wind_canvas = CanvasLayer.new()
+		wind_canvas.layer = 100
+		_wind_debug_label = Label.new()
+		_wind_debug_label.text = "无风，倾斜0度"
+		_wind_debug_label.position = Vector2(10, 30)
+		_wind_debug_label.add_theme_font_size_override("font_size", 22)
+		_wind_debug_label.modulate = Color(1, 1, 0, 1)
+		wind_canvas.add_child(_wind_debug_label)
+		add_child(wind_canvas)
 
 	## 鼠标灯光（雪天/冰雹天气时显示）
 	_mouse_highlight = MouseHighlight.new()
@@ -2223,6 +2224,8 @@ func update_level_state_data_multi_round_data(is_have_multi_round_data:=true):
 
 ## 调试：第三行第五列格子中心画蓝色圆 + 发射面 + 垂线
 func _draw() -> void:
+	if OS.has_feature("android"):
+		return
 	var center = _get_wind_rotate_center()
 	## 1. 格子中心：蓝色实心圆 + 外圈
 	draw_circle(center, 15.0, Color(0.2, 0.4, 1.0, 0.85))
@@ -2341,7 +2344,8 @@ func _draw() -> void:
 					draw_line(Vector2(dx1, gy), Vector2(dx2, gy), lawn_dash_color, 3.0)
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if not OS.has_feature("android"):
+		queue_redraw()
 	## 自动旋转模式：每帧更新角度（逆时针递减），并应用到粒子
 	if _wind_auto_rotate:
 		_wind_auto_angle_deg -= WIND_AUTO_ROTATE_SPEED_DEG_PER_SEC * _delta

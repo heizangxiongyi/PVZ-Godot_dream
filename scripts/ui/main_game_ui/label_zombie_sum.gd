@@ -2,6 +2,9 @@ extends Label
 class_name LabelZombieSum
 
 func _ready() -> void:
+	if OS.has_feature("android"):
+		hide()
+		return
 	EventBus.subscribe("main_game_progress_update", _on_main_game_progress_update)
 
 func _on_main_game_progress_update(main_game_progress :MainGameManager.E_MainGameProgress):

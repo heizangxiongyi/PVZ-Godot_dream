@@ -3,6 +3,14 @@ extends Node
 func _ready() -> void:
 	## 读取当前用户名
 	var is_have_user = _load_current_user()
+	if OS.has_feature("android"):
+		Engine.max_fps = 60
+		add_child(preload("res://scripts/autoload/android_navigation.gd").new())
+		# 手机首次打开就能进入菜单，仍可在用户名牌中改名、切换用户。
+		if not is_have_user and add_user("玩家") == "":
+			curr_user_name = "玩家"
+			_save_user_names()
+			save_global_game_data()
 	if is_have_user:
 		## 加载全局数据存档
 		load_global_game_data()

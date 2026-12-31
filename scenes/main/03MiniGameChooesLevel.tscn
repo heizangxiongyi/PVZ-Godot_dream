@@ -1,4 +1,4 @@
-[gd_scene load_steps=50 format=3 uid="uid://cqo7ru5lo8e6g"]
+[gd_scene load_steps=56 format=3 uid="uid://cqo7ru5lo8e6g"]
 
 [ext_resource type="Theme" uid="uid://cx302yraw066y" path="res://data/ChooesLevel.tres" id="1_ehgxy"]
 [ext_resource type="Script" uid="uid://jru6xfv7g4f1" path="res://scripts/choose_level/choose_level.gd" id="1_o008e"]
@@ -40,6 +40,12 @@
 
 [ext_resource type="PackedScene" path="res://scenes/plant_walk/lawn_duel.tscn" id="duel_scene"]
 [ext_resource type="Texture2D" path="res://scenes/plant_walk/day_grass_light.png" id="duel_preview"]
+[ext_resource type="Script" path="res://scripts/plant_walk/workshop_preview.gd" id="workshop_icon"]
+[ext_resource type="PackedScene" path="res://scenes/plant_walk/workshop.tscn" id="workshop_scene"]
+[ext_resource type="PackedScene" path="res://scenes/theater/studio.tscn" id="theater_scene"]
+[ext_resource type="Script" path="res://scripts/theater/icon.gd" id="theater_icon"]
+[ext_resource type="PackedScene" path="res://scenes/plant_walk/play_lab.tscn" id="lab_scene"]
+[ext_resource type="Texture2D" path="res://scenes/plant_walk/garden_surfaces.png" id="lab_preview"]
 [ext_resource type="PackedScene" path="res://scenes/plant_walk/lawn_walk.tscn" id="walk_scene"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pmduy"]
@@ -606,12 +612,75 @@ mouse_filter = 2
 
 [node name="ChooseLevelButton9" parent="AllPage/GridContainer" instance=ExtResource("9_xsph7")]
 layout_mode = 2
+standalone_scene = ExtResource("lab_scene")
+
+[node name="Label" parent="AllPage/GridContainer/ChooseLevelButton9/TextureButton" index="0"]
+text = "玩法验证"
+
+[node name="Preview" type="TextureRect" parent="AllPage/GridContainer/ChooseLevelButton9"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 3.0
+offset_right = 99.0
+offset_bottom = 68.0
+texture = ExtResource("lab_preview")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="ChooseLevelButton10" parent="AllPage/GridContainer" instance=ExtResource("9_xsph7")]
 layout_mode = 2
+standalone_scene = ExtResource("workshop_scene")
+
+[node name="Label" parent="AllPage/GridContainer/ChooseLevelButton10/TextureButton" index="0"]
+text = "花园工坊"
+
+[node name="Preview" type="TextureRect" parent="AllPage/GridContainer/ChooseLevelButton10"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 3.0
+offset_right = 99.0
+offset_bottom = 68.0
+texture = ExtResource("4_e2jkj")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Crate" type="TextureRect" parent="AllPage/GridContainer/ChooseLevelButton10/Preview"]
+layout_mode = 0
+offset_left = 10.0
+offset_right = 68.0
+offset_top = 1.0
+offset_bottom = 59.0
+script = ExtResource("workshop_icon")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="ChooseLevelButton11" parent="AllPage/GridContainer" instance=ExtResource("9_xsph7")]
 layout_mode = 2
+standalone_scene = ExtResource("theater_scene")
+
+[node name="Label" parent="AllPage/GridContainer/ChooseLevelButton11/TextureButton" index="0"]
+text = "植物剧场"
+
+[node name="Preview" type="TextureRect" parent="AllPage/GridContainer/ChooseLevelButton11"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 3.0
+offset_right = 99.0
+offset_bottom = 68.0
+texture = ExtResource("4_e2jkj")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Clapperboard" type="Control" parent="AllPage/GridContainer/ChooseLevelButton11/Preview"]
+layout_mode = 0
+offset_right = 86.0
+offset_bottom = 65.0
+mouse_filter = 2
+script = ExtResource("theater_icon")
 
 [node name="ChooseLevelButton12" parent="AllPage/GridContainer" instance=ExtResource("9_xsph7")]
 layout_mode = 2
@@ -829,3 +898,6 @@ vertical_alignment = 1
 [editable path="AllPage/GridContainer/ChooseLevelButton6"]
 [editable path="AllPage/GridContainer/ChooseLevelButton7"]
 [editable path="AllPage/GridContainer/ChooseLevelButton8"]
+[editable path="AllPage/GridContainer/ChooseLevelButton9"]
+[editable path="AllPage/GridContainer/ChooseLevelButton10"]
+[editable path="AllPage/GridContainer/ChooseLevelButton11"]

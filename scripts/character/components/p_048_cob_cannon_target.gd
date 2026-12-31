@@ -27,12 +27,7 @@ func _unhandled_input(event):
 
 func _exit_tree():
 	## 节点被移除时确保取消订阅，避免EventBus残留
-	if EventBus.is_connected("main_game_click_card", _on_ui_event):
-		EventBus.unsubscribe("main_game_click_card", _on_ui_event)
-	if EventBus.is_connected("main_game_click_shovel", _on_ui_event):
-		EventBus.unsubscribe("main_game_click_shovel", _on_ui_event)
-	if EventBus.is_connected("main_game_click_glove", _on_ui_event):
-		EventBus.unsubscribe("main_game_click_glove", _on_ui_event)
+	_unsubscribe_ui()
 
 
 func activate_it():
@@ -47,16 +42,16 @@ func deactivate_it():
 	is_activate = false
 	visible = false
 	## 取消订阅UI事件
-	if EventBus.is_connected("main_game_click_card", _on_ui_event):
-		EventBus.unsubscribe("main_game_click_card", _on_ui_event)
-	if EventBus.is_connected("main_game_click_shovel", _on_ui_event):
-		EventBus.unsubscribe("main_game_click_shovel", _on_ui_event)
-	if EventBus.is_connected("main_game_click_glove", _on_ui_event):
-		EventBus.unsubscribe("main_game_click_glove", _on_ui_event)
+	_unsubscribe_ui()
+
+
+func _unsubscribe_ui() -> void:
+	# 探路和工坊没有卡槽。unsubscribe 会先检查事件是否注册，再取消已有订阅。
+	for event in ["main_game_click_card", "main_game_click_shovel", "main_game_click_glove"]:
+		EventBus.unsubscribe(event, _on_ui_event)
 
 
 ## UI被点击时取消瞄准
 func _on_ui_event(_payload = null):
 	if is_activate:
 		deactivate_it()
-

@@ -1,0 +1,32 @@
+{
+  "watermark": "愈bug · GitHub 助手",
+  "project": "PVZ-Godot_dream",
+  "backend": "github",
+  "repo_url": "https://github.com/heizangxiongyi/PVZ-Godot_dream",
+  "visibility": "public",
+  "account": "heizangxiongyi",
+  "created_at": "2027-01-01",
+  "version": null,
+  "branch": "88989",
+  "cloud_pending": false,
+  "pending_push": [],
+  "entries": [
+    {
+      "type": "historical",
+      "date": "2026-08-04 ~ 2026-12-21",
+      "note": "接入前 544 次提交，进度号基线 v1.1.1 → 23.8",
+      "synced": true
+    },
+    {
+      "type": "snapshot",
+      "date": "2027-01-01",
+      "note": "首次公开备份：182 处未提交改动 + docs/工程日志.md，含花园工坊 7 阶段、植物剧场与自动化测试",
+      "synced": true
+    }
+  ],
+  "todos": [
+    "本地存在 20+ 个数字命名的试验分支，未全部上传云端",
+    "历史提交大量仅以进度号命名，逐日内容见 docs/工程日志.md",
+    "assets/ 中受版权保护的素材按 .gitignore 未入库"
+  ]
+}

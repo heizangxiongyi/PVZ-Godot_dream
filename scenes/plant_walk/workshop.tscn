@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/plant_walk/play_lab.tscn" id="1_lab"]
+[ext_resource type="Script" path="res://scripts/plant_walk/workshop.gd" id="2_workshop"]
+[ext_resource type="Script" path="res://scripts/plant_walk/workshop_toolbar.gd" id="3_ui"]
+[ext_resource type="Script" path="res://scripts/plant_walk/workshop_props.gd" id="4_props"]
+
+[node name="Workshop" instance=ExtResource("1_lab")]
+script = ExtResource("2_workshop")
+
+[node name="Mechanisms" type="Node2D" parent="." index="4"]
+script = ExtResource("4_props")
+
+[node name="HUD" parent="." index="7"]
+script = ExtResource("3_ui")
